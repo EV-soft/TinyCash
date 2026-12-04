@@ -24,4 +24,3 @@
         d.setTime(d.getTime() + (365 * 24 * 60 * 60 * 1000));
         document.cookie = "theme=" + themeName + ";expires=" + d.toUTCString() + ";path=/;SameSite=Strict";
     }
-

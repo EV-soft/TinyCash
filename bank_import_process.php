@@ -1,4 +1,4 @@
-<?php # /bank_import_process.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /bank_import_process.php v:1.3.3 d:2026-12-02 i:evs
 # Trin 2 af CSV-bankimport (kaldes fra bank_import_step1.php's formular):
 # læser den uploadede CSV-fil linje for linje efter den valgte kolonne-
 # mapping og indsætter rækkerne i bank_statement_temp, klar til afstemning
@@ -27,25 +27,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $file_path   = ($upload_base && $candidate && strpos($candidate, $upload_base . DIRECTORY_SEPARATOR) === 0)
         ? $candidate : null;
     $delimiter = in_array($_POST['delimiter'] ?? ',', [',', ';', "\t", '|'], true) ? $_POST['delimiter'] : ',';      // (fgetcsv kræver ét tegn - ellers en fatal fejl)
-    // RETTET: intet isset/array-tjek her - manglede map[] helt (se bank_import_step1.php's rettelse), gav en
-    // PHP-advarsel og en effektivt tom mapping i stedet for en tydelig fejl. Falder nu eksplicit tilbage til et
-    // tomt array (ingen kolonner mappes - alle rækker importeres med tomme/0-værdier, men uden en
-    // runtime-advarsel).
+    // Et manglende map[] behandles som tomt (kontrollen nedenfor afviser det).
     $mapping   = is_array($_POST['map'] ?? null) ? $_POST['map'] : [];
-    $source    = DB::real_escape_string($conn, $_POST['import_source'] ?? 'bank');
-    $d_sep     = $_POST['decimal_sep']  ?? ',';
-    $t_sep     = ($d_sep == ',') ? '.' : ','; // Automatic thousands separator
+    // Kilden: 'bank' eller en gebyrregels navn (valget i bank_import_step1.php) - alt andet er 'bank'
+    $source    = (string)($_POST['import_source'] ?? 'bank');
+    if ($source === '' || strlen($source) > 50 || !array_key_exists('fee_rule_' . $source, get_settings($conn))) $source = 'bank';
+    $source    = DB::real_escape_string($conn, $source);
     // Bankkontoen udtoget hører til (bank_import_step1.php) - kun en eksisterende bankkonto; ellers NULL = standard-bankkontoen
     $imp_acc   = (int)($_POST['import_acc'] ?? 0);
     if ($imp_acc > 0 && !DB::fetch_assoc(DB::query($conn, "SELECT acc_id FROM accounts WHERE acc_id = $imp_acc AND acc_type = 'bank'"))) $imp_acc = 0;
     $imp_acc_sql = $imp_acc > 0 ? (string)$imp_acc : 'NULL';
 
-    // RETTET: uden en datokolonne fik ALLE linjer stille dags dato, og uden en beløbskolonne blev alle beløb 0
+    // Uden dato- og beløbskolonne ville alle linjer få dags dato og 0 kr.
     if (!in_array('trans_date', $mapping, true) || !array_intersect(['amount', 'net_amount'], $mapping)) {
         redirect('bank_import_step1.php', '@Choose which column holds the date and which holds the amount before importing.', 'error');
     }
     if (!$file_path || !file_exists($file_path)) {
         redirect('bank_import_step1.php', '@Error: File not found', 'error');      // (var en hvid side)
+    }
+    // Et udfyldt profilnavn gemmes også, når der importeres (samme format som "Gem kun profil" i bank_import_step1.php) -
+    // før blev navnet stille ignoreret, og kun knappen, der ikke importerer, gemte profilen
+    $bi_profile = strtolower(trim((string)($_POST['profile_name'] ?? '')));
+    if ($bi_profile !== '') {
+        setting_set($conn, 'import_profile_' . $bi_profile, json_encode(['col_date' => (string)($_POST['col_date'] ?? ''), 'col_text' => (string)($_POST['col_text'] ?? ''),
+            'col_amount' => (string)($_POST['col_amount'] ?? ''), 'skip_lines' => (string)($_POST['skip_lines'] ?? '1')]));
     }
 
     $handle = fopen($file_path, "r");
@@ -59,21 +64,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $duplicateCount = 0;
     $seen_in_file = [];       // dato|tekst|beløb => antal gange set i DENNE fil (se dublet-tjekket nedenfor)
 
-    // RETTET: sprang altid PRÆCIS én linje over, uanset hvad brugeren valgte i bank_import_step1.php's "Spring
-    // linjer over"-felt (skip_lines) - det felt blev aldrig læst her overhovedet. De fleste bankeksporter har kun
-    // én header-linje, så det sjældent blev bemærket, men en fil med fx en indledende "Kontoudtog for konto
-    // XXXX"-linje FØR selve kolonneoverskrifterne ville få den rigtige header-linje fejlagtigt tolket som en
-    // transaktionsrække.
+    // Brugerens "Spring linjer over" (fx en linje med kontonummer før kolonneoverskrifterne).
     $skip_lines = max(0, (int)($_POST['skip_lines'] ?? 1));
     for ($i = 0; $i < $skip_lines; $i++) {
         if (fgetcsv($handle, 0, $delimiter, '"', '') === false) break;
     }
 
-    // RETTET: tegnsættet blev ikke håndteret - mange danske bankers CSV er i Windows-1252/ISO-8859-1. Tekster med
-    // æøå blev gemt som ugyldig UTF-8 (htmlspecialchars() gør dem TOMME i afstemningen), og et UTF-8-BOM foran første
-    // felt fik den første dato til at fejle. Nu: BOM fjernes, og et felt der ikke er gyldig UTF-8, omkodes.
+    // Mange danske banker eksporterer Windows-1252: BOM fjernes, og felter der ikke er gyldig UTF-8, omkodes.
     $bom_done = false;
-    // RETTET: længde 1000 delte en linje med lang posteringstekst i to - resten blev importeret som en ny banklinje
+    // Længde 0 = ubegrænset, så en lang posteringstekst ikke deles i to linjer.
     while (($data = fgetcsv($handle, 0, $delimiter, '"', '')) !== FALSE) {
         if (!$bom_done && isset($data[0])) { $data[0] = preg_replace('/^\xEF\xBB\xBF/', '', (string)$data[0]);  $bom_done = true; }
         foreach ($data as $di => $dv) {
@@ -91,17 +90,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             if (in_array($db_field, ['amount', 'net_amount', 'fee_amount'])) {
                 // --- Robust numeric cleaning ---
-                // RETTET: kun et FORANSTILLET almindeligt minus blev forstået - et efterstillet minus ("1.234,50-"),
-                // et typografisk minus ("−1.234,50", U+2212) eller regnskabsparenteser ("(1.234,50)") blev renset
-                // væk, og en UDBETALING blev importeret som en indbetaling.
+                // Efterstillet minus ("1.234,50-"), typografisk minus og regnskabsparenteser betyder et negativt beløb.
                 $neg = (bool)preg_match('/^\s*\(.*\)\s*$|-\s*$|^\s*[−–]|^\s*-/u', $val);
                 $val = str_replace(['−', '–', '(', ')'], '', $val);
                 $val = ltrim(rtrim($val, " -\t"), " -\t");
-                $val = str_replace(' ', '', $val); // Remove spaces
-                $val = str_replace($t_sep, '', $val); // Remove thousands sep
-                $val = str_replace($d_sep, '.', $val); // Convert decimal sep to dot
-                $val = preg_replace('/[^-0-9.]/', '', $val); // Keep only minus, numbers and dot
-                $num = $neg ? -abs((float)$val) : (float)$val;
+                // Både "1.234,56" og "1234.56" (Stripe, PayPal, udenlandske banker): parse_dk_money() afgør decimaltegnet pr.
+                // værdi. Formularen sender intet decimaltegn, så komma var altid antaget - "1234.56" blev til 123.456 kr.
+                $val = preg_replace('/[^0-9.,\s]/u', '', $val);      // (valutakoder, "kr" o.l.)
+                $num = abs(parse_dk_money($val));
+                if ($neg) $num = -$num;
                 if ($db_field == 'amount')     { $raw['gross'] = $num; $has_gross = true; }
                 if ($db_field == 'net_amount') { $raw['net'] = $num; $has_net = true; }
                 if ($db_field == 'fee_amount') { $raw['fee'] = $num; }
@@ -109,9 +106,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             elseif ($db_field == 'trans_date') {
                 $val_orig = $val;
                 $val = str_replace(['/', '.'], '-', trim($val));
-                // RETTET: et tocifret årstal ("05.03.26" - almindeligt i danske bankudtræk) blev af strtotime()
-                // læst som år-måned-dag: 2005-03-26 - stille en helt forkert dato, uden advarsel. Dansk
-                // dag-måned-år læses nu eksplicit (også med firecifret år); ISO "2026-03-05" som før.
+                // Dansk dag-måned-år læses eksplicit (strtotime læser "05.03.26" som 2005-03-26); ISO som før.
                 if (preg_match('/^(\d{1,2})-(\d{1,2})-(\d{2}|\d{4})$/', $val, $dm)) {
                     $yy = strlen($dm[3]) === 2 ? 2000 + (int)$dm[3] : (int)$dm[3];
                     $date_ts = checkdate((int)$dm[2], (int)$dm[1], $yy) ? mktime(0, 0, 0, (int)$dm[2], (int)$dm[1], $yy) : false;
@@ -152,7 +147,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // advarsel.
         if (!$raw['date_ok']) {
             $dateWarnCount++;
-            $warn_prefix = DB::real_escape_string($conn, '[DATO IKKE GENKENDT: "' . $raw['date_raw'] . '"] ');
+            $warn_prefix = DB::real_escape_string($conn, '[' . sprintf(lang('@DATE NOT RECOGNISED: "%s"'), $raw['date_raw']) . '] ');      // (var dansk i alle lande)
             $raw['text'] = $warn_prefix . $raw['text'];
         }
 
@@ -163,10 +158,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $a = $raw['gross']; // Gross amount is used for bank matching
         $f = $raw['fee'];
 
-        // DUPLICATE CHECK & INSERT
-        // RETTET: to ens transaktioner i SAMME fil (samme dag, tekst og beløb - fx to parkeringer à 50 kr)
-        // blev til én: den anden blev afvist som "dublet" af den første, der lige var indsat. Nu tælles
-        // forekomsterne: den n'te ens linje i filen er kun en dublet, hvis der allerede findes n af dem.
+        // DUPLICATE CHECK & INSERT: den n'te ens linje i filen (samme dag, tekst og beløb - fx to parkeringer) er kun en
+        // dublet, hvis der allerede findes n af dem.
         $dup_key = "$d|$t|$a";
         $nth = ($seen_in_file[$dup_key]['seen'] ?? 0) + 1;                       // den n'te ens linje i denne fil
         $ins = $seen_in_file[$dup_key]['inserted'] ?? 0;                          // heraf allerede indsat fra denne fil

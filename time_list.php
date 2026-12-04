@@ -1,4 +1,4 @@
-<?php # /time_list.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /time_list.php v:1.3.2 d:2026-11-24 i:evs
 # NY FUNKTION: Timeregistrering (bruger-anmodet, sidste punkt fra "hvilke
 # funktioner mangler TinyCash"-gennemgangen). Oversigt + filtrering + "Opret
 # faktura af timer"-handlingen. Kræver Projekt-modulet aktivt - se
@@ -46,8 +46,7 @@ if (!$table_exists) {
 // --- Filter (projekt) ---
 $filter_proj = (int)($_GET['proj_id'] ?? 0);
 $proj_opts = ['0' => lang('@All projects')];
-// RETTET: "ufakturerede timer"-listen herunder linker også til AFSLUTTEDE projekter (typisk: projektet lukkes, så
-// faktureres timerne) - filteret manglede så projektet og viste "Alle projekter", mens listen var filtreret.
+// Også afsluttede projekter i filteret - listen over ufakturerede timer linker til dem.
 $pres = DB::query($conn, "SELECT proj_id, proj_no FROM projects WHERE is_active = 1 OR proj_id = $filter_proj ORDER BY proj_no ASC");
 while ($p = DB::fetch_assoc($pres)) { $proj_opts[$p['proj_id']] = $p['proj_no']; }
 
@@ -60,14 +59,8 @@ echo '<form method="get" style="display:flex; gap:10px; align-items:flex-end; ma
 htm_Field(icon: 'fa-folder-open', labl: '@Project', name: 'proj_id', valu: $filter_proj, type: 'sele', opti: $proj_opts, extr: 'onchange="this.form.submit()" bare', wdth: '260px');
 echo '</form>';
 
-// --- "Opret faktura af timer" ---
-// RETTET: den oprindelige ufaktureret-tid-boks nedenfor viste KUN noget når ét bestemt projekt var valgt i
-// filteret - ved "Alle projekter" (eller ved første besøg på siden) var der intet der samlede det på tværs, så
-// glemt tid på et projekt man ikke lige havde valgt kunne stå usynligt i årevis. Ny boks her, kun vist ved "Alle
-// projekter" (viser ellers samme information dobbelt), grupperer ufaktureret tid PR. projekt (ikke summeret til ét
-// tal - en faktura oprettes altid pr. projekt/kunde, aldrig på tværs af flere), med sin egen "Opret faktura"-knap
-// pr. række, så en glemt post et hvilket som helst sted bliver synlig med det samme uden at skulle klikke sig
-// igennem hvert projekt manuelt.
+// --- "Opret faktura af timer" --- Ved "Alle projekter" grupperes ufaktureret tid pr. projekt med sin egen "Opret
+// faktura"-knap (en faktura er altid pr. projekt/kunde), så glemt tid ses med det samme.
 if ($filter_proj === 0) {
     $all_unbilled_res = DB::query($conn, "SELECT p.proj_id, p.proj_no,
             COUNT(*) AS cnt, COALESCE(SUM(t.hours * t.hourly_rate),0) AS total
@@ -82,7 +75,7 @@ if ($filter_proj === 0) {
         $grand_unbilled_cnt   = array_sum(array_column($all_unbilled, 'cnt'));
         $grand_unbilled_total = array_sum(array_column($all_unbilled, 'total'));
         echo '<div style="margin-bottom:15px; padding:12px 15px; background:var(--bg-panel); border-radius:8px;">';
-        echo '<div style="font-weight:bold; margin-bottom:8px;"><i class="fa-solid fa-triangle-exclamation" style="color:var(--color-warning);"></i> '
+        echo '<div style="font-weight:bold; margin-bottom:8px;"><i class="fa-solid fa-triangle-exclamation" style="color:var(--text-warning);"></i> '
             . sprintf(lang('@%d unbilled, billable hour entries across %d project(s), totaling %s.'), $grand_unbilled_cnt, count($all_unbilled), fmt_dk($grand_unbilled_total) . ' ' . $cur)
             . '</div>';
         foreach ($all_unbilled as $u) {
@@ -141,17 +134,16 @@ if ($res) {
         } elseif (!$row['is_billable']) {
             $status_html = '<span style="color:var(--text-muted);">' . lang('@Non-billable') . '</span>';
         } else {
-            $status_html = '<span style="color:var(--color-warning);">' . lang('@Unbilled') . '</span>';
+            $status_html = '<span style="color:var(--text-warning);">' . lang('@Unbilled') . '</span>';
         }
 
         $actions = '';
         if (!$row['is_invoiced']) {
-            $actions = htm_ActionButtons([
+            $actions = htm_ActionButtons([      // (sletning i samme knapgruppe - ellers kom den på en ny linje)
                 ['icon' => 'fa-pencil', 'link' => 'time_entry_edit.php?id='.$eid, 'hint' => '@Edit', 'type' => 'primary'],
+                ['icon' => 'fa-trash', 'link' => 'time_entry_edit.php?id='.$eid.'&del=1', 'hint' => '@Delete the time entry (you are asked first)',
+                 'type' => 'danger', 'confirm' => '@Are you sure you want to delete this time entry?'],
             ], false);
-            $actions .= htm_ConfirmLink(icon: 'fa-trash', labl: '', link: 'time_entry_edit.php?id='.$eid.'&del=1',
-                mess: '@Are you sure you want to delete this time entry?',
-                type: 'danger', styl: 'display:inline-block; margin-left:4px; padding:4px 8px;', attr: 'data-hint="' . lang('@Delete the time entry (you are asked first)') . '"', echo: false);
         }
 
         $data[] = [

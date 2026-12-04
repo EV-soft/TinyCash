@@ -1,4 +1,4 @@
-<?php # /vat_report_export.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /vat_report_export.php v:1.3.4 d:2026-11-30 i:evs
 # CSV-eksport af momsopgørelsen (vat_report.php) - samme periodelogik
 # (?year=/?period_type=/?period_num=) og samme forespørgsler mod de
 # konfigurerede momskonti, for at undgå at de to nogensinde kan vise
@@ -7,11 +7,6 @@ require_once 'inc/auth.inc.php';
 require_once 'inc/db_connect.inc.php';
 require_once 'inc/php2htm.lib.php';
 require_country_feature($conn, 'vat_report');
-
-function csv_safe($v) {
-    if (!is_string($v) || $v === '') return $v;
-    return (strpbrk($v[0], '=+-@') !== false) ? "'" . $v : $v;
-}
 
 require_once 'inc/vat_return.inc.php';      // (momsperioderne og angivelsens felter)
 $year = isset($_GET['year']) ? (int)$_GET['year'] : (int)date('Y');
@@ -38,14 +33,15 @@ $purchase_vat = (float)($pv_row['total'] ?? 0);
 $vat_payable = $sales_vat - $purchase_vat;
 require_once 'inc/vat_return.inc.php';      // momsangivelsens felter (landepakken) - samme tal som vat_report.php
 $vr = vat_return_fields($conn, $period_start, $period_end);
-if ($vr['fields']) $vat_payable = $vr['payable'];
+$vat_payable_whole = (int)round($vat_payable);
+if ($vr['fields']) { $vat_payable = $vr['payable'];  $vat_payable_whole = $vr['payable_whole']; }
 
 $res = DB::query($conn, "
     SELECT a.vat_code AS vat_id, a.vat_rate, SUM(l.amount) AS net_amount
     FROM ledger l JOIN journal j ON l.jou_id = j.jou_id JOIN accounts a ON l.acc_id = a.acc_id
-    WHERE j.jou_date BETWEEN '$ps' AND '$pe' AND a.vat_code IS NOT NULL AND (j.trans_type IS NULL OR j.trans_type != 'year_end_close')
+    WHERE j.jou_date BETWEEN '$ps' AND '$pe' AND a.vat_code IS NOT NULL AND a.vat_code <> '' AND (j.trans_type IS NULL OR j.trans_type NOT IN ('year_end_close', 'accrual'))
     GROUP BY a.vat_code, a.vat_rate
-    HAVING SUM(l.amount) != 0
+    HAVING ROUND(SUM(l.amount), 2) != 0
     ORDER BY a.vat_code ASC");
 
 if (ob_get_level()) ob_end_clean();
@@ -63,7 +59,7 @@ fputcsv($output, [lang('@VAT Report') . ' - ' . $period_label], ';', '"', '');
 fputcsv($output, [], ';', '"', '');
 fputcsv($output, [lang('@Sales VAT'), fmt_dk_input($sales_vat) . ' ' . tc_cur_label()], ';', '"', '');
 fputcsv($output, [lang('@Purchase VAT'), fmt_dk_input($purchase_vat) . ' ' . tc_cur_label()], ';', '"', '');
-fputcsv($output, [sprintf(lang('@VAT payable (rounded to whole %s for %s)'), tc_cur_label(), (string)tc_country_pack('vat_portal', '')), fmt_dk_input(round($vat_payable), 0) . ' ' . tc_cur_label()], ';', '"', '');
+fputcsv($output, [sprintf(lang('@VAT payable (rounded to whole %s for %s)'), tc_cur_label(), (string)tc_country_pack('vat_portal', '')), fmt_dk_input($vat_payable_whole, 0) . ' ' . tc_cur_label()], ';', '"', '');
 fputcsv($output, [], ';', '"', '');
 if ($vr['fields']) {
     fputcsv($output, [lang('@VAT return fields')], ';', '"', '');

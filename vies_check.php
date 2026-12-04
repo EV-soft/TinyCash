@@ -1,4 +1,4 @@
-<?php # /vies_check.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /vies_check.php v:1.3.2 d:2026-11-09 i:evs
 // Kontrollerer et EU-momsnummer i VIES (inc/vies.inc.php) - kaldt fra kunde- og leverandørkortets "Tjek i VIES".
 // POST med CSRF-nøgle; svaret logges i revisionssporet som dokumentation for kontrollen (VIES_CHECK).
 ob_start();

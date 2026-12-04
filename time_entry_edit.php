@@ -1,4 +1,4 @@
-<?php # /time_entry_edit.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /time_entry_edit.php v:1.3.4 d:2026-12-02 i:evs
 # NY FUNKTION: Timeregistrering (bruger-anmodet) - opret/redigér en enkelt
 # timeregistrering. Uforanderlighed: en time der allerede er sat på en
 # faktura (is_invoiced=1) kan hverken redigeres eller slettes her - præcis
@@ -24,9 +24,6 @@ $id = (int)($_GET['id'] ?? 0);
 // --- SLET (kun ikke-fakturerede) ---
 if (isset($_GET['del']) && $_GET['del'] == 1) {
     $del_row = DB::fetch_assoc(DB::query($conn, "SELECT * FROM time_entries WHERE entry_id = $id"));
-    // RETTET: redirectede FØR altid til "msg=deleted", uanset om rækken reelt blev slettet - en allerede
-    // faktureret time blev korrekt IKKE slettet af tjekket nedenfor, men brugeren fik alligevel at vide "Slettet"
-    // som om intet var galt.
     if (!$del_row) redirect('time_list.php', '@Not found - it may already have been deleted.', 'error');      // (fik før beskeden "allerede faktureret")
     if ((int)$del_row['is_invoiced'] === 0) {
         // (betingelsen gentages i selve sletningen: blev timen faktureret i en anden fane imens, slettes den ikke)
@@ -53,47 +50,53 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_entry'])) {
     $proj_id      = (int)($_POST['proj_id'] ?? 0);
     $entry_date   = DB::escape($conn, $_POST['entry_date'] ?? date('Y-m-d'));
     $description  = DB::escape($conn, trim($_POST['description'] ?? ''));
-    $hours        = parse_dk_number($_POST['hours'] ?? 0);
-    $hourly_rate  = parse_dk_number($_POST['hourly_rate'] ?? 0);
+    $hours        = tc_line_num($_POST['hours'] ?? 0);
+    $hourly_rate  = round(parse_dk_money($_POST['hourly_rate'] ?? 0), 2);      // (et beløb: "1.250" er tusind kr.)
     $vat_rate     = parse_dk_number($_POST['line_vat_rate'] ?? tc_vat_std_rate());
     // Ikke-fakturerbart tvinges igennem uden projekt - der er ingen kunde at
     // fakturere til uden et projekt, så "fakturerbar" ville være meningsløst.
     $is_billable  = ($proj_id > 0 && isset($_POST['is_billable'])) ? 1 : 0;
 
-    // RETTET: projektet blev ikke kontrolleret på serveren - listen viser kun aktive projekter (+ registreringens
-    // eget), men et afsluttet eller slettet projekt-id blev gemt uden videre og gav timer der pegede på et projekt
-    // der ikke findes / er lukket. Samme regel som valglisten.
+    // Projektet kontrolleres på serveren: aktive projekter + registreringens eget (samme regel som valglisten).
     $te_keep_proj = (int)($existing['proj_id'] ?? 0);
     $te_proj_ok = tc_project_ok($conn, $proj_id, $te_keep_proj);
     if (!$te_proj_ok) {
         $err = lang('@Please choose an active project.');
     } elseif ($description === '') {
         $err = lang('@Please enter a description.');
-    } elseif ($hours <= 0 || $hours > 24) {      // RETTET: 80 i stedet for 8,0 blev gemt og faktureret (én registrering = højst ét døgn)
+    } elseif ($hours <= 0 || $hours > 24) {      // (én registrering = højst ét døgn)
         $err = lang('@Please enter a valid number of hours.');
-    // RETTET: dato, timesats og momssats blev gemt uden kontrol - en tom/ugyldig dato blev til "01-01-1970" på
-    // fakturalinjen, og fx moms 250 % eller en negativ timesats gik direkte videre til fakturakladden
+    // Dato, timesats og momssats kontrolleres, før de går videre til fakturakladden.
     } elseif (!tc_is_date($entry_date)) {
         $err = lang('@Please enter a valid date.');
     // ("abc" eller "500 kr" i timesats/moms blev stille til 0 kr / 0 % på fakturaen - kun et rigtigt tal godtages)
     } elseif ($hourly_rate < 0 || $vat_rate < 0 || $vat_rate > 100
-              || (trim((string)($_POST['hourly_rate'] ?? '')) !== '' && tc_num($_POST['hourly_rate'], 0) === null)
+              || (trim((string)($_POST['hourly_rate'] ?? '')) !== '' && tc_money($_POST['hourly_rate'], 0) === null)
               || tc_pct($_POST['line_vat_rate'] ?? tc_vat_std_rate()) === null) {
         $err = lang('@Please enter a valid amount.');
     } else {
         $proj_sql = $proj_id > 0 ? $proj_id : 'NULL';
         if ($id > 0) {
-            DB::query($conn, "UPDATE time_entries SET
+            $te_ok = DB::query($conn, "UPDATE time_entries SET
                 proj_id = $proj_sql, entry_date = '$entry_date', description = '$description',
                 hours = $hours, hourly_rate = $hourly_rate, line_vat_rate = $vat_rate, is_billable = $is_billable
                 WHERE entry_id = $id AND is_invoiced = 0");      // (en time faktureret imens ændres ikke bagom fakturaen)
+            // Faktureret i en anden fane imens: intet blev ændret - før gik siden videre, som om det var gemt
+            if ($te_ok && DB::affected_rows($conn, $te_ok) < 1 && (int)(DB::fetch_row(DB::query($conn, "SELECT is_invoiced FROM time_entries WHERE entry_id = $id"))[0] ?? 0) === 1) {
+                redirect("time_entry_edit.php?id=$id", '@This time entry has already been invoiced and can no longer be edited.', 'error');
+            }
         } else {
-            DB::query($conn, "INSERT INTO time_entries
+            $te_ok = DB::query($conn, "INSERT INTO time_entries
                 (proj_id, user_id, entry_date, description, hours, hourly_rate, line_vat_rate, is_billable)
                 VALUES ($proj_sql, " . (int)($_SESSION['user_id'] ?? 0) . ", '$entry_date', '$description', $hours, $hourly_rate, $vat_rate, $is_billable)");
             $id = DB::insert_id($conn);
         }
-        redirect("time_list.php" . ($proj_id ? "?proj_id=$proj_id" : ""));
+        if (!$te_ok) {
+            $err = lang('@Error saving to database:') . ' ' . htmlspecialchars((string)DB::error($conn));      // (MySQL-fejlen gentager den indtastede tekst)
+        } else {
+            tc_rounded_lines_flash();
+            redirect("time_list.php" . ($proj_id ? "?proj_id=$proj_id" : ""), '@Saved');      // (gav ingen besked - man kunne ikke se, at timen var gemt)
+        }
     }
 }
 
@@ -120,8 +123,7 @@ $is_locked = !empty($t['is_invoiced']);
 // Projekternes standard-timesats, til JS-forvalg ved projektvalg.
 $proj_opts = ['0' => lang('@No project (internal, non-billable)')];
 $proj_rate_map = ['0' => 0];
-// RETTET: en registrering på et siden afsluttet (inaktivt) projekt manglede projektet i listen - et gem flyttede
-// timerne stille til "intet projekt" og gjorde dem ikke-fakturerbare. Registreringens eget projekt beholdes nu.
+// Registreringens eget projekt beholdes i listen, også når projektet er afsluttet.
 $pres = DB::query($conn, "SELECT proj_id, proj_no, default_hourly_rate FROM projects WHERE is_active = 1 OR proj_id = " . (int)($t['proj_id'] ?? 0) . " ORDER BY proj_no ASC");
 while ($p = DB::fetch_assoc($pres)) {
     $proj_opts[$p['proj_id']] = $p['proj_no'];

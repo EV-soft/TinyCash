@@ -1,4 +1,4 @@
-<?php # /customer_statements.php v:1.0.0 d:2026-09-15 i:evs
+<?php # /customer_statements.php v:1.0.2 d:2026-12-02 i:evs
 # NY FUNKTION (bruger-anmodet, "kan bogholderen ønske sig mere"): mulighed
 # for at sende kontoudtog til ALLE kunder med en åben saldo i én omgang.
 # customer_statement_send.php kunne FØR kun sende ét kontoudtog ad gangen,
@@ -28,9 +28,11 @@ htm_Note(lang('@Customers with an open balance. Send an account statement direct
 // Kandidater: kunder med mindst én bogført faktura og en mailadresse - resten
 // filtreres fra nedenfor (saldo <= 0), samme "hent kandidater, filtrér i PHP"-
 // tilgang som reminders.php's egen "reelt allerede betalt"-filtrering.
+// (kun kunder med mindst én faktura der står åben - en positiv saldo kræver det; før blev et helt kontoudtog regnet
+// for hver kunde, der nogensinde havde fået en faktura, og de fleste blev bagefter sorteret fra)
 $res = DB::query($conn, "SELECT DISTINCT c.cust_id, c.cust_name, c.cust_email
     FROM customers c JOIN invoices i ON i.cust_id = c.cust_id
-    WHERE LOWER(i.inv_status) != 'draft'
+    WHERE " . invoice_open_where('i') . " AND " . invoice_open_sql($conn, 'i') . " > 0.01
     ORDER BY c.cust_name ASC");
 
 $headers = ['&nbsp;<input type="checkbox" id="bulkSelectAll" onchange="toggleAllStatements(this.checked)" data-hint="' . htmlspecialchars(lang('@Select all')) . '">',
@@ -48,8 +50,7 @@ if ($res) {
 
         $send_btn = $has_email
             ? '<a href="customer_statement_send.php?id=' . $cid . '" data-hint="' . lang('@Email the account statement to the customer (you are asked first)') . '" '
-              // RETTET (XSS): addslashes() beskytter kun JS-strengen, ikke HTML-attributten - en gyldig e-mail som
-              // "x/onfocus=alert(1)/autofocus/"@x.dk (fx fra en webshop-ordre) brød ud af onclick="...". Nu også HTML-escapet.
+              // htm_confirm_js: e-mailen kan indeholde tegn, der ellers ville bryde ud af onclick-attributten.
               . 'onclick="' . htm_confirm_js(sprintf(lang('@Send an account statement to %s?'), $row['cust_email'])) . '" '
               . 'style="background:var(--color-primary); color:#fff; padding:6px 14px; border-radius:4px; text-decoration:none; font-weight:bold; font-size:0.85em;">'
               . '<i class="fa-solid fa-envelope"></i> ' . lang('@Send Statement') . '</a>'
@@ -90,7 +91,7 @@ if (empty($data)) {
         btn.style.opacity = (n === 0) ? '0.5' : '1';
     }
     function toggleAllStatements(checked) {
-        document.querySelectorAll('.bulk-statement-checkbox').forEach(function(cb) { cb.checked = checked; });
+        tcCheckAll('.bulk-statement-checkbox', checked);      // (kun de rækker søgningen viser)
         updateStatementSelectedCount();
     }
     function submitBulkStatements() {

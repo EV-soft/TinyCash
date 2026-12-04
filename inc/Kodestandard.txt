@@ -219,6 +219,7 @@ Når du er logget ind, bør du køre dit extract_translations.php script (som vi
 Tip: Husk altid at slette eventuelle install.php eller setup.sql filer fra serveren, når installationen er gennemført, af sikkerhedshensyn.
 
 
+-- Historisk skitse fra projektets start. Det gældende skema er "Database Blueprint" længere nede.
 -- 1. Kontoplan og Stamdata
 CREATE TABLE std_accounts (
     std_id INT(11) AUTO_INCREMENT PRIMARY KEY,
@@ -387,82 +388,356 @@ INSERT INTO accounts (acc_id, acc_name, acc_type, vat_code, vat_rate) VALUES
 
 ########################################3333
 
-Database Blueprint: evsoftdk_TinyCashControl
+Database Blueprint (MySQL, frisk installation med alle migrationer kørt - genereret 2026-12-04 af testsuitens database)
+Kolonner der kun findes efter en bestemt migration, er med. SQLite har samme kolonner med SQLite-typer.
+Table: account_budgets
+Fieldname	Type	Null	Key	Default
+acc_id	int(11)	NO	PRI	-
+year	int(11)	NO	PRI	-
+budget_amount	decimal(12,2)	NO	-	0.00
 Table: accounts
 Fieldname	Type	Null	Key	Default
 acc_id	int(11)	NO	PRI	-
-acc_name	varchar(100)	NO	-	-
-acc_type	enum('asset','liability','revenue','expense')	NO	-	-
+acc_name	varchar(255)	NO	-	-
+acc_type	varchar(50)	YES	-	-
 std_ref_id	int(11)	YES	-	-
 vat_code	varchar(10)	YES	-	-
-vat_rate	decimal(5,2)	YES	-	0.00
+vat_rate	decimal(5,2)	YES	-	-
+acc_status	varchar(10)	NO	-	active
+guidance	text	YES	-	-
+Table: accruals
+Fieldname	Type	Null	Key	Default
+accr_id	int(11)	NO	PRI	-
+descr	varchar(255)	NO	-	-
+target_acc	int(11)	NO	-	-
+balance_acc	int(11)	NO	-	-
+amount	decimal(14,2)	NO	-	-
+sign	tinyint(4)	NO	-	1
+src_date	date	NO	-	-
+start_ym	char(7)	NO	-	-
+months	int(11)	NO	-	-
+posted_months	int(11)	YES	-	0
+posted_amount	decimal(14,2)	YES	-	0.00
+proj_id	int(11)	YES	-	-
+voucher_no	int(11)	YES	-	-
+jou_id	int(11)	YES	-	-
+is_cancelled	tinyint(4)	YES	-	0
+cancel_jou_id	int(11)	YES	-	-
+created_by	int(11)	YES	-	-
+created_at	datetime	YES	-	-
+Table: audit_log
+Fieldname	Type	Null	Key	Default
+log_id	int(11)	NO	PRI	-
+log_date	timestamp	YES	MUL	current_timestamp()
+user_id	int(11)	YES	-	-
+action_type	varchar(50)	YES	-	-
+table_name	varchar(100)	YES	-	-
+row_id	int(11)	YES	-	-
+old_values	text	YES	-	-
+new_values	text	YES	-	-
+Table: bank_connections
+Fieldname	Type	Null	Key	Default
+conn_id	int(11)	NO	PRI	-
+institution_id	varchar(100)	YES	-	-
+institution_name	varchar(150)	YES	-	-
+institution_country	varchar(2)	YES	-	-
+requisition_id	varchar(100)	YES	-	-
+gc_account_id	varchar(100)	YES	-	-
+state_token	varchar(64)	YES	-	-
+acc_id	int(11)	YES	-	-
+status	varchar(10)	YES	-	CR
+last_sync_at	timestamp	YES	-	-
+created_by	int(11)	YES	-	-
+created_at	timestamp	YES	-	current_timestamp()
+consent_expires_at	datetime	YES	-	-
+Table: bank_match_rules
+Fieldname	Type	Null	Key	Default
+rule_id	int(11)	NO	PRI	-
+pattern	varchar(255)	NO	-	-
+acc_id	int(11)	NO	-	-
+created_by	int(11)	YES	-	-
+created_at	datetime	YES	-	-
+Table: bank_reconciliations
+Fieldname	Type	Null	Key	Default
+recon_id	int(11)	NO	PRI	-
+acc_id	int(11)	NO	-	-
+stmt_date	date	NO	-	-
+gl_balance	decimal(15,2)	NO	-	-
+stmt_balance	decimal(15,2)	NO	-	-
+difference	decimal(15,2)	NO	-	-
+note	text	YES	-	-
+created_by	int(11)	YES	-	-
+created_at	datetime	YES	-	-
 Table: bank_statement_temp
 Fieldname	Type	Null	Key	Default
 tmp_id	int(11)	NO	PRI	-
 import_source	varchar(50)	YES	-	-
 acc_id	int(11)	YES	-	-
-trans_date	date	NO	-	-
+trans_date	date	YES	-	-
 text_val	varchar(255)	YES	-	-
-amount	decimal(15,2)	YES	-	-
-fee_amount	decimal(15,2)	YES	-	0.00
-is_processed	tinyint(1)	YES	-	-
-raw_hash	varchar(64)	YES	UNI	-
+amount	decimal(12,2)	YES	-	-
+fee_amount	decimal(12,2)	YES	-	-
+is_processed	tinyint(4)	YES	-	0
+raw_hash	varchar(64)	YES	-	-
+Table: credit_note_no_counter
+Fieldname	Type	Null	Key	Default
+id	int(11)	NO	PRI	-
+next_no	int(11)	NO	-	-
+Table: customer_contacts
+Fieldname	Type	Null	Key	Default
+contact_id	int(11)	NO	PRI	-
+cust_id	int(11)	NO	-	-
+contact_name	varchar(200)	YES	-	-
+contact_email	varchar(200)	YES	-	-
+contact_phone	varchar(50)	YES	-	-
+contact_note	varchar(200)	YES	-	-
+created_at	datetime	YES	-	-
 Table: customers
 Fieldname	Type	Null	Key	Default
 cust_id	int(11)	NO	PRI	-
-cust_name	varchar(100)	NO	-	-
-cust_contact_person	varchar(100)	YES	-	-
+cust_name	varchar(255)	NO	-	-
+cust_contact_person	varchar(255)	YES	-	-
 cust_address	text	YES	-	-
-cust_email	varchar(100)	YES	-	-
-cust_phone	varchar(20)	YES	-	-
+cust_email	varchar(255)	YES	-	-
+cust_phone	varchar(50)	YES	-	-
 cust_cvr	varchar(20)	YES	-	-
 cust_notes	text	YES	-	-
 cust_payment_days	int(11)	YES	-	8
+cust_layout_id	int(11)	YES	-	-
+cust_no_reminders	tinyint(1)	YES	-	0
+credit_limit	decimal(12,2)	YES	-	-
+cust_language	varchar(5)	YES	-	-
+deleted_at	datetime	YES	-	-
+cust_ean	varchar(13)	YES	-	-
+cust_country	varchar(2)	YES	-	-
+cust_vat_id	varchar(20)	YES	-	-
+cust_peppol_id	varchar(60)	YES	-	-
+Table: employees
+Fieldname	Type	Null	Key	Default
+emp_id	int(11)	NO	PRI	-
+emp_no	varchar(20)	YES	-	-
+emp_name	varchar(150)	NO	-	-
+emp_cpr	varchar(255)	YES	-	-
+emp_email	varchar(150)	YES	-	-
+emp_phone	varchar(50)	YES	-	-
+emp_address	varchar(255)	YES	-	-
+emp_reg_no	varchar(10)	YES	-	-
+emp_account_no	varchar(20)	YES	-	-
+emp_pension_pct	decimal(5,2)	YES	-	-
+emp_start	date	YES	-	-
+emp_end	date	YES	-	-
+emp_note	text	YES	-	-
+proj_id	int(11)	YES	-	-
+is_active	tinyint(4)	YES	-	1
+created_at	datetime	YES	-	-
+Table: expense_lines
+Fieldname	Type	Null	Key	Default
+line_id	int(11)	NO	PRI	-
+exp_id	int(11)	NO	MUL	-
+account_id	int(11)	NO	-	-
+amount	decimal(15,2)	NO	-	-
+line_vat_rate	decimal(5,2)	YES	-	-
+description	varchar(255)	YES	-	-
+proj_id	int(11)	YES	-	-
 Table: expenses
 Fieldname	Type	Null	Key	Default
 exp_id	int(11)	NO	PRI	-
-exp_date	date	NO	-	-
-supplier	varchar(255)	NO	-	-
-account_id	int(11)	NO	-	-
-amount	decimal(10,2)	NO	-	-
-vat_rate	decimal(5,2)	YES	-	25.00
+exp_date	date	YES	-	-
+supplier	varchar(255)	YES	-	-
+account_id	int(11)	YES	-	-
+amount	decimal(12,2)	YES	-	-
+voucher_no	int(11)	YES	MUL	-
+vat_rate	decimal(5,2)	YES	-	-
 description	text	YES	-	-
 attachment	varchar(255)	YES	-	-
+created_at	timestamp	YES	MUL	current_timestamp()
+created_by	int(11)	YES	-	-
+is_cancelled	tinyint(4)	YES	-	0
+currency	varchar(3)	YES	-	DKK
+proj_id	int(11)	YES	-	-
+exp_type	varchar(10)	NO	-	expense
+orig_currency	varchar(3)	YES	-	-
+orig_amount	decimal(12,2)	YES	-	-
+exch_rate	decimal(12,6)	YES	-	-
+no_attachment_reason	text	YES	-	-
+cancelled_by	int(11)	YES	-	-
+supplier_id	int(11)	YES	-	-
+due_date	date	YES	-	-
+paid_date	date	YES	-	-
+Table: field_visibility
+Fieldname	Type	Null	Key	Default
+item_key	varchar(191)	NO	PRI	-
+level_1	tinyint(1)	NO	-	1
+level_2	tinyint(1)	NO	-	1
+level_3	tinyint(1)	NO	-	1
+Table: fiscal_years
+Fieldname	Type	Null	Key	Default
+year_id	int(11)	NO	PRI	-
+start_date	date	NO	-	-
+end_date	date	NO	-	-
+is_closed	tinyint(4)	NO	-	0
+closed_at	timestamp	YES	-	-
+closed_by	int(11)	YES	-	-
+closing_jou_id	int(11)	YES	-	-
+equity_acc_id	int(11)	YES	-	-
+net_result	decimal(14,2)	YES	-	-
+Table: fixed_assets
+Fieldname	Type	Null	Key	Default
+asset_id	int(11)	NO	PRI	-
+asset_name	varchar(255)	NO	-	-
+description	text	YES	-	-
+acquisition_date	date	NO	-	-
+acquisition_cost	decimal(12,2)	NO	-	-
+residual_value	decimal(12,2)	YES	-	0.00
+useful_life_years	int(11)	NO	-	5
+asset_account_id	int(11)	NO	-	-
+depreciation_account_id	int(11)	NO	-	-
+accumulated_depreciation	decimal(12,2)	YES	-	0.00
+last_depreciated_date	date	YES	-	-
+status	varchar(20)	NO	-	active
+disposed_date	date	YES	-	-
+disposal_proceeds	decimal(12,2)	YES	-	-
+voucher_no	int(11)	YES	-	-
+proj_id	int(11)	YES	-	-
+created_by	int(11)	YES	-	-
 created_at	timestamp	YES	-	current_timestamp()
-attachment_file	varchar(255)	YES	-	-
+Table: invoice_fees
+Fieldname	Type	Null	Key	Default
+fee_id	int(11)	NO	PRI	-
+inv_id	int(11)	NO	MUL	-
+fee_date	date	NO	-	-
+amount	decimal(12,2)	NO	-	-
+reminder_no	int(11)	YES	-	-
+voucher_no	int(11)	YES	-	-
+created_by	int(11)	YES	-	-
+created_at	datetime	YES	-	-
+Table: invoice_layout_blocks
+Fieldname	Type	Null	Key	Default
+layout_id	int(11)	NO	PRI	-
+element_id	varchar(100)	NO	PRI	-
+pos_x	float	YES	-	-
+pos_y	float	YES	-	-
+width_mm	float	YES	-	-
+is_visible	tinyint(4)	YES	-	1
+Table: invoice_layout_shapes
+Fieldname	Type	Null	Key	Default
+shape_id	int(11)	NO	PRI	-
+layout_id	int(11)	NO	MUL	-
+shape_type	varchar(10)	NO	-	-
+pos_x	float	YES	-	-
+pos_y	float	YES	-	-
+width_mm	float	YES	-	-
+height_mm	float	YES	-	-
+stroke_color	varchar(11)	YES	-	-
+fill_color	varchar(11)	YES	-	-
+stroke_mm	float	YES	-	-
+radius_mm	float	YES	-	0
+Table: invoice_layouts
+Fieldname	Type	Null	Key	Default
+layout_id	int(11)	NO	PRI	-
+name	varchar(100)	NO	-	-
+is_default	tinyint(4)	YES	-	0
+created_at	datetime	YES	-	-
+doc_type	varchar(10)	NO	-	invoice
+Table: invoice_line_template_items
+Fieldname	Type	Null	Key	Default
+item_id	int(11)	NO	PRI	-
+template_id	int(11)	NO	-	-
+line_text	varchar(255)	YES	-	-
+quantity	decimal(15,2)	YES	-	-
+price_each	decimal(15,2)	YES	-	-
+line_vat_rate	decimal(5,2)	YES	-	-
+discount_pct	decimal(5,2)	YES	-	0.00
+prod_id	int(11)	YES	-	-
+Table: invoice_line_templates
+Fieldname	Type	Null	Key	Default
+template_id	int(11)	NO	PRI	-
+name	varchar(150)	NO	-	-
+created_by	int(11)	YES	-	-
+created_at	datetime	YES	-	-
 Table: invoice_lines
 Fieldname	Type	Null	Key	Default
 line_id	int(11)	NO	PRI	-
-inv_id	int(11)	NO	MUL	-
-line_text	varchar(255)	NO	-	-
-quantity	decimal(10,2)	NO	-	1.00
-price_each	decimal(15,2)	NO	-	-
-vat_rate	decimal(5,2)	YES	-	25.00
-acc_id	int(11)	YES	-	1000
-line_vat_rate	decimal(5,2)	YES	-	25.00
+inv_id	int(11)	YES	MUL	-
+line_text	varchar(255)	YES	-	-
+quantity	decimal(12,2)	YES	-	-
+price_each	decimal(12,2)	YES	-	-
+acc_id	int(11)	YES	-	-
+line_vat_rate	decimal(5,2)	YES	-	-
 prod_id	int(11)	YES	-	-
+currency	varchar(3)	YES	-	DKK
+proj_id	int(11)	YES	-	-
+orig_currency	varchar(3)	YES	-	-
+orig_amount	decimal(12,2)	YES	-	-
+exch_rate	decimal(12,6)	YES	-	-
+discount_pct	decimal(5,2)	YES	-	0.00
+Table: invoice_no_counter
+Fieldname	Type	Null	Key	Default
+id	int(11)	NO	PRI	-
+next_no	int(11)	NO	-	-
+Table: invoice_payments
+Fieldname	Type	Null	Key	Default
+payment_id	int(11)	NO	PRI	-
+inv_id	int(11)	YES	MUL	-
+payment_date	date	YES	-	-
+amount	decimal(12,2)	YES	-	-
+note	varchar(255)	YES	-	-
+created_by	int(11)	YES	-	-
+created_at	timestamp	YES	-	current_timestamp()
+is_writeoff	tinyint(1)	NO	-	0
 Table: invoices
 Fieldname	Type	Null	Key	Default
 inv_id	int(11)	NO	PRI	-
-invoice_no	int(11)	YES	UNI	-
-cust_id	int(11)	NO	MUL	-
-inv_date	date	NO	-	-
-inv_due_date	date	NO	-	-
+invoice_no	int(11)	YES	-	-
+cust_id	int(11)	YES	MUL	-
+inv_date	date	YES	-	-
+inv_due_date	date	YES	-	-
 delivery_address	text	YES	-	-
-currency	varchar(10)	YES	-	DKK
-inv_status	enum('draft','paid','sent','void')	YES	-	draft
+currency	varchar(3)	YES	-	DKK
+inv_status	varchar(20)	YES	-	draft
+inv_note	text	YES	-	-
+jou_id	int(11)	YES	-	-
+cust_reference	varchar(100)	YES	-	-
+proj_id	int(11)	YES	-	-
+orig_currency	varchar(3)	YES	-	-
+exch_rate	decimal(12,6)	YES	-	-
+credit_ref	int(11)	YES	MUL	-
+inv_layout_id	int(11)	YES	-	-
+reminder_sent_at	datetime	YES	-	-
+reminder_count	int(11)	YES	-	0
+credit_note_no	int(11)	YES	-	-
+external_ref	varchar(255)	YES	MUL	-
+inv_oss	varchar(2)	YES	-	-
+inv_oss_off	int(11)	YES	-	0
+inv_ioss	varchar(2)	YES	-	-
 Table: journal
 Fieldname	Type	Null	Key	Default
 jou_id	int(11)	NO	PRI	-
-jou_date	date	NO	-	-
-jou_text	varchar(255)	NO	-	-
-created_at	timestamp	YES	-	current_timestamp()
+jou_date	date	YES	MUL	-
+voucher_no	int(11)	YES	MUL	-
+jou_text	varchar(255)	YES	-	-
+created_at	timestamp	YES	MUL	current_timestamp()
+is_cancelled	tinyint(4)	YES	-	0
+trans_type	varchar(20)	YES	-	-
+currency	varchar(3)	YES	-	DKK
+proj_id	int(11)	YES	-	-
+created_by	int(11)	YES	-	-
+Table: layout_settings
+Fieldname	Type	Null	Key	Default
+element_id	varchar(100)	NO	PRI	-
+pos_x	float	YES	-	-
+pos_y	float	YES	-	-
+is_visible	tinyint(4)	YES	-	1
+width_mm	float	YES	-	-
 Table: ledger
 Fieldname	Type	Null	Key	Default
 led_id	int(11)	NO	PRI	-
-jou_id	int(11)	NO	MUL	-
-acc_id	int(11)	NO	MUL	-
-amount	decimal(15,2)	NO	-	-
+jou_id	int(11)	YES	MUL	-
+acc_id	int(11)	YES	MUL	-
+amount	decimal(12,2)	YES	-	-
+voucher_no	int(11)	YES	-	-
+created_at	timestamp	YES	-	-
+user_id	int(11)	YES	-	-
 Table: login_log
 Fieldname	Type	Null	Key	Default
 log_id	int(11)	NO	PRI	-
@@ -470,48 +745,304 @@ user_id	int(11)	YES	-	-
 logged_username	varchar(100)	YES	-	-
 login_time	timestamp	YES	-	current_timestamp()
 ip_address	varchar(45)	YES	-	-
-status	enum('Success','Failed')	YES	-	Success
-user_agent	text	YES	-	-
+status	varchar(20)	YES	-	-
+user_agent	varchar(255)	YES	-	-
+Table: mail_log
+Fieldname	Type	Null	Key	Default
+log_id	int(11)	NO	PRI	-
+sent_at	timestamp	YES	-	current_timestamp()
+to_email	varchar(255)	NO	-	-
+subject	varchar(500)	YES	-	-
+success	tinyint(1)	NO	-	-
+error_message	text	YES	-	-
+user_id	int(11)	YES	-	-
+Table: menu_visibility
+Fieldname	Type	Null	Key	Default
+item_key	varchar(100)	NO	PRI	-
+level_1	tinyint(1)	NO	-	1
+level_2	tinyint(1)	NO	-	1
+level_3	tinyint(1)	NO	-	1
+Table: payslips
+Fieldname	Type	Null	Key	Default
+pay_id	int(11)	NO	PRI	-
+emp_id	int(11)	NO	MUL	-
+period	char(7)	NO	MUL	-
+pay_date	date	NO	-	-
+gross	decimal(14,2)	NO	-	-
+am_contrib	decimal(14,2)	YES	-	0.00
+a_tax	decimal(14,2)	YES	-	0.00
+atp_emp	decimal(14,2)	YES	-	0.00
+atp_er	decimal(14,2)	YES	-	0.00
+pension_emp	decimal(14,2)	YES	-	0.00
+pension_er	decimal(14,2)	YES	-	0.00
+holiday_pay	decimal(14,2)	YES	-	0.00
+net_pay	decimal(14,2)	NO	-	-
+paid_now	tinyint(4)	YES	-	0
+bank_acc	int(11)	YES	-	-
+proj_id	int(11)	YES	-	-
+note	varchar(255)	YES	-	-
+voucher_no	int(11)	YES	-	-
+jou_id	int(11)	YES	-	-
+is_cancelled	tinyint(4)	YES	-	0
+cancel_jou_id	int(11)	YES	-	-
+created_by	int(11)	YES	-	-
+created_at	datetime	YES	-	-
 Table: products
 Fieldname	Type	Null	Key	Default
 prod_id	int(11)	NO	PRI	-
 prod_sku	varchar(50)	YES	UNI	-
-prod_name	varchar(100)	YES	-	-
-prod_stock	int(11)	YES	-	-
+prod_name	varchar(255)	NO	-	-
+prod_stock	decimal(15,3)	YES	-	0.000
 prod_min_stock	int(11)	YES	-	5
-prod_price	decimal(10,2)	YES	-	-
+prod_price	decimal(12,2)	YES	-	0.00
 acc_id	int(11)	YES	-	-
+prod_category	varchar(100)	YES	-	-
+prod_ean	varchar(20)	YES	-	-
+prod_cost_price	decimal(10,2)	YES	-	-
+Table: projects
+Fieldname	Type	Null	Key	Default
+proj_id	int(11)	NO	PRI	-
+proj_no	varchar(50)	YES	-	-
+cust_id	int(11)	YES	-	-
+proj_start	date	YES	-	-
+proj_stop	date	YES	-	-
+proj_description	text	YES	-	-
+proj_concept	text	YES	-	-
+is_active	tinyint(4)	YES	-	1
+note_expenses	text	YES	-	-
+note_income	text	YES	-	-
+note_general	text	YES	-	-
+default_hourly_rate	decimal(12,2)	YES	-	-
+Table: quote_lines
+Fieldname	Type	Null	Key	Default
+line_id	int(11)	NO	PRI	-
+quote_id	int(11)	YES	MUL	-
+line_text	text	YES	-	-
+quantity	decimal(15,2)	YES	-	-
+price_each	decimal(15,2)	YES	-	-
+line_vat_rate	decimal(5,2)	YES	-	-
+prod_id	int(11)	YES	-	-
+proj_id	int(11)	YES	-	-
+Table: quote_no_counter
+Fieldname	Type	Null	Key	Default
+id	int(11)	NO	PRI	-
+next_no	int(11)	NO	-	-
+Table: quotes
+Fieldname	Type	Null	Key	Default
+quote_id	int(11)	NO	PRI	-
+quote_no	int(11)	YES	-	-
+cust_id	int(11)	YES	-	-
+quote_date	date	YES	-	-
+valid_until	date	YES	-	-
+status	varchar(20)	YES	-	draft
+cust_reference	varchar(255)	YES	-	-
+delivery_address	text	YES	-	-
+quote_note	text	YES	-	-
+proj_id	int(11)	YES	-	-
+converted_invoice_id	int(11)	YES	-	-
+accepted_at	datetime	YES	-	-
+rejected_at	datetime	YES	-	-
+created_by	int(11)	YES	-	-
+created_at	timestamp	YES	-	current_timestamp()
+followup_sent_at	datetime	YES	-	-
+followup_count	int(11)	YES	-	0
+Table: recurring_expenses
+Fieldname	Type	Null	Key	Default
+recur_id	int(11)	NO	PRI	-
+supplier	varchar(150)	YES	-	-
+supplier_id	int(11)	YES	-	-
+account_id	int(11)	YES	-	-
+amount	decimal(12,2)	YES	-	-
+description	varchar(255)	YES	-	-
+exp_type	varchar(20)	NO	-	expense
+interval_type	varchar(20)	NO	-	monthly
+next_run_date	date	YES	-	-
+last_run_date	date	YES	-	-
+anchor_day	int(11)	YES	-	-
+is_active	tinyint(1)	YES	-	1
+proj_id	int(11)	YES	-	-
+created_by	int(11)	YES	-	-
+created_at	timestamp	YES	-	current_timestamp()
+Table: recurring_invoice_lines
+Fieldname	Type	Null	Key	Default
+rline_id	int(11)	NO	PRI	-
+recur_id	int(11)	YES	-	-
+line_text	varchar(255)	YES	-	-
+quantity	decimal(12,2)	YES	-	-
+price_each	decimal(12,2)	YES	-	-
+line_vat_rate	decimal(5,2)	YES	-	-
+prod_id	int(11)	YES	-	-
+proj_id	int(11)	YES	-	-
+Table: recurring_invoices
+Fieldname	Type	Null	Key	Default
+recur_id	int(11)	NO	PRI	-
+cust_id	int(11)	YES	-	-
+interval_type	varchar(20)	NO	-	monthly
+next_run_date	date	YES	-	-
+last_run_date	date	YES	-	-
+anchor_day	int(11)	YES	-	-
+is_active	tinyint(1)	YES	-	1
+inv_due_days	int(11)	YES	-	8
+cust_reference	varchar(100)	YES	-	-
+inv_note	text	YES	-	-
+delivery_address	text	YES	-	-
+proj_id	int(11)	YES	-	-
+created_by	int(11)	YES	-	-
+created_at	timestamp	YES	-	current_timestamp()
 Table: settings
 Fieldname	Type	Null	Key	Default
-setting_key	varchar(50)	NO	PRI	-
+setting_key	varchar(100)	NO	PRI	-
 setting_value	text	YES	-	-
+Table: shop_connections
+Fieldname	Type	Null	Key	Default
+shop_id	int(11)	NO	PRI	-
+name	varchar(190)	NO	-	-
+platform	varchar(190)	NO	-	-
+key_id	varchar(190)	YES	-	-
+mode	varchar(190)	NO	-	-
+mode_since	varchar(190)	YES	-	-
+auto_post	int(11)	YES	-	0
+paid_default	int(11)	YES	-	1
+prices_incl_vat	int(11)	YES	-	1
+track_stock	int(11)	YES	-	1
+clearing_acc	int(11)	YES	-	-
+sales_acc	int(11)	YES	-	-
+shipping_acc	int(11)	YES	-	-
+shipping_vat	decimal(15,2)	YES	-	25.00
+active	int(11)	YES	-	1
+created_at	varchar(190)	YES	-	-
+updated_at	varchar(190)	YES	-	-
+secret	varchar(190)	YES	-	-
+api_url	varchar(190)	YES	-	-
+api_key	varchar(190)	YES	-	-
+last_remote_id	varchar(190)	YES	-	-
+last_fetch_at	varchar(190)	YES	-	-
+last_fetch_msg	mediumtext	YES	-	-
+ioss	int(11)	YES	-	0
+pay_link	mediumtext	YES	-	-
+Table: shop_orders
+Fieldname	Type	Null	Key	Default
+order_id	int(11)	NO	PRI	-
+shop_id	int(11)	NO	MUL	-
+kind	varchar(190)	NO	-	-
+external_id	varchar(190)	NO	-	-
+order_ref	varchar(190)	YES	-	-
+order_date	varchar(190)	YES	-	-
+mode	varchar(190)	YES	-	-
+cust_id	int(11)	YES	-	-
+customer_name	varchar(190)	YES	-	-
+net_sales	decimal(15,2)	YES	-	0.00
+net_shipping	decimal(15,2)	YES	-	0.00
+vat	decimal(15,2)	YES	-	0.00
+gross	decimal(15,2)	YES	-	0.00
+paid	int(11)	YES	-	0
+payment_done	int(11)	YES	-	0
+inv_id	int(11)	YES	-	-
+credit_inv_id	int(11)	YES	-	-
+day_jou_id	int(11)	YES	-	-
+status	varchar(190)	YES	-	-
+message	mediumtext	YES	-	-
+payload	mediumtext	YES	-	-
+created_at	varchar(190)	YES	-	-
 Table: std_accounts
 Fieldname	Type	Null	Key	Default
 std_id	int(11)	NO	PRI	-
-std_name	varchar(255)	NO	-	-
-std_type	enum('asset','liabilities','revenue','costs')	NO	-	-
+std_name	varchar(255)	YES	-	-
+std_type	varchar(50)	YES	-	-
+Table: stock_movements
+Fieldname	Type	Null	Key	Default
+move_id	int(11)	NO	PRI	-
+prod_id	int(11)	NO	MUL	-
+move_date	date	NO	-	-
+qty	decimal(14,3)	NO	-	-
+kind	varchar(10)	NO	-	-
+unit_cost	decimal(14,2)	YES	-	-
+supplier_id	int(11)	YES	-	-
+reference	varchar(100)	YES	-	-
+note	varchar(255)	YES	-	-
+created_by	int(11)	YES	-	-
+created_at	datetime	YES	-	-
+Table: suppliers
+Fieldname	Type	Null	Key	Default
+supplier_id	int(11)	NO	PRI	-
+supplier_name	varchar(255)	NO	-	-
+contact_person	varchar(255)	YES	-	-
+address	text	YES	-	-
+cvr	varchar(20)	YES	-	-
+phone	varchar(50)	YES	-	-
+email	varchar(255)	YES	-	-
+payment_days	int(11)	YES	-	8
+notes	text	YES	-	-
+is_active	tinyint(1)	YES	-	1
+created_at	timestamp	YES	-	current_timestamp()
+deleted_at	datetime	YES	-	-
+supplier_reg_no	varchar(10)	YES	-	-
+supplier_account_no	varchar(20)	YES	-	-
+country	varchar(2)	YES	-	-
+vat_id	varchar(20)	YES	-	-
+Table: system_migrations
+Fieldname	Type	Null	Key	Default
+id	int(11)	NO	PRI	-
+migration_key	varchar(100)	YES	-	-
+applied_at	timestamp	YES	-	current_timestamp()
+Table: tbl_maillog
+Fieldname	Type	Null	Key	Default
+id	int(11)	NO	PRI	-
+faktura_id	int(11)	YES	-	-
+modtager_mail	varchar(255)	YES	-	-
+afsendt_dato	datetime	YES	-	-
+status	varchar(50)	YES	-	-
+server_respons	text	YES	-	-
+Table: time_entries
+Fieldname	Type	Null	Key	Default
+entry_id	int(11)	NO	PRI	-
+proj_id	int(11)	YES	MUL	-
+user_id	int(11)	YES	-	-
+entry_date	date	YES	-	-
+description	varchar(500)	YES	-	-
+hours	decimal(8,2)	YES	-	-
+hourly_rate	decimal(12,2)	YES	-	-
+line_vat_rate	decimal(5,2)	YES	-	25.00
+is_billable	tinyint(4)	YES	-	1
+is_invoiced	tinyint(4)	YES	-	0
+inv_id	int(11)	YES	-	-
+created_at	timestamp	YES	-	current_timestamp()
 Table: transactions
 Fieldname	Type	Null	Key	Default
 trans_id	int(11)	NO	PRI	-
-trans_date	date	NO	-	-
-trans_text	varchar(255)	NO	-	-
-amount	decimal(10,2)	NO	-	-
-vat_amount	decimal(10,2)	YES	-	0.00
-acc_id	int(11)	NO	-	-
-offset_acc_id	int(11)	YES	-	5000
+trans_date	date	YES	-	-
+trans_text	varchar(255)	YES	-	-
+amount	decimal(12,2)	YES	-	-
+vat_amount	decimal(12,2)	YES	-	-
+acc_id	int(11)	YES	-	-
+offset_acc_id	int(11)	YES	-	-
 attachment_path	varchar(255)	YES	-	-
+attachment_type	varchar(50)	YES	-	-
+currency	varchar(3)	YES	-	DKK
+proj_id	int(11)	YES	-	-
 Table: users
 Fieldname	Type	Null	Key	Default
 user_id	int(11)	NO	PRI	-
-username	varchar(50)	NO	UNI	-
+username	varchar(100)	NO	UNI	-
 password_hash	varchar(255)	NO	-	-
-user_role	enum('admin','user')	NO	-	user
+user_role	varchar(20)	NO	-	user
+user_level	int(11)	NO	-	1
+mitid_sub	varchar(255)	YES	-	-
+totp_secret	varchar(64)	YES	-	-
+totp_enabled	tinyint(1)	YES	-	0
+totp_recovery_codes	text	YES	-	-
+is_active	tinyint(1)	NO	-	1
 Table: vat_codes
 Fieldname	Type	Null	Key	Default
 vat_id	varchar(10)	NO	PRI	-
-vat_name	varchar(50)	YES	-	-
+vat_name	varchar(100)	YES	-	-
 vat_rate	decimal(5,2)	YES	-	-
 vat_account	int(11)	YES	-	-
+vat_type	varchar(30)	YES	-	-
+Table: voucher_counter
+Fieldname	Type	Null	Key	Default
+id	int(11)	NO	PRI	-
+next_no	int(11)	NO	-	-
 
 
 
@@ -581,6 +1112,12 @@ funktion) stopper interaktionen.
 
 
 hvilke krav i regnskabsloven lever programmet ikke op til09.53Claude responded: Det er et godt og vigtigt spørgsmål.Det er et godt og vigtigt spørgsmål. Lad mig gennemgå dette grundigt baseret på kildekoden og databaseskemaet jeg har set.Searched the webSearched the webNu har jeg et solidt grundlag. Her er en grundig gennemgang:
+
+STATUS 2026-12-04: analysen herunder er fra før de store lovkravsrettelser og beskriver ikke længere programmet.
+Løst siden: bogførte bilag kan ikke slettes eller ændres (PHP-spærring + triggere, rettelse via modpostering),
+periodelås (accounting_lock_date), hulfrit bilagsnummer på alle journalposter (voucher_no), bruger-ID på
+journalposter (created_by), valuta pr. bilag, og automatisk krypteret backup mindst ugentligt (inc/auto_backup.inc.php).
+Analysen er bevaret som historik.
 
 TinyCash og bogføringsloven – hvad lever systemet ikke op til?
 TinyCash er et ikke-registreret, specialudviklet bogføringssystem. Det betyder at det er den virksomhed, der bruger det, der selv er ansvarlig for at systemet overholder kravene i BEK nr. 205 af 29. februar 2024 (bekendtgørelsen for ikke-registrerede systemer). Nedenfor gennemgås de konkrete krav og TinyCash's status for hvert af dem.

@@ -1,4 +1,4 @@
-<?php # /currency_proxy.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /currency_proxy.php v:1.3.1 d:2026-11-14 i:evs
 # Proxy til frankfurter.app — cacher kurser i 6 timer så API'et ikke overbelastes
 # Kræver: allow_url_fopen = On i php.ini (standard på NordicWay/cPanel)
 # v1.3.0: manglede login-krav, i modsætning til resten af systemet. Ingen

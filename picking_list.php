@@ -1,4 +1,4 @@
-<?php # /picking_list.php v:1.0.0 d:2026-11-05 i:evs
+<?php # /picking_list.php v:1.0.2 d:2026-12-02 i:evs
 # Pluk- og pakkeliste (bruger-anmodet): et internt lagerpapir. Vælg ordrer (fakturakladder, accepterede tilbud,
 # nyligt sendte fakturaer) - pluklisten samler alle varer pr. vare (sorteret efter kategori og varenr., så lageret
 # gennemgås én gang) med beholdning og mangel; derefter én pakkeliste pr. ordre (ny side ved udskrift).
@@ -13,6 +13,8 @@ $since  = date('Y-m-d', strtotime("-$days days"));
 $sel_i  = array_values(array_filter(array_map('intval', (array)($_GET['inv'] ?? [])), fn($i) => $i > 0));
 $sel_q  = array_values(array_filter(array_map('intval', (array)($_GET['q'] ?? [])), fn($i) => $i > 0));
 $has_q  = db_has_table($conn, 'quotes');
+// (prod_category findes først efter migrate_product_category.php - uden den fejlede linjeopslaget, og listerne stod tomme)
+$pl_cat = db_has_column($conn, 'products', 'prod_category') ? 'p.prod_category' : "''";
 
 // Ordrer der kan plukkes: fakturakladder, accepterede tilbud (ordrer), fakturaer sendt de sidste $days dage
 $cand = [];
@@ -52,7 +54,7 @@ if (!$cand) {
                    $c['posted'] ? lang('@Posted - stock already deducted') : lang('@Not posted')];
     }
     echo '<form method="get" action="picking_list.php">';
-    htm_Table(['&nbsp;<input type="checkbox" data-hint="' . htmlspecialchars(lang('@Select all')) . '" onchange="document.querySelectorAll(\'.pl-pick\').forEach(c => c.checked = this.checked)">', '@Order', '@Date', '@Customer', '@Status'],
+    htm_Table(['&nbsp;<input type="checkbox" data-hint="' . htmlspecialchars(lang('@Select all')) . '" onchange="tcCheckAll(\'.pl-pick\', this.checked)">', '@Order', '@Date', '@Customer', '@Status'],
         $rows, 'plPickTbl', 100, '', true);
     echo '<div style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;">';
     htm_Button(icon: 'fa-list-check', labl: '@Make picking list', type: 'primary');
@@ -71,8 +73,8 @@ foreach ($cand as $c) {
         ? DB::fetch_assoc(DB::query($conn, "SELECT i.delivery_address, i.cust_reference, c.cust_name, c.cust_address, c.cust_phone FROM invoices i JOIN customers c ON c.cust_id = i.cust_id WHERE i.inv_id = $id"))
         : DB::fetch_assoc(DB::query($conn, "SELECT q.delivery_address, q.cust_reference, c.cust_name, c.cust_address, c.cust_phone FROM quotes q JOIN customers c ON c.cust_id = q.cust_id WHERE q.quote_id = $id"));
     $lsql = $c['k'] === 'inv'
-        ? "SELECT l.line_text, l.quantity, l.prod_id, p.prod_sku, p.prod_name, p.prod_category, p.prod_stock FROM invoice_lines l LEFT JOIN products p ON p.prod_id = l.prod_id WHERE l.inv_id = $id AND l.quantity > 0 ORDER BY l.line_id"
-        : "SELECT l.line_text, l.quantity, l.prod_id, p.prod_sku, p.prod_name, p.prod_category, p.prod_stock FROM quote_lines l LEFT JOIN products p ON p.prod_id = l.prod_id WHERE l.quote_id = $id AND l.quantity > 0 ORDER BY l.line_id";
+        ? "SELECT l.line_text, l.quantity, l.prod_id, p.prod_sku, p.prod_name, $pl_cat AS prod_category, p.prod_stock FROM invoice_lines l LEFT JOIN products p ON p.prod_id = l.prod_id WHERE l.inv_id = $id AND l.quantity > 0 ORDER BY l.line_id"
+        : "SELECT l.line_text, l.quantity, l.prod_id, p.prod_sku, p.prod_name, $pl_cat AS prod_category, p.prod_stock FROM quote_lines l LEFT JOIN products p ON p.prod_id = l.prod_id WHERE l.quote_id = $id AND l.quantity > 0 ORDER BY l.line_id";
     $lines = [];  $res = DB::query($conn, $lsql);
     while ($res && ($l = DB::fetch_assoc($res))) $lines[] = $l;
     $orders[] = $c + ['head' => $head ?: [], 'lines' => $lines];

@@ -1,30 +1,6 @@
-<?php # /invoice_edit.php v:1.3.1 d:2026-09-15 i:evs
-# v1.6.0: linje-tabellen var hårdkodet til nøjagtigt 5 rækker (ingen "Tilføj
-# linje"-knap) - en faktura med >5 reelle linjer (fx fra "Opret faktura af
-# timer") kunne derfor stille miste linje 6+ permanent ved et helt
-# almindeligt Gem. Rettet med en dynamisk "Tilføj linje"-knap + visning af
-# ALLE eksisterende linjer, uanset antal. Se [[invoice-line-add-row-fix]].
-# v1.5.0: ny faktura oprettet fra en projektside bar ikke projektet med sig
-# (?proj_id=) - se [[project-bugs-review]].
-# bruger-spurgte: kan beløbet mistes ved oprettelse af faktura? - ja, bekræftet + rettet, 2 runder
-# v1.4.4: v1.4.3s str_replace(',', '.')-rettelse var selv utilstrækkelig -
-# bruger rapporterede at en HÆVET pris "ikke virkede" ved gem. Årsag: et
-# beløb skrevet med fuld dansk tusindtals-formatering ("1.500,00") blev af
-# str_replace til "1.500.00" (to punktummer) - PHPs (float)-cast stopper ved
-# det ekstra punktum og gav 1.5, IKKE 1500. Brug nu parse_dk_number()
-# (inc/db_connect.inc.php), som korrekt skelner tusindtalsseparator fra
-# decimaltegn. Se [[invoice-line-comma-amount-fix]].
-# v1.4.3: quantity[]/price_each[]/line_vat[] manglede komma->punktum-
-# normalisering ved gem af fakturalinjer (exch_rate lige ovenfor havde den
-# allerede). PHP's rå (float)"199,95" stopper ved kommaet uden fejl og giver
-# 199 - en tavs afkortning af beløbet, ikke en fejlmelding. Bekræftet direkte:
-# en linje gemt med "199,95" endte som 199 kr i databasen FØR denne rettelse.
-# (Valuta-sektion gates af module_currency; INSERT/UPDATE-fejl vises nu i stedet for falsk "saved")
-# v1.4.0: en bogført faktura (status != draft) kunne FØR hård-slettes via
-# ?del=1 helt uden tjek, og redigeres/genposteres uden at ledger nogensinde
-# blev opdateret - fakturaindhold og hovedbog kunne stille og roligt glide
-# fra hinanden. Begge dele blokeret nu; rettelse sker via kreditnota.
-# Alvorligt fund ved en opfølgende bogføringslov-gennemgang 2026-08-15.
+<?php # /invoice_edit.php v:1.3.4 d:2026-11-28 i:evs
+# Faktura-kladde: opret/ret linjer (vilkårligt antal), beløb læses med parse_dk_number(). En bogført faktura kan
+# ikke slettes eller ændres økonomisk - den rettes med en kreditnota.
 require_once 'inc/db_connect.inc.php';
 require_once 'inc/auth.inc.php';
 require_once 'inc/php2htm.lib.php';
@@ -45,13 +21,11 @@ $fv_uLev      = (int)($_SESSION['user_level'] ?? 1);
 if (isset($_GET['del']) && $_GET['del'] == 1) {
     $inv_id = (int)$_GET['id'];
     $del_row = DB::fetch_assoc(DB::query($conn, "SELECT inv_status, cust_id, inv_date FROM invoices WHERE inv_id = $inv_id"));
-    if (!$del_row) redirect('sales_hub.php', '@Not found - it may already have been deleted.', 'error');      // RETTET: meldte succes, selv om intet fandtes (dobbeltklik, en anden fane)
+    if (!$del_row) redirect('sales_hub.php', '@Not found - it may already have been deleted.', 'error');
     if ($del_row && strtolower($del_row['inv_status']) !== 'draft') {
         redirect("invoice_edit.php?id=$inv_id", '@This invoice is already posted and cannot be deleted. Use Create Credit Note to correct it.', 'error');
     }
-    // RETTET: kladden blev slettet, men det den var lavet AF blev ikke frigivet - timerne stod stadig som
-    // "faktureret" (kunne aldrig faktureres igen), tilbuddet stod som "konverteret" til en faktura der ikke
-    // fandtes, og en webordre pegede på den. Nu: timerne kan faktureres igen, tilbuddet er "accepteret" igen.
+    // Det kladden var lavet af, frigives: timerne kan faktureres igen, tilbuddet er "accepteret" igen, webordren slipper.
     DB::begin_transaction($conn);
     // Kun en kladde slettes - statussen tjekkes i selve DELETE: blev kladden bogført i en anden fane efter tjekket
     // ovenfor, slettede den ubetingede DELETE en bogført faktura (posteringerne stod tilbage uden faktura)
@@ -83,16 +57,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_invoice'])) {
     $inv_id       = (int)$_POST['inv_id'];
     $cust_id      = (int)$_POST['cust_id'];
     $ie_keep_cust = $inv_id > 0 ? (int)(DB::fetch_row(DB::query($conn, "SELECT cust_id FROM invoices WHERE inv_id = $inv_id"))[0] ?? 0) : 0;
-    if (!tc_customer_ok($conn, $cust_id, $ie_keep_cust)) redirect("invoice_edit.php?id=$inv_id", '@Please choose a customer from the list.', 'error');      // RETTET: en kunde der ikke findes (eller ligger i papirkurven) blev godtaget - en bogført faktura stod da på debitorkontoen uden kunde
+    if (!tc_customer_ok($conn, $cust_id, $ie_keep_cust)) redirect("invoice_edit.php?id=$inv_id", '@Please choose a customer from the list.', 'error');
     $inv_date     = DB::escape($conn, $_POST['inv_date']);
     $inv_due_date = DB::escape($conn, $_POST['inv_due_date']);
-    // RETTET: fakturadatoen blev ikke kontrolleret på serveren - en tom eller ugyldig dato ("2026-02-31") blev gemt på
-    // kladden og senere bogført som journaldato (momsperiode, periodelås og rapporter ramte forkert eller slet ikke)
+    // Fakturadatoen bliver journaldato ved bogføringen - den skal være gyldig.
     if (!tc_is_date($inv_date) || ($inv_due_date !== '' && !tc_is_date($inv_due_date))) {
         redirect("invoice_edit.php?id=" . (int)($_POST['inv_id'] ?? 0), '@Please enter a valid date.', 'error');
     }
-    // RETTET: forfaldsdatoen kunne ligge FØR fakturadatoen (fx efter at fakturadatoen blev rykket) - fakturaen
-    // var så "forfalden" allerede da den blev udstedt, og rykkerlisten/restancelisten talte dage fra før den fandtes
+    // Forfaldsdatoen kan ikke ligge før fakturadatoen.
     if ($inv_due_date !== '' && $inv_date !== '' && $inv_due_date < $inv_date) {
         redirect("invoice_edit.php?id=" . (int)($_POST['inv_id'] ?? 0), '@The due date cannot be before the invoice date.', 'error');
     }
@@ -110,7 +82,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_invoice'])) {
     $inv_note     = DB::escape($conn, $_POST['inv_note']);
     $deliv_addr   = DB::escape($conn, $_POST['delivery_address']);
     $proj_id      = (int)($_POST['proj_id'] ?? 0);
-    if (!tc_project_ok($conn, $proj_id, $proj_id)) $proj_id = 0;      // RETTET: et projekt-id der ikke findes, blev gemt (løs henvisning i projektregnskabet)
+    if (!tc_project_ok($conn, $proj_id, $proj_id)) $proj_id = 0;
     $proj_sql     = ($proj_id > 0) ? $proj_id : 'NULL';
     // Flere fakturalayouts: kladdens eget layout (tomt = kundens / standarden) - kun når migreret.
     // Gemmes kun på kladder (nedenfor) - en bogført faktura beholder det layout den blev sendt med.
@@ -118,12 +90,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_invoice'])) {
     $il_on_save    = il_ready($conn);
     $inv_layout_sql = ($il_on_save && ($il_pick = il_valid_id($conn, $_POST['inv_layout_id'] ?? 0)) > 0) ? $il_pick : 'NULL';
 
-    // Valuta — fremmed valuta med kurs
-    // RETTET: "fremmed" blev afgjort ved sammenligning mod den hardkodede streng 'DKK', ikke firmaets faktisk
-    // konfigurerede bogføringsvaluta ($global_settings['currency']) - en faktura i firmaets EGEN valuta (fx en
-    // SEK-faktura hos et SEK-firma) blev derfor fejlagtigt behandlet som "fremmed" og fik unødvendigt en exch_rate
-    // påført, mens en faktura i den hardkodede 'DKK' altid gled igennem som "ikke fremmed" selv hos et
-    // ikke-DKK-firma, hvor DKK reelt ER en fremmed valuta.
+    // Valuta — "fremmed" er i forhold til firmaets bogføringsvaluta.
     $base_currency      = strtoupper(preg_replace('/[^A-Z]/', '', $global_settings['currency'] ?? 'DKK')) ?: 'DKK';
     $post_currency      = strtoupper(preg_replace('/[^A-Z]/', '', $_POST['currency'] ?? $base_currency));
     $post_orig_currency = strtoupper(preg_replace('/[^A-Z]/', '', $_POST['orig_currency'] ?? ''));
@@ -145,27 +112,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_invoice'])) {
     $db_currency = DB::escape($conn, $currency);
 
     // Linjer — bygges til ÉT normaliseret array her, uanset om fakturaen er en kladde (bruges så til det reelle
-    // gem nedenfor) eller allerede bogført.
-    // RETTET: denne linje-gemmelogik understøttede reelt KUN produktbaserede linjer - "if ($pid <= 0...)
-    // continue;" sprang enhver linje UDEN et gyldigt prod_id helt over, uanset om den havde en gyldig mængde/pris.
-    // En fritekst-linje (fx en tidsregistrerings-linje som "25/08 - Rettede login-fejl", uden noget tilknyttet
-    // produkt - se time_actions.php) blev derfor SLETTET FULDSTÆNDIGT, ikke bare omdøbt, blot ved at åbne
-    // fakturaen her og trykke Gem uden at røre linjen - bekræftet direkte: en faktura med 2 fritekst-linjer fra
-    // "Opret faktura af timer" endte med 0 linjer efter et almindeligt "Gem" uden nogen ændringer.
-    // NYT: valgfri rabat pr. linje - samme "stille degradering hvis ikke migreret endnu"-mønster som andre nyere
-    // kolonner.
+    // gem nedenfor) eller allerede bogført. Fritekstlinjer (uden prod_id, fx fra timer) bevares.
+    // Valgfri rabat pr. linje - kun når kolonnen findes.
     $has_discount_col_ie = db_has_column($conn, 'invoice_lines', 'discount_pct');
 
     $posted_lines = [];
     if (isset($_POST['line_text']) && is_array($_POST['line_text'])) {
         foreach ($_POST['line_text'] as $k => $v) {
             $pid = isset($_POST['prod_id'][$k]) ? (int)$_POST['prod_id'][$k] : 0;
-            // RETTET v1.4.3->v1.4.4: den første rettelse (blot str_replace(',','.')) var selv util­strækkelig - se
-            // parse_dk_number i inc/db_connect.inc.php for hvorfor et HÆVET beløb skrevet med fuld dansk
-            // tusindtals-formatering ("1.500,00") blev endnu VÆRRE ramt end det oprindelige "199,95"->"199"-fund.
-            // Bruger-bekræftet reelt oplevet: en hævet pris "virkede ikke" ved gem.
-            $qty = parse_dk_number($_POST['quantity'][$k]);
-            $prc = parse_dk_number($_POST['price_each'][$k]);
+            // tc_line_num/parse_dk_number læser dansk talformat ("1.500,00").
+            $qty = tc_line_num($_POST['quantity'][$k]);
+            $prc = tc_line_num($_POST['price_each'][$k]);
             $vat = parse_dk_number($_POST['line_vat'][$k]);
             // Rabat: tomt/negativt/over-100 behandles alle som "ingen rabat",
             // samme forsvarsprincip som andre brugerindtastede procentfelter
@@ -184,7 +141,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_invoice'])) {
             } else {
                 $txt = $_POST['line_text'][$k];
             }
-            if ($qty <= 0 && ($pid > 0 || $existing_desc !== '')) $GLOBALS['tc_dropped_lines'] = ($GLOBALS['tc_dropped_lines'] ?? 0) + 1;      // RETTET: en udfyldt linje med antal 0 eller negativt forsvandt stille - nu en advarsel efter gem
+            if ($qty <= 0 && ($pid > 0 || $existing_desc !== '')) $GLOBALS['tc_dropped_lines'] = ($GLOBALS['tc_dropped_lines'] ?? 0) + 1;      // (en udfyldt linje med antal 0 eller negativt giver en advarsel efter gem)
             if ($qty <= 0 || ($pid <= 0 && $existing_desc === '')) continue;
             $posted_lines[] = ['text' => $txt, 'qty' => $qty, 'price' => $prc, 'vat' => $vat, 'prod_id' => $pid, 'discount' => $disc];
         }
@@ -234,13 +191,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_invoice'])) {
                 redirect("invoice_edit.php?id=" . (int)($_POST['inv_id'] ?? 0), '@This invoice is already posted. Its details cannot be changed here — use Create Credit Note to correct it.', 'error');
             }
 
-            DB::query($conn, "UPDATE invoices SET inv_due_date='$inv_due_date', cust_reference='$cust_ref',
-                inv_note='$inv_note', delivery_address='$deliv_addr', proj_id=$proj_sql WHERE inv_id=$inv_id");
+            // (MySQL afviser fx en for lang reference - før stod der "gemt" alligevel)
+            if (DB::query($conn, "UPDATE invoices SET inv_due_date='$inv_due_date', cust_reference='$cust_ref',
+                inv_note='$inv_note', delivery_address='$deliv_addr', proj_id=$proj_sql WHERE inv_id=$inv_id") === false) {
+                redirect("invoice_edit.php?id=$inv_id", lang('@Could not save:') . ' ' . htmlspecialchars((string)DB::error($conn)), 'error');
+            }
+            // En ændring af en BOGFØRT faktura (forfaldsdato - styrer rykkerne -, projekt, reference, note) står i revisionssporet
+            $ie_keys = ['inv_due_date', 'cust_reference', 'inv_note', 'delivery_address', 'proj_id'];
+            $ie_after = DB::fetch_assoc(DB::query($conn, "SELECT " . implode(', ', $ie_keys) . " FROM invoices WHERE inv_id = $inv_id"));
+            $ie_before = array_intersect_key($existing_inv, array_flip($ie_keys));
+            if ($ie_after && $ie_before != $ie_after) log_action($conn, 'UPDATE_POSTED_INVOICE', 'invoices', $inv_id, array_diff_assoc($ie_before, $ie_after), array_diff_assoc($ie_after, $ie_before));
             // Kun linjer der fulgte fakturahovedets projekt flytter med - en linje med sit eget projekt (fast faktura,
             // tilbud) beholder det; ellers flyttede en ændret forfaldsdato omsætning bagud mellem projekter
             $old_hp = !empty($existing_inv['proj_id']) ? (int)$existing_inv['proj_id'] : 0;
             DB::query($conn, "UPDATE invoice_lines SET proj_id=$proj_sql WHERE inv_id=$inv_id AND (proj_id IS NULL OR proj_id = 0" . ($old_hp ? " OR proj_id = $old_hp" : '') . ")");
             if (!empty($GLOBALS['tc_dropped_lines'])) flash(sprintf(lang('@%d line(s) with a quantity of 0 or less were not saved - use a credit note to reduce an invoice.'), $GLOBALS['tc_dropped_lines']), 'warning');
+            tc_rounded_lines_flash();
             redirect("invoice_edit.php?id=$inv_id", '@Changes saved successfully');
         }
     }
@@ -318,6 +284,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_invoice'])) {
     }
     DB::commit($conn);
     if (!empty($GLOBALS['tc_dropped_lines'])) flash(sprintf(lang('@%d line(s) with a quantity of 0 or less were not saved - use a credit note to reduce an invoice.'), $GLOBALS['tc_dropped_lines']), 'warning');
+    tc_rounded_lines_flash();
     redirect("invoice_edit.php?id=$inv_id", '@Changes saved successfully');
 }
 
@@ -339,15 +306,10 @@ if ($inv_id > 0) {
         'inv_due_date' => date('Y-m-d', strtotime('+14 days')),
         'inv_status' => 'draft', 'delivery_address' => '', 'cust_reference' => '',
         'inv_note' => '', 'currency' => $default_currency,
-        // RETTET (se [[project-bugs-review]]): en ny faktura oprettet via
-        // "Opret faktura" fra selve projektsiden bar ikke projektet med sig.
+        // En ny faktura fra projektsiden får projektet med (?proj_id).
         'proj_id' => (int)($_GET['proj_id'] ?? 0),
         'orig_currency' => null, 'exch_rate' => null
     ];
-    // RETTET: $inv_lines blev aldrig sat for en NY faktura (kun i grenen ovenfor) - virkede tidligere kun ved en
-    // tilfældighed, fordi den hårdkodede 5-linjers-løkke udelukkende læste den via isset, som tåler en helt
-    // udefineret variabel. Direkte count($inv_lines) (se $line_render_count nedenfor) gør ikke det samme - uden
-    // denne linje gav "Opret ny faktura" en fatal TypeError.
     $inv_lines = [];
 }
 
@@ -371,8 +333,7 @@ $cust_opt = [];  $cust_days_map = [];
 while ($c = DB::fetch_assoc($cust_res)) { $cust_opt[$c['cust_id']] = $c['cust_name'];  $cust_days_map[$c['cust_id']] = (int)($c['cust_payment_days'] ?? 8); }
 // EU-OSS: private kunder i andre EU-lande får modtagerlandets moms (inc/oss.inc.php, assets/tc-oss.js)
 $oss_cust_map = oss_customer_map($conn);
-// RETTET: en kladde til en kunde i papirkurven viste den FØRSTE kunde i listen som fakturaens kunde (den låste
-// liste havde ikke kundens egen række) - samme "(slettet)"-mærkning som quote_edit.php.
+// En kunde i papirkurven vises med "(slettet)", som i quote_edit.php - ellers viste listen den første kunde.
 if (!empty($inv['cust_id']) && !isset($cust_opt[$inv['cust_id']])) {
     $del_cust = DB::fetch_assoc(DB::query($conn, "SELECT cust_name FROM customers WHERE cust_id = " . (int)$inv['cust_id']));
     if ($del_cust) $cust_opt[$inv['cust_id']] = $del_cust['cust_name'] . ' (' . lang('@Deleted') . ')';
@@ -405,8 +366,7 @@ if ($oss_off_on) {
     htm_Note(lang('@Not EU-OSS: a service taxed in your own country.'));
 }
 echo '<div id="oss-note" style="display:none; width:100%; margin:4px 0; padding:6px 10px; border-left:4px solid var(--color-info); background:var(--bg-hover); font-size:0.9em;"></div>';
-// RETTET: kundens betalingsfrist (kundekortet) blev aldrig brugt her - en ny faktura fik altid +14 dage.
-// Forfaldsdatoen følger nu kundens frist, når kunden eller fakturadatoen vælges (kan stadig rettes i hånden).
+// Forfaldsdatoen følger kundens betalingsfrist, når kunde eller fakturadato vælges (kan rettes i hånden).
 if ($inv_id == 0) {
     echo '<script>(function(){ var days= ' . json_encode($cust_days_map) . ';'
        . 'function due(){ var c= document.querySelector("[name=cust_id]"), d= document.querySelector("[name=inv_date]"), f= document.querySelector("[name=inv_due_date]");'
@@ -426,7 +386,7 @@ if ($inv_id > 0 && (int)$inv['cust_id'] > 0) {
     if ($bal_stmt && $bal_stmt['overdue_invoices'] > 0) {
         $bal_cur = $global_settings['currency'] ?? 'DKK';
         echo '<div style="margin:10px 0; padding:10px 14px; background:var(--bg-panel); border-left:4px solid var(--color-warning); border-radius:4px; font-size:0.9em;">'
-            . '<i class="fa-solid fa-triangle-exclamation" style="color:var(--color-warning);"></i> '
+            . '<i class="fa-solid fa-triangle-exclamation" style="color:var(--text-warning);"></i> '
             . sprintf(lang('@This customer already has %d overdue invoice(s) totaling %s.'), $bal_stmt['overdue_invoices'], fmt_dk($bal_stmt['overdue_amount'] ?? $bal_stmt['total_outstanding']) . ' ' . $bal_cur)
             . '</div>';
     }
@@ -457,15 +417,10 @@ htm_Field(icon:'fa-toggle-on',      labl:'@Status',       name:'inv_status',   v
 echo '</div>';
 
 // ── Valuta-sektion (kun når valuta-modulet er aktivt) ───────────────────────────
-// RETTET (§currency-setting-is-cosmetic-label): "fremmed" afgøres nu mod
-// firmaets faktisk konfigurerede $default_currency, ikke en hardkodet 'DKK'.
 $fc_checked = ($orig_currency && $orig_currency !== $default_currency) ? 'checked' : '';
 if ($currency_module) {
-// RETTET: en L1/L2-bruger for hvem dette felt er skjult, skal STADIG kunne gemme en allerede-oprettet
-// fremmed-valuta-faktura uden at valutadata går tabt - render_hideable_field udelader HELE feltet fra output for
-// en skjult bruger, så uden en fallback ville $_POST['orig_currency']/['exch_rate']/['currency'] alle mangle, og
-// POST-håndteringen ville stille falde tilbage til firmaets basisvaluta (se linje ~104-116) og dermed NULSTILLE en
-// eksisterende fakturas valutakurs. Samme mønster som allerede brugt i "modul deaktiveret"-grenen nedenfor.
+// Er feltet skjult for brugeren, udelader render_hideable_field det helt - fallback'en nedenfor sender valutadata
+// med, så en eksisterende valutakurs ikke nulstilles ved gem (som i "modul deaktiveret"-grenen).
 render_hideable_field($fv_overrides, 'invoice_edit.orig_currency', $fv_is_admin, $fv_uLev, function() use ($fc_checked, $cur, $orig_currency, $default_currency, $exch_rate) {
 echo '<div style="margin:10px 0 15px; padding:12px; background:var(--bg-panel); border-radius:8px; border:2px dashed blue;">';
 echo '<div style="display:flex; align-items:center; gap:12px; margin-bottom:8px;">';
@@ -481,9 +436,7 @@ echo '<div id="fc-fields" style="display:'.($fc_checked ? 'grid' : 'none').'; gr
 // Valuta-valg
 echo '<div><label style="font-size:11px; font-weight:bold; color:var(--text-muted);">'.lang('@Currency').'</label>';
 echo '<select name="orig_currency" id="fc-currency" onchange="fetchRate()" style="width:100%; padding:7px; border-radius:4px; border:1px solid var(--border-color); background:var(--bg-card); color:var(--text-main);">';
-// RETTET: listen udelod altid 'DKK' (gav mening da hovedbogen kun var DKK - DKK var jo aldrig "fremmed"), men
-// firmaets base kan nu være en anden valuta (fx SEK) - så er DKK reelt en fremmed valuta og skal kunne vælges.
-// Filtrerer i stedet firmaets EGEN valuta fra listen, uanset hvilken den er.
+// Alle valutaer undtagen firmaets egen.
 $currencies = array_values(array_diff(['DKK','EUR','USD','GBP','SEK','NOK','CHF','JPY','CAD','AUD','PLN','CZK','HUF','RON','ISK'], [$default_currency]));
 foreach ($currencies as $c) {
     $sel = ($orig_currency === $c || $cur === $c) ? ' selected' : '';
@@ -497,7 +450,7 @@ echo '<div style="display:flex; gap:4px;">';
 echo '<input type="text" name="exch_rate" id="fc-rate" value="'.($exch_rate ? fmt_dk_input($exch_rate, 4) : '').'"
     placeholder="0,0000" oninput="updateCurrencyHidden()"
     style="flex:1; padding:7px; border-radius:4px; border:1px solid var(--border-color); background:var(--bg-card); color:var(--text-main); text-align:right;">';
-echo '<button type="button" onclick="fetchRate()" title="'.lang('@Fetch current rate').'"
+echo '<button type="button" onclick="fetchRate()" data-hint="'.lang('@Fetch current rate').'"
     style="padding:7px 10px; background:var(--color-primary); color:white; border:none; border-radius:4px; cursor:pointer;">↻</button>';
 echo '</div></div>';
 
@@ -538,7 +491,7 @@ if (!$fv_is_admin && empty($fv_vis_fc[$fv_uLev])) {
 }
 // ── Slut valuta-sektion ───────────────────────────────────────────────────────
 
-htm_Field(icon:'fa-id-badge', labl:'@Customer Reference', name:'cust_reference', valu:$inv['cust_reference'] ?? '', type:'text', hint:'@E.g. order number, contact person or EAN', echo:true);
+htm_Field(icon:'fa-id-badge', labl:'@Customer Reference', name:'cust_reference', valu:$inv['cust_reference'] ?? '', type:'text', extr:'maxlength="100"', hint:'@E.g. order number, contact person or EAN', echo:true);
 htm_Field(icon:'fa-comment',  labl:'@Delivery Address',   name:'delivery_address', valu:$inv['delivery_address'], type:'textarea', echo:true);
 
 // Flere fakturalayouts (inc/invoice_layouts.inc.php): en kladde kan få sit eget layout - en
@@ -577,18 +530,10 @@ while ($p = DB::fetch_assoc($prod_res)) {
     $prod_stock_map[$p['prod_id']] = ($p['prod_stock'] !== null) ? (float)$p['prod_stock'] : null;      // (float: lager kan have decimaler, fx 7,5 kg)
 }
 
-// RETTET (bruger-spurgte "kan man oprette en række for extra linje(r)"): tabellen var hårdkodet til NØJAGTIGT 5
-// linjer (for ($i=0;$i<5;$i++)) - der var hverken en "Tilføj linje"-knap, ELLER nogen måde at se/redigere en linje
-// nummer 6+, hvis fakturaen af en anden vej (fx "Opret faktura af timer" i time_actions.php, eller en genereret
-// gentagende faktura med mange produkter) allerede havde fået flere end 5 linjer. Rettet ved (1) altid at vise
-// MINDST lige så mange rækker som der reelt er linjer (aldrig færre - ingen eksisterende linje skjules/tabes
-// længere), og (2) en "+ Tilføj linje"- knap, der via JS kloner en frisk, tom skabelon-række ind i tabellen -
-// selve gem-logikken behøvede INGEN ændring, den itererer allerede generisk over hele $_POST['line_text'], uanset
-// antal.
+// Tabellen viser mindst lige så mange rækker som fakturaen har linjer; "+ Tilføj linje" kloner en tom skabelon-række
+// (gem-logikken itererer over hele $_POST['line_text']).
 function build_invoice_line_row($i, $prod_id, $line_qty, $line_price, $line_vat, $existing_line_text, $prod_opt, $line_discount = null) {
-    // RETTET (Timeregistrering): line_text[] er reelt en produkt-<select>, ikke et frit tekstfelt - dens indsendte
-    // værdi er altid et prod_id. Vist som en lille note under feltet, når linjen reelt er fritekst, så brugeren
-    // kan se hvad der faktisk står der, selv om selve dropdown'en nødvendigvis viser "-- Vælg produkt --".
+    // line_text[] er en produkt-<select> - en fritekstlinjes tekst vises som en note under feltet.
     $f_prod  = '<input type="hidden" name="prod_id[]" value="'.$prod_id.'">'
              . '<input type="hidden" name="line_desc[]" value="'.htmlspecialchars($existing_line_text, ENT_QUOTES).'">';
     $f_text  = htm_Field('', '', 'line_text[]', $prod_id, 'sele', $prod_opt, 'onchange="updateVatRate(this, '.$i.')"', '100%', '', '', '', false) . $f_prod;
@@ -596,7 +541,7 @@ function build_invoice_line_row($i, $prod_id, $line_qty, $line_price, $line_vat,
         $f_text .= '<div style="font-size:0.8em; color:var(--text-muted); padding:2px 4px;">' . htmlspecialchars($existing_line_text) . '</div>';
     }
     $f_qty   = htm_Field('', '', 'quantity[]',   $line_qty,   'number', null, 'step="any" onchange="checkStockWarning('.$i.')"', '100%', '', '', '', false)
-             . '<div id="stock_warn_'.$i.'" style="font-size:0.8em; color:var(--color-warning); padding:2px 4px; display:none;"></div>';
+             . '<div id="stock_warn_'.$i.'" style="font-size:0.8em; color:var(--text-warning); padding:2px 4px; display:none;"></div>';
     $f_price = htm_Field('', '', 'price_each[]', $line_price, 'number', null, 'step="any"', '100%', '', '', '', false);
     $f_vat   = htm_Field('', '', 'line_vat[]',   $line_vat,   'number', null, '', '100%', '', '', '', false);
     $row = [$f_text, $f_qty, $f_price, $f_vat];
@@ -656,7 +601,7 @@ $template_row_html = '<tr><td style="width:47%;">'.$template_row[0].'</td><td st
 
 // Totaler
 $cur_display = $orig_currency ?: $cur;
-echo '<div style="margin:20px 0; padding:15px; background:#f8f9fa; border-radius:6px; max-width:350px; margin-left:auto;">
+echo '<div style="margin:20px 0; padding:15px; background:#f8f9fa; color:#333; border-radius:6px; max-width:350px; margin-left:auto;">      <!-- (fast lys boks: også mørk tekst - i mørkt tema stod subtotalen hvidt på lyst) -->
     <table style="width:100%; font-size:1.05em; border-collapse:collapse;">
         <tr><td style="padding:4px 0; color:#666;">'.lang('@Subtotal').':</td><td style="padding:4px 0; text-align:right; font-weight:bold;" id="total_sub">0,00</td><td style="padding:4px 0 4px 8px; color:#666; width:40px;" id="cur-label">'.$cur_display.'</td></tr>
         <tr><td style="padding:4px 0; color:#666;">'.lang('@VAT Total').':</td><td style="padding:4px 0; text-align:right; font-weight:bold; color:#7f8c8d;" id="total_vat">0,00</td><td style="padding:4px 0 4px 8px; color:#666;" id="cur-label-vat">'.$cur_display.'</td></tr>
@@ -722,7 +667,7 @@ function checkCustomerBalance(custId) {
             // linjer i samme boks, ikke et enten-eller.
             var html = '';
             if (data.overdue) {
-                html += '<div><i class="fa-solid fa-triangle-exclamation" style="color:var(--color-warning);"></i> '
+                html += '<div><i class="fa-solid fa-triangle-exclamation" style="color:var(--text-warning);"></i> '
                     + <?php echo json_encode(lang('@This customer already has')); ?> + ' ' + data.overdue_count + ' '
                     + <?php echo json_encode(lang('@overdue invoice(s) totaling')); ?> + ' '
                     + Number(data.overdue_amount ?? data.balance).toLocaleString(window.tcLocale || 'da-DK', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' ' + data.currency + '.</div>';
@@ -742,10 +687,7 @@ function checkCustomerBalance(custId) {
 
 <?php if ($currency_module): ?>
 // ── Valuta ────────────────────────────────────────────────────────────────────
-// RETTET (§currency-setting-is-cosmetic-label): kursen blev altid regnet til
-// den hardkodede streng 'DKK' (via ECB/frankfurter.app's rates-objekt), uanset
-// firmaets faktisk konfigurerede bogføringsvaluta. En SEK-baseret virksomhed
-// fik derfor en EUR->DKK-kurs gemt på en "fremmed" EUR-faktura, ikke EUR->SEK.
+// Kursen regnes til firmaets bogføringsvaluta.
 var _fcRates = {}, _fcBase = 'EUR';
 var _fcBaseCcy = <?php echo json_encode($default_currency); ?>;
 
@@ -869,10 +811,8 @@ function insertInvoiceTemplate() {
             data.items.forEach(item => {
                 addInvoiceLine();
                 const i = document.getElementsByName('line_text[]').length - 1;
-                // RETTET: (1) tal blev sat med komma ("12,5") i felter af typen number - browseren afviser det, feltet
-                // blev TOMT, og linjen blev kasseret ved gem (antal 0) eller fik pris 0; (2) "line_text[]" er
-                // produktvalglisten - en fritekstlinje blev sat som værdi i den (intet match) og gik tabt. En
-                // fritekstlinje bærer nu sin tekst i line_desc[] (som timer / faste fakturaer) og vises under feltet.
+                // Tal sættes med punktum i number-felter (et komma gør feltet tomt), og en fritekstlinje bærer sin tekst i
+                // line_desc[] (line_text[] er produktvalglisten) og vises under feltet.
                 const sel = document.getElementsByName('line_text[]')[i];
                 if (item.prod_id) {
                     sel.value = String(item.prod_id);
@@ -909,8 +849,7 @@ function saveInvoiceTemplate() {
         const discF = document.getElementsByName('line_discount[]');      // (findes kun når rabatkolonnen er migreret)
         const lines = [];
         for (let i = 0; i < textF.length; i++) {
-            // RETTET: textF er produktvalglisten - dens VÆRDI er produktets id, så skabelonen gemte "12" som
-            // linjetekst, og en fritekstlinje (ingen produkt valgt) blev sprunget helt over
+            // textF er produktvalglisten (værdien er id'et) - teksten tages fra den valgte option eller fra line_desc[].
             const pidSel = parseInt(textF[i].value) || 0;
             const txt = pidSel > 0 ? (textF[i].options[textF[i].selectedIndex] ? textF[i].options[textF[i].selectedIndex].text : '').trim()
                                    : ((descF[i] && descF[i].value) || '').trim();
@@ -981,9 +920,10 @@ function calculateInvoiceTotals() {
         vat += lineNet * (v / 100);
     }
     const fmt = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
+    sub = tcRound2(sub);  vat = tcRound2(vat);      // (netto og moms afrundes hver for sig, som ved bogføringen - summen før afrunding kunne vise en øre for meget)
     document.getElementById('total_sub').innerText   = sub.toLocaleString(window.tcLocale || 'da-DK', fmt);
     document.getElementById('total_vat').innerText   = vat.toLocaleString(window.tcLocale || 'da-DK', fmt);
-    document.getElementById('total_grand').innerText = (sub + vat).toLocaleString(window.tcLocale || 'da-DK', fmt);
+    document.getElementById('total_grand').innerText = tcRound2(sub + vat).toLocaleString(window.tcLocale || 'da-DK', fmt);
 }
 
 document.addEventListener('input', function(e) {

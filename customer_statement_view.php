@@ -1,4 +1,4 @@
-<?php # /customer_statement_view.php v:1.0.0 d:2026-11-05 i:evs
+<?php # /customer_statement_view.php v:1.0.2 d:2026-12-02 i:evs
 # Kontoudtog som blanket (bruger-anmodet): kundens kontoudtog som et A4-papir med firmahoved - til udskrift/brev eller
 # PDF, med designtilstand og egne kontoudtogslayouts (invoice_layouts.doc_type = 'statement'; det første er en kopi af
 # fakturaens standardlayout). Tallene kommer fra get_customer_statement_data() - de samme som customer_statement.php
@@ -12,8 +12,8 @@ require_once 'inc/doc_design.inc.php';
 require_once 'inc/customer_statement.inc.php';
 
 $cust_id = (int)($_GET['id'] ?? 0);
-$from = (string)($_GET['from'] ?? '');
-$to   = (string)($_GET['to'] ?? '');
+$from = is_string($_GET['from'] ?? null) ? $_GET['from'] : '';      // (?from[]= gav en PHP-advarsel)
+$to   = is_string($_GET['to'] ?? null) ? $_GET['to'] : '';
 foreach (['from', 'to'] as $cs_k) if ($$cs_k !== '' && !tc_is_date($$cs_k)) $$cs_k = '';
 if ($from !== '' && $to !== '' && $from > $to) [$from, $to] = [$to, $from];      // (en omvendt periode gav et tomt udtog med "saldo primo" fra slutdatoen)
 $period_qs = '&from=' . urlencode($from) . '&to=' . urlencode($to);
@@ -38,21 +38,16 @@ echo doc_design_css();
 doc_profile_banner($s);
 
 // Knaprækken
-doc_toolbar_();
+doc_fields_begin();      // (knapperne i felterne "Blanket" og "Layout" - doc_fields_end() nedenfor)
 if (!empty($cust['cust_email'])) {
     htm_Button(icon: 'fa-envelope', labl: '@Send by Mail', type: 'info',
         attr: 'onclick="docPdfSend(\'statement-page\', \'customer_statement_send.php?id=' . $cust_id . htmlspecialchars($period_qs, ENT_QUOTES) . '\', \'' . doc_file_label('Kontoudtog', '@Account Statement') . '_' . $cust_id . '.pdf\', '
             . htmlspecialchars(json_encode(sprintf(lang('@Send this account statement to %s?'), $cust['cust_email'])), ENT_QUOTES) . ', this); return false;" data-hint="' . lang('@Email the account statement with this letter attached as a PDF (you are asked first)') . '"');      // (blanketten som PDF)
 }
-if ($lay['on']) {
-    htm_Button(icon: 'fa-pencil-ruler', labl: '@Design Mode', type: 'secondary', attr: 'onclick="docToggleDesign()" id="sDesignBtn" data-hint="' . lang('@Move, resize and hide the blocks of the account statement - saved in the layout shown') . '"');
-}
 htm_Button(icon: 'fa-file-pdf', labl: '@Download PDF', type: 'secondary', attr: 'onclick="docPdfSave(\'statement-page\', \'kontoudtog_' . $cust_id . '_' . date('Y-m-d') . '.pdf\')" data-hint="' . lang('@Save the account statement as a PDF file - e.g. to send it by post or attach it yourself') . '"');
 htm_Button(icon: 'fa-print', labl: '@Print', type: 'primary', attr: 'onclick="window.print()"');
 htm_Button(icon: 'fa-arrow-left', labl: '@Back', type: 'secondary', link: 'customer_statement.php?id=' . $cust_id . $period_qs);
-echo '</div>';
-
-if ($lay['on']) doc_layout_bar($lay['list'], $lay['id'], lang('@Show the account statement with another layout - Design Mode moves the blocks of the layout shown here'));
+doc_fields_end($lay, 'sDesignBtn', lang('@Move, resize and hide the blocks of the account statement - saved in the layout shown'), lang('@Show the account statement with another layout - Design Mode moves the blocks of the layout shown here'));
 
 // Selve papiret - på kundens sprog; knapperne ovenfor er på bogholderens sprog
 doc_lang_push($cust_lang);

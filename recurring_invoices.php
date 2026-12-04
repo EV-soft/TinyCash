@@ -1,4 +1,4 @@
-<?php # /recurring_invoices.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /recurring_invoices.php v:1.3.3 d:2026-11-30 i:evs
 # NY FUNKTION: Gentagne/faste fakturaer
 # Fra forslagslisten, næste punkt efter kundekontoudtog. Liste over faste
 # fakturaskabeloner (recurring_invoices) - oprettelse/redigering sker i
@@ -18,28 +18,31 @@ $msg = ''; $err = '';
 if (isset($_GET['del']) && (int)$_GET['del'] > 0) {
     $del_id = (int)$_GET['del'];
     $old = DB::fetch_assoc(DB::query($conn, "SELECT * FROM recurring_invoices WHERE recur_id = $del_id"));
-    if (!$old) redirect('recurring_invoices.php', '@Not found - it may already have been deleted.', 'error');      // RETTET: meldte succes, selv om intet fandtes (dobbeltklik, en anden fane)
-    DB::query($conn, "DELETE FROM recurring_invoice_lines WHERE recur_id = $del_id");
-    if (DB::query($conn, "DELETE FROM recurring_invoices WHERE recur_id = $del_id")) {
-        if ($old) log_action($conn, 'DELETE_RECURRING_INVOICE', 'recurring_invoices', $del_id, $old, null);
+    if (!$old) redirect('recurring_invoices.php', '@Not found - it may already have been deleted.', 'error');
+    // (linjerne blev slettet før skabelonen - fejlede det sidste trin, stod en skabelon uden linjer, og siden sagde intet)
+    DB::begin_transaction($conn);
+    if (DB::query($conn, "DELETE FROM recurring_invoice_lines WHERE recur_id = $del_id") && DB::query($conn, "DELETE FROM recurring_invoices WHERE recur_id = $del_id")) {
+        log_action($conn, 'DELETE_RECURRING_INVOICE', 'recurring_invoices', $del_id, $old, null);
+        DB::commit($conn);
         redirect('recurring_invoices.php', '@Deleted successfully');
     }
+    $ri_err = (string)DB::error($conn);  DB::rollback($conn);
+    redirect('recurring_invoices.php', lang('@Error saving to database:') . ' ' . htmlspecialchars($ri_err), 'error');
 }
 
 // --- Pause/genoptag ---
 if (isset($_GET['toggle']) && (int)$_GET['toggle'] > 0) {
     $tid = (int)$_GET['toggle'];
-    $cur = DB::fetch_assoc(DB::query($conn, "SELECT is_active, next_run_date, interval_type FROM recurring_invoices WHERE recur_id = $tid"));
+    $cur = DB::fetch_assoc(DB::query($conn, "SELECT * FROM recurring_invoices WHERE recur_id = $tid"));
     if (!$cur) redirect('recurring_invoices.php', '@Not found - it may already have been deleted.', 'error');
     if ($cur) {
         $new_active = $cur['is_active'] ? 0 : 1;
         DB::query($conn, "UPDATE recurring_invoices SET is_active = $new_active WHERE recur_id = $tid");
-        // RETTET: genaktiveres en skabelon efter en pause, lå next_run_date stadig FØR pausen - det automatiske
-        // tjek dannede så én kladde pr. sidevisning for HVER måned i pausen (6 måneders pause = 6 kladder i dag).
-        // Den næste kørsel rykkes nu frem til den første planlagte dato fra i dag (samme dag i måneden som før).
+        // Genaktiveres en skabelon efter en pause, rykkes næste kørsel frem til første planlagte dato fra i dag - ellers
+        // dannede det automatiske tjek én kladde for hver måned i pausen.
         if ($new_active === 1 && !empty($cur['next_run_date']) && $cur['next_run_date'] < date('Y-m-d')) {
             $nx = $cur['next_run_date'];
-            for ($g = 0; $g < 600 && $nx < date('Y-m-d'); $g++) $nx = recurring_next_date($nx, (string)$cur['interval_type']);
+            for ($g = 0; $g < 600 && $nx < date('Y-m-d'); $g++) $nx = recurring_next_date($nx, (string)$cur['interval_type'], recurring_anchor($cur));
             DB::query($conn, "UPDATE recurring_invoices SET next_run_date = '" . DB::escape($conn, $nx) . "' WHERE recur_id = $tid");
         }
         log_action($conn, 'TOGGLE_RECURRING_INVOICE', 'recurring_invoices', $tid, ['is_active' => $cur['is_active']], ['is_active' => $new_active]);
@@ -63,19 +66,21 @@ if (isset($_GET['gen']) && (int)$_GET['gen'] > 0) {
 // generere en kladde man alligevel aldrig bogførte. ---
 if (isset($_GET['skip']) && (int)$_GET['skip'] > 0) {
     $sid = (int)$_GET['skip'];
-    $cur = DB::fetch_assoc(DB::query($conn, "SELECT next_run_date, interval_type FROM recurring_invoices WHERE recur_id = $sid"));
+    $cur = DB::fetch_assoc(DB::query($conn, "SELECT * FROM recurring_invoices WHERE recur_id = $sid"));
     if (!$cur) redirect('recurring_invoices.php', '@Not found - it may already have been deleted.', 'error');
     if ($cur && !empty($cur['next_run_date'])) {
-        $new_next = recurring_next_date($cur['next_run_date'], $cur['interval_type']);
+        $new_next = recurring_next_date($cur['next_run_date'], $cur['interval_type'], recurring_anchor($cur));
         $claim = DB::prepare_and_execute($conn,
             "UPDATE recurring_invoices SET next_run_date = ? WHERE recur_id = ? AND next_run_date = ?",
             [$new_next, $sid, $cur['next_run_date']]);
         if ($claim && DB::affected_rows($conn, $claim) > 0) {
             log_action($conn, 'SKIP_RECURRING_INVOICE', 'recurring_invoices', $sid,
                 ['next_run_date' => $cur['next_run_date']], ['next_run_date' => $new_next]);
+            redirect('recurring_invoices.php', '@Next occurrence skipped - the schedule has moved forward by one interval.');
         }
     }
-    redirect('recurring_invoices.php', '@Next occurrence skipped - the schedule has moved forward by one interval.');
+    // (meldte "sprunget over", også uden næste kørselsdato eller når en anden fane allerede havde rykket datoen)
+    redirect('recurring_invoices.php', '@Nothing was changed - reload the page and check the next run date.', 'info');
 }
 
 htm_Header('@Recurring Invoices', 1200);
@@ -96,10 +101,11 @@ $data = [];
 
 if ($res) {
     while ($row = DB::fetch_assoc($res)) {
+        // (netto og moms afrundes hver for sig, som på den faktura der dannes - summen kunne vise en øre for meget)
         $tot_row = DB::fetch_assoc(DB::query($conn,
-            "SELECT COALESCE(SUM(quantity * price_each * (100 + line_vat_rate) / 100.0), 0) AS total
-             FROM recurring_invoice_lines WHERE recur_id = " . $row['recur_id']));
-        $total = (float)($tot_row['total'] ?? 0);
+            "SELECT COALESCE(SUM(quantity * price_each), 0) AS net, COALESCE(SUM(quantity * price_each * line_vat_rate / 100.0), 0) AS vat
+             FROM recurring_invoice_lines WHERE recur_id = " . (int)$row['recur_id']));
+        $total = round(round((float)($tot_row['net'] ?? 0), 2) + round((float)($tot_row['vat'] ?? 0), 2), 2);
 
         $status_html = $row['is_active']
             ? '<span style="color:var(--color-success); font-weight:bold;">' . lang('@Active') . '</span>'
@@ -127,12 +133,9 @@ if ($res) {
             $row['next_run_date'] ? date(CONF_DATE_FORMAT, strtotime($row['next_run_date'])) : '-',
             $row['last_run_date'] ? date(CONF_DATE_FORMAT, strtotime($row['last_run_date'])) : lang('@Never'),
             $status_html,
-            htm_ActionButtons($actions, false) . htm_ConfirmLink(
-                icon: 'fa-trash', labl: '', link: 'recurring_invoices.php?del='.$row['recur_id'],
-                mess: '@Are you sure you want to delete this recurring invoice template? This cannot be undone.',
-                type: 'danger', styl: 'display:inline-block; margin-left:4px; padding:4px 8px;',
-                attr: 'data-hint="'.lang('@Delete this recurring invoice template').'"', echo: false
-            ),
+            // (sletning i samme knapgruppe - som et separat link efter gruppen kom den på en ny linje)
+            htm_ActionButtons(array_merge($actions, [['icon' => 'fa-trash', 'link' => 'recurring_invoices.php?del='.$row['recur_id'], 'hint' => '@Delete this recurring invoice template',
+                'type' => 'danger', 'confirm' => '@Are you sure you want to delete this recurring invoice template? This cannot be undone.']]), false),
         ];
     }
 }
@@ -141,7 +144,7 @@ if (empty($data)) {
     echo "<p style='padding:30px; text-align:center; color:var(--text-muted);'>" . lang('@No recurring invoices set up yet.') . "</p>";
 } else {
     htm_Table($headers, $data, 'recurTbl', 100, '', true,
-        ['width:220px;', 'width:100px;', 'width:110px;', 'width:110px;', 'width:90px;', 'width:150px; text-align:left;']);
+        ['width:220px;', 'width:100px;', 'width:110px;', 'width:110px;', 'width:90px;', 'width:175px; white-space:nowrap;']);
 }
 
 htm_Card_end();

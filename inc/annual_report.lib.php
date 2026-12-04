@@ -1,4 +1,4 @@
-<?php # /inc/annual_report.lib.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /inc/annual_report.lib.php v:1.3.1 d:2026-11-24 i:evs
 /* ==========================================================================
    ÅRSRAPPORT-BEREGNINGER (Årsregnskabsloven, regnskabsklasse B)
 
@@ -41,7 +41,7 @@ function arl_group_balances($conn, array $types, $where_date_sql) {
             WHERE a.acc_type IN ($type_list)
               AND $where_date_sql
             GROUP BY a.acc_id, a.acc_name, a.acc_type
-            HAVING SUM(l.amount) != 0
+            HAVING ROUND(SUM(l.amount), 2) != 0
             ORDER BY a.acc_id ASC";
     $rows = [];
     $res = DB::query($conn, $sql);
@@ -63,10 +63,8 @@ function arl_balance_sheet($conn, $as_of_date) {
     $assets_total = 0;
     foreach ($asset_rows as $r) $assets_total += (float)$r['balance'];
 
-    // RETTET: kun de TO momskonti fra Firmaindstillinger talte med - andre momskonti (acc_type 'vat', fx
-    // standardkontoplanens 7700/7720 moms af køb i udlandet og 7840 skyldig moms) faldt helt ud af balancen,
-    // og den balancerede ikke. Nu alle konti af typen moms + de to fra indstillingerne, hvis de har en
-    // anden type end en balancetype (så intet tælles to gange).
+    // Alle momskonti (acc_type 'vat', fx 7700/7720/7840) + de to fra indstillingerne, hvis de har en anden type end en
+    // balancetype - så intet tælles to gange, og balancen stemmer.
     $vat_row = DB::fetch_assoc(DB::query($conn, "
         SELECT SUM(l.amount) AS net FROM ledger l
         JOIN journal j ON l.jou_id = j.jou_id
@@ -125,13 +123,8 @@ function arl_income_statement($conn, $period_start, $period_end) {
     $acc_vat_in  = (int)($s['conf_acc_purchase_vat'] ?? 6910);
     $ps = DB::escape($conn, $period_start);
     $pe = DB::escape($conn, $period_end);
-    // RETTET (ALVORLIGT FUND, se): manglede en udelukkelse af selve årsafslutningens egen lukkepostering
-    // (trans_type='year_end_close'). Den postering er dateret på periodens egen slutdato (jf. year_end_close.php)
-    // og nulstiller netop de samme indtægts-/udgiftskonti den selv lige har summeret op - falder derfor ALTID
-    // inden for sin egen periodes BETWEEN-forespørgsel og kancellerer hele resultatet til 0.
-    // RETTET: NULL trans_type (reelt forekommende - ingen NOT NULL/standardværdi i skemaet) blev stiltiende
-    // UDELUKKET af "!= 'year_end_close'" pga. Resultat-opgørelsen ville derfor mangle enhver postering hvis
-    // journalpost har trans_type=NULL.
+    // Årsafslutningens lukkepostering (dateret på periodens slutdato) udelukkes - den nulstiller resultatkontiene.
+    // NULL trans_type skal med (ingen standardværdi i skemaet).
     $date_sql = "j.jou_date BETWEEN '$ps' AND '$pe' AND (j.trans_type IS NULL OR j.trans_type != 'year_end_close')";
 
     $rev_row = DB::fetch_assoc(DB::query($conn, "
@@ -148,7 +141,7 @@ function arl_income_statement($conn, $period_start, $period_end) {
         JOIN journal j ON l.jou_id = j.jou_id
         JOIN accounts a ON l.acc_id = a.acc_id
         WHERE a.acc_type = 'expense' AND $date_sql
-        GROUP BY a.acc_id, a.acc_name HAVING SUM(l.amount) != 0 ORDER BY a.acc_id ASC");
+        GROUP BY a.acc_id, a.acc_name HAVING ROUND(SUM(l.amount), 2) != 0 ORDER BY a.acc_id ASC");
     if ($res) {
         while ($r = DB::fetch_assoc($res)) { $cost_rows[] = $r; $total_costs += (float)$r['total']; }
     }

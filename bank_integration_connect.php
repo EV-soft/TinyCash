@@ -1,4 +1,4 @@
-<?php # /bank_integration_connect.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /bank_integration_connect.php v:1.3.1 d:2026-11-14 i:evs
 # v2.2.0: sender nu ASPSP'ens egen "maximum_consent_validity" (fra
 # bank_integration.php's institutionsliste) videre til
 # eb_start_authorization() - se inc/enablebanking.lib.php v1.1.0. psu_type-

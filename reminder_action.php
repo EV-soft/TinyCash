@@ -1,13 +1,6 @@
-<?php # /reminder_action.php v:1.3.1 d:2026-09-15 i:evs
-# Sender selve rykker-mailen for reminders.php og opdaterer
-# reminder_sent_at/reminder_count. Genbruger sendTinyMail() (samme
-# mail-motor som send_invoice_action.php), ingen ny SMTP-kode.
-# RETTET (bruger-anmodet, "andre bogholder behov"): al logik for at sende ÉN
-# rykker er nu udtrukket til send_single_reminder(), så både det oprindelige
-# enkelt-GET-flow (uændret ekstern adfærd) og et nyt bulk-POST-flow
-# (reminders.php's "Send valgte rykkere") kan dele nøjagtig samme,
-# velafprøvede kode - ingen duplikeret forretningslogik. Samme mønster som
-# reconcile_action.php's reconcile_one_bank_line() fra samme omgang.
+<?php # /reminder_action.php v:1.3.2 d:2026-11-24 i:evs
+# Sender rykker-mailen for reminders.php og opdaterer reminder_sent_at/reminder_count via sendTinyMail().
+# send_single_reminder() deles af enkelt-afsendelsen og reminders.php's "Send valgte rykkere".
 ob_start();
 require_once 'inc/auth.inc.php';
 require_once 'inc/db_connect.inc.php';
@@ -27,20 +20,12 @@ require_once 'inc/doc_paper.inc.php';      // (doc_uploaded_pdf())
 function send_single_reminder($conn, array $s, int $id, bool $by_post = false, ?string $pdf = null): string {
     if ($id <= 0) return 'error';
 
-    // "(100+rate)/100" - se reminders.php for hvorfor "(1+rate/100)" er forkert på SQLite.
-    // RETTET: "total" ganges nu med exch_rate - se reminders.php's egen kommentar for baggrunden.
-    // NYT: fravalg af rykkere håndhæves her SERVER-SIDE, ikke kun ved at skjule "Send rykker"-knappen i
-    // reminders.php's liste - et direkte POST/GET mod dette endepunkt (fx et genindsendt gammelt link) skal også
-    // respektere fravalget. Samme "stille degradering hvis ikke migreret endnu"- mønster som reminders.php's egen
-    // visning.
+    // reminder_due() håndhæver også kundens fravalg af rykkere her på serveren, ikke kun i listen.
     $inv = reminder_fetch($conn, $id);      // (se inc/reminder.inc.php - fælles med rykkerblanketten)
-    if (!$inv || !reminder_due($inv)) return 'error';
+    if (!$inv || !reminder_due($inv)) return 'not_due';      // (fik før beskeden "tjek dine mailindstillinger")
     $reminder_no = (int)$inv['reminder_count'] + 1;
 
-    // RETTET: der var intet der forhindrede at samme rykker blev sendt to gange for samme faktura - kun en
-    // client-side confirm-dialog beskyttede knappen, som ikke standser et dobbeltklik der nåede at sende begge
-    // requests før siden nåede at navigere væk, eller to åbne faner/vinduer på samme rykker-liste. Claimet er
-    // begrænset til "allerede rykket i dag" - ikke for evigt - så en legitim ny rykker i morgen stadig kan sendes.
+    // Claim: højst én rykker pr. faktura pr. dag - et dobbeltklik eller to faner sender ikke to.
     $today_start = date('Y-m-d') . ' 00:00:00';
     $now         = date('Y-m-d H:i:s');
     $old_sent_at = $inv['reminder_sent_at']; // til evt. tilbagerulning, se nedenfor
@@ -54,9 +39,7 @@ function send_single_reminder($conn, array $s, int $id, bool $by_post = false, ?
         return 'already_sent_today';
     }
 
-    // RETTET: rykkeren blev altid skrevet på den indloggede brugers sprog - en kunde med fx engelsk som sprog
-    // (kundekortet) fik engelsk faktura, men dansk rykker. Skifter midlertidigt til kundens sprog, som
-    // send_invoice_action.php gør, og ruller tilbage når mailen er bygget.
+    // Rykkeren skrives på kundens sprog (som send_invoice_action.php); sproget rulles tilbage, når mailen er bygget.
     require_once __DIR__ . '/inc/doc_paper.inc.php';
     doc_lang_push((string)($inv['cust_language'] ?? ''));
     if (!rf_ready($conn)) $s['reminder_fee_amount'] = 0;      // (et gebyr der ikke kan bogføres, kræves heller ikke)
@@ -97,7 +80,16 @@ function send_single_reminder($conn, array $s, int $id, bool $by_post = false, ?
         ? "UPDATE invoices SET reminder_sent_at = '" . DB::escape($conn, $old_sent_at) . "' WHERE inv_id = $id"
         : "UPDATE invoices SET reminder_sent_at = NULL WHERE inv_id = $id";
     DB::query($conn, $revert_sql);
+    $GLOBALS['rm_mail_error'] = (string)($result['error'] ?? '');      // (mailserverens egen fejl - fx "Mail er ikke sat op")
     return 'error';
+}
+
+// Beskeden for en rykker der ikke blev sendt: hvorfor (ikke rykkerbar, eller mailserverens egen fejl)
+function rm_status_text(string $status): string {
+    if ($status === 'already_sent_today') return lang('@A reminder was already sent for this invoice today - please wait until tomorrow to send another.');
+    if ($status === 'not_due') return lang('@This invoice cannot be reminded - it is paid, not yet overdue, or the customer is excluded from reminders.');
+    $err = trim((string)($GLOBALS['rm_mail_error'] ?? ''));
+    return lang('@Could not send the reminder. Check your mail settings.') . ($err !== '' ? ' (' . $err . ')' : '');
 }
 
 $s = get_settings($conn);
@@ -132,8 +124,7 @@ if (!empty($_POST['ajax'])) {
         flash(lang('@Reminder sent successfully.'));
         echo json_encode(['success' => true, 'redirect' => "reminder_view.php?id=$id"]);
     } else {
-        echo json_encode(['success' => false, 'error' => lang($status === 'already_sent_today'
-            ? '@A reminder was already sent for this invoice today - please wait until tomorrow to send another.' : '@Could not send the reminder. Check your mail settings.')]);
+        echo json_encode(['success' => false, 'error' => rm_status_text($status)]);
     }
     exit;
 }
@@ -148,7 +139,7 @@ if ($status === 'sent') {
 } elseif ($status === 'already_sent_today') {
     redirect('reminders.php', '@A reminder was already sent for this invoice today - please wait until tomorrow to send another.', 'warning');
 } else {
-    redirect('reminders.php', '@Could not send the reminder. Check your mail settings.', 'error');
+    redirect('reminders.php', htmlspecialchars(rm_status_text($status)), 'error');
 }
 ob_end_flush();
 exit;

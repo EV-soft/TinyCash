@@ -1,4 +1,4 @@
-<?php # /project_statement.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /project_statement.php v:1.3.3 d:2026-12-02 i:evs
 # Projekt-kontokort: en kronologisk oversigt pr. projekt/sag over bogførte
 # fakturaer, fakturabetalinger, udlæg/omkostninger og andre indtægter, med
 # løbende saldo - det klassiske "kontokort"-princip fra advokat-/
@@ -20,10 +20,9 @@ if ($proj_id <= 0) { redirect("project_view.php"); }
 $s   = get_settings($conn);
 $cur = $s['currency'] ?? 'DKK';
 
-$from = isset($_GET['from']) && $_GET['from'] !== '' ? $_GET['from'] : '';
-$to   = isset($_GET['to'])   && $_GET['to']   !== '' ? $_GET['to']   : '';
-// RETTET: samme manglende datokontrol som customer_statement.php havde - en ugyldig dato ("31-06-2026") blev
-// sammenlignet som tekst, filtrerede stille den forkerte periode og blev vist som "01-01-1970 eller tidligere".
+$from = is_string($_GET['from'] ?? null) ? $_GET['from'] : '';      // (?from[]= gav en TypeError i datotjekket)
+$to   = is_string($_GET['to'] ?? null) ? $_GET['to'] : '';
+// En ugyldig periodedato ignoreres (som customer_statement.php).
 foreach (['from', 'to'] as $ps_k) if ($$ps_k !== '' && (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $$ps_k) || !checkdate((int)substr($$ps_k, 5, 2), (int)substr($$ps_k, 8, 2), (int)substr($$ps_k, 0, 4)))) $$ps_k = '';
 if ($from !== '' && $to !== '' && $from > $to) [$from, $to] = [$to, $from];      // (som kontoudtoget: en omvendt periode gav et tomt udtog med saldo primo fra slutdatoen)
 
@@ -38,10 +37,8 @@ $title = lang('@Account Card') . ': ' . $proj['proj_no'];
 htm_Header($title, 1100);
 showMenu();
 
-// --- Projektinfo ---
-// RETTET - hele dette kort (datoer/status/knapper) samt menuen (begge visningstilstande - topmenu ELLER sidebar)
-// skjules nu ved print, se @media print-blokken i filens bund. Et separat, minimalt print-only-overskrift (kun
-// sagsnummer + kundenavn) indsættes i stedet direkte i selve Kontokort-kortet nedenfor, synligt KUN ved print.
+// --- Projektinfo --- Kortet og menuen skjules ved print (@media print nederst); en print-only-overskrift står i
+// Kontokort-kortet.
 echo '<div class="no-print" id="projInfoCard">';
 htm_Card_(capt: '@Project Information', wdth: 1100);
 echo '<div style="display:flex; flex-wrap:wrap; gap:25px; align-items:flex-start;">';
@@ -63,30 +60,17 @@ echo '</div>';
 htm_Card_end();
 echo '</div>'; // #projInfoCard
 
-// --- Periodefilter ---
-// RETTET - fandtes FØR som sit eget kort over selve kontokortet - flyttet ind i selve kontokort-kortets
-// tool-område (samme lille værktøjslinje ved siden af kort-titlen, som fx time_list.php/quote_list.php allerede
-// bruger til en enkelt knap) - her i stedet en kompakt, inline periodevælger, da den hører naturligt sammen med
-// netop DETTE kort, ikke som et selvstændigt filter-kort for sig. htm_Field er for "tung" (hel
-// fieldset/legend-boks pr. felt) til en værktøjslinje - håndbygget i stedet, samme tema-CSS-variabler som resten
-// af appen allerede bruger konsekvent.
-// RETTET - padding/skriftstørrelse forøget, og en min-width tilføjet paa selve datofelterne, saa den fulde dato
-// (dd-mm-åååå) altid er synlig uden at blive klippet af.
+// --- Periodefilter --- i kontokort-kortets værktøjslinje (htm_PeriodPicker).
 $filter_tool = '<form method="get" action="project_statement.php" class="no-print" style="display:flex; gap:8px; align-items:center;">'
     . '<input type="hidden" name="id" value="' . $proj_id . '">'
-    . '<input type="date" name="from" value="' . htmlspecialchars($from) . '" style="padding:7px 10px; min-width:150px; border:1px solid var(--border-color); border-radius:4px; background:var(--bg-card); color:var(--text-main); font-size:1em;" title="' . htmlspecialchars(lang('@From'), ENT_QUOTES) . '">'
-    . '<span style="color:var(--text-muted);">–</span>'
-    . '<input type="date" name="to" value="' . htmlspecialchars($to) . '" style="padding:7px 10px; min-width:150px; border:1px solid var(--border-color); border-radius:4px; background:var(--bg-card); color:var(--text-main); font-size:1em;" title="' . htmlspecialchars(lang('@To'), ENT_QUOTES) . '">'
+    . htm_PeriodPicker('from', 'to', $from, $to, true, false)      // (én periodevælger i stedet for Fra/Til)
     . '<button type="submit" style="background:var(--color-primary); color:var(--text-light); border:none; border-radius:4px; padding:8px 14px; cursor:pointer; font-size:1em;" data-hint="' . htmlspecialchars(lang('@Filter the statement to the selected date range'), ENT_QUOTES) . '"><i class="fa fa-filter"></i></button>';
 if ($from !== '' || $to !== '') {
     $filter_tool .= '<a href="project_statement.php?id=' . $proj_id . '" style="color:var(--text-muted); padding:8px; font-size:1.1em;" data-hint="' . htmlspecialchars(lang('@Clear the date filter and show all history'), ENT_QUOTES) . '"><i class="fa fa-times"></i></a>';
 }
 $filter_tool .= '</form>';
 
-// --- Kontokort (tabel + sammendrag i ÉT kort) ---
-// RETTET - "@Summary" fandtes FØR som sit eget kort ovenfor selve kontokortet - saldoen hører naturligt til EFTER
-// selve tabellen (en slutsum under de linjer, den summerer), flyttet til bunden af dette kort i stedet, se
-// nedenfor efter htm_Table-kaldet.
+// --- Kontokort (tabel + sammendrag i ÉT kort) --- saldoen står under tabellen.
 htm_Card_(capt: '@Account Card', wdth: 1100, tool: $filter_tool);
 
 // Print-only overskrift (sagsnummer + kundenavn) - se begrundelsen ved
@@ -101,7 +85,7 @@ $data    = [];
 
 if ($from !== '' && !empty($opening_balance)) {
     $data[] = [
-        date(CONF_DATE_FORMAT, strtotime($from)) . ' ' . lang('@or earlier'),
+        date(CONF_DATE_FORMAT, strtotime($from . ' -1 day')) . ' ' . lang('@or earlier'),      // (primo er alt FØR fra-datoen)
         '<em>' . lang('@Opening Balance') . '</em>',
         '',
         '<strong>' . fmt_dk($opening_balance) . ' ' . $cur . '</strong>',
@@ -135,16 +119,8 @@ echo '<div style="margin-top:15px; padding-top:15px; border-top:1px solid var(--
 
 htm_Card_end();
 
-// RETTET - udvidet fra kun.no-print/.floating-action-bar til også at skjule selve menuen (#top-nav i
-// topmenu-tilstand, #tc-sidebar i sidebar-tilstand - se inc/menu.inc.php) og toolbaren/zoom-knapperne i
-// htm_Header, så KUN kontokort-kortet (med print-only-overskriften sat ind ovenfor) er synligt ved print.
-// RETTET - CSV-eksportknappen (htm_Table's egen, ID-løse knap - matches via dens onclick-indhold, kun denne sides
-// eget print-CSS, påvirker ikke andre sider der også bruger htm_Table) kan skjules med almindelig CSS.
-// RETTET: "rulleknappen" var tabellens egen scrollbar - htm_Table's ID-løse scroll-wrapper (margin-bottom:60px;
-// max-height:'.$vhgh.'; overflow:auto;, se inc/php2htm.lib.php) klipper tabellen til 600px på skærmen, og samme
-// klipning (med synlig scrollbar) gjaldt hidtil også ved print - en udskrevet kontoudskrift skal vise HELE
-// tabellen hen over flere sider, ikke kun det synlige scroll-udsnit. Fjernet via JS ved selve print-tidspunktet
-// (wrapperen har ingen class/id at ramme med almindelig CSS - den er en anonym div umiddelbart før #statementTbl).
+// Ved print vises kun kontokort-kortet: menu, værktøjslinje og CSV-knappen skjules (knappen matches på sin onclick).
+// htm_Table's scroll-wrapper har ingen class/id - den fjernes med JS ved print, så hele tabellen kommer med.
 echo '<style>@media print {
     .no-print, .floating-action-bar, #top-nav, #tc-sidebar, #projInfoCard,
     #tc-hint, button[onclick*="exportCsv"] { display:none !important; }

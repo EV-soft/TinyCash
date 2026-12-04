@@ -1,4 +1,4 @@
-<?php # /invoice_credit.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /invoice_credit.php v:1.3.6 d:2026-12-02 i:evs
 # Kreditnota-flow - opretter en ny kreditnota-faktura + modpostering til en
 # allerede bogført faktura. Kaldet fra sales_hub.php med ?credit_ref=INV_ID.
 # Opfylder bogføringsloven § 16: bogførte fakturaer må ikke ændres, fejl
@@ -36,9 +36,7 @@ if (strtolower($orig['inv_status']) === 'draft') {
     redirect("invoice_edit.php?id=$credit_ref", '@A draft cannot be credited - edit or delete it instead.', 'error');
 }
 
-// RETTET: manglede et tjek for at "originalen" der skal krediteres ikke selv ER en kreditnota - sales_hub.php
-// viste "Kreditér denne faktura"-knappen på alle ikke-kladde-fakturaer inkl. kreditnota-rækkerne selv, og intet
-// her stoppede det. En kreditnota af en kreditnota giver ingen mening bogføringsmæssigt.
+// En kreditnota kan ikke selv krediteres.
 if (!empty($orig['credit_ref'])) {
     redirect('sales_hub.php', '@A credit note cannot itself be credited.', 'error');
 }
@@ -53,9 +51,8 @@ if (invoice_is_written_off($conn, $credit_ref)) {      // (se invoice_is_written
     redirect('sales_hub.php', '@This invoice has been written off as bad debt and cannot be credited - the receivable is already closed.', 'error');
 }
 
-// RETTET: en faktura hvis EGEN dato ligger i en låst periode, kunne slet ikke krediteres - men en kreditnota
-// i den åbne periode er netop den lovlige måde at rette en gammel faktura på. Kreditnotaens egen dato
-// tjekkes (is_date_locked() nedenfor og i invoice_create_credit()).
+// Kun kreditnotaens egen dato tjekkes mod låste perioder (is_date_locked() nedenfor og i invoice_create_credit()) -
+// en kreditnota i den åbne periode er den lovlige måde at rette en gammel faktura på.
 
 // Hent originale linjer
 $orig_lines = [];
@@ -97,7 +94,6 @@ foreach ($orig_lines as $l) {
 }
 
 $tools = htm_Button('fa-times', '@Cancel', 'secondary', 'sales_hub.php', '', 'data-hint="'.lang('@Discard the credit note and return to the sales hub').'"', '<div></div>', false);
-// RETTET: overskriften viste fakturaens interne id (#1000036) i stedet for dens fakturanummer (#1010)
 htm_Card_(lang('@Create Credit Note') . ' — ' . lang('@Invoice') . ' #' . (string)($orig['invoice_no'] ?: $credit_ref), 900, '', '', true, $tools);
 
 if (isset($err)) htm_Alert($err, 'error');
@@ -106,39 +102,36 @@ if (isset($err)) htm_Alert($err, 'error');
 $credit_notice = '<strong><i class="fa fa-info-circle"></i> ' . lang('@What happens when you create a credit note:') . '</strong><ul style="margin:8px 0 0 0; padding-left:20px; line-height:1.8;">'
     . '<li>' . lang('@A new credit invoice is created with negative quantities') . '</li>'
     . '<li>' . lang('@You can adjust or zero out the quantity per line below to credit only part of the invoice') . '</li>'
-    . '<li>' . lang('@The original invoice is marked as credited and can no longer be edited - only ONE credit note can be created per invoice, so choose the quantities carefully') . '</li>'
+    . '<li>' . lang('@If you credit all of it, the original invoice is marked as credited - a partial credit keeps its status. Only ONE credit note can be created per invoice, so choose the quantities carefully') . '</li>'
     . '<li>' . lang('@A reversal journal entry is posted to the ledger, matching only what you actually credit') . '</li>'
     . '<li>' . lang('@The credit note can be sent to the customer from the invoice view') . '</li>'
     . '</ul>';
 htm_Banner($credit_notice, 'warning');
 
-// Formular
-// RETTET: formularen skal starte FØR selve linje-oversigten nedenfor, da "Antal at kreditere"-felterne (indsat i
-// selve tabellen) ellers ville ligge UDENFOR <form> og aldrig blive indsendt - oversigten var oprindeligt rent
-// informativ og lå bevidst uden for formularen, men er nu selv en del af den.
+// Formular - starter før linjeoversigten, fordi "Antal at kreditere"-felterne sidder i tabellen.
 echo '<form method="POST">';
 csrf_field();
 
 // Original faktura — oversigt
 echo '<div style="margin-bottom:20px; padding:14px; background:var(--bg-panel); border-radius:6px; border:1px solid var(--border-color);">';
 echo '<strong>' . lang('@Original invoice') . ':</strong><br>';
-// RETTET: erstattet den håndrullede <table> med htm_Table.
-// RETTET: "Antal"-kolonnen er nu et redigerbart felt (forudfyldt til hele den oprindelige mængde, uændret
-// standardopførsel hvis intet ændres) i stedet for ren visningstekst - lader brugeren kreditere en delmængde,
-// eller nulstille en linje helt (0 = udelades).
+// "Antal" er et redigerbart felt (forudfyldt til hele mængden; 0 = udelades), så en delmængde kan krediteres.
 $credit_line_rows = [];
 $credit_has_discount = false;
 foreach ($orig_lines as $l) { if (!empty($l['discount_pct'])) $credit_has_discount = true; }
 foreach ($orig_lines as $l) {
     $disc = (float)($l['discount_pct'] ?? 0);
     $qty_abs = abs((float)$l['quantity']);
-    $lt = $qty_abs * (float)$l['price_each'] * (100 - $disc) / 100.0;
+    $sign = (float)$l['quantity'] < 0 ? -1 : 1;      // (en linje med negativt antal, fx en rabat- eller returlinje, trækker fra)
+    $lt = $sign * $qty_abs * (float)$l['price_each'] * (100 - $disc) / 100.0;
     $line_id = (int)$l['line_id'];
+    // (efter en fejl beholdes de indtastede antal - før stod hele mængden igen, og et nyt klik krediterede hele fakturaen)
+    $cq_val = isset($_POST['credit_qty'][$line_id]) ? (string)$_POST['credit_qty'][$line_id] : fmt_dk_input($qty_abs);
     $row = [
         htmlspecialchars($l['line_text']),
-        '<input type="text" class="credit-qty-input" data-price="' . (float)$l['price_each'] . '" data-vat="' . (float)$l['line_vat_rate'] . '" data-disc="' . $disc . '" name="credit_qty[' . $line_id . ']" value="' . fmt_dk_input($qty_abs) . '" style="width:80px; text-align:right;" oninput="recalcCreditTotals()" data-hint="' . htmlspecialchars(lang('@Max') . ': ' . fmt_dk($qty_abs)) . '">',
+        '<input type="text" class="credit-qty-input" data-sign="' . $sign . '" data-max="' . $qty_abs . '" data-price="' . (float)$l['price_each'] . '" data-vat="' . (float)$l['line_vat_rate'] . '" data-disc="' . $disc . '" name="credit_qty[' . $line_id . ']" value="' . htmlspecialchars($cq_val) . '" style="width:80px; text-align:right;" oninput="recalcCreditTotals()" data-hint="' . htmlspecialchars(lang('@Max') . ': ' . fmt_dk($qty_abs)) . '">',
         fmt_dk($l['price_each']),
-        $l['line_vat_rate'] . '%',
+        fmt_pct($l['line_vat_rate']) . '%',
     ];
     if ($credit_has_discount) $row[] = ($disc > 0 ? fmt_dk($disc) . '%' : '—');
     $row[] = '<div class="credit-line-total" style="text-align:right; font-weight:500;">' . fmt_dk($lt) . '</div>';
@@ -152,15 +145,15 @@ echo '<div style="text-align:right; margin-top:10px; font-size:13px;">';
 echo lang('@Subtotal') . ': <strong id="credit_sub_display">' . fmt_dk($sub) . '</strong> | ';
 echo lang('@VAT') . ': <strong id="credit_vat_display">' . fmt_dk($vat) . '</strong> | ';
 echo lang('@Total') . ': <strong id="credit_total_display" style="font-size:1.1em; color:var(--color-danger);">'
-    . fmt_dk($sub + $vat) . ' ' . $orig['currency'] . '</strong>';
+    . fmt_dk($sub + $vat) . ' ' . htmlspecialchars((string)$orig['currency']) . '</strong>';
 echo '</div></div>';
 
 echo '<div style="display:flex; gap:15px; margin-bottom:15px;">';
 htm_Field(icon:'fa-calendar', labl:'@Credit date', name:'credit_date',
-    valu:date('Y-m-d'), type:'date', echo:true);
+    valu:(string)($_POST['credit_date'] ?? date('Y-m-d')), type:'date', echo:true);
 echo '</div>';
 htm_Field(icon:'fa-comment', labl:'@Credit note reason', name:'credit_note',
-    valu:lang('@Credit note for invoice') . ' #' . ($orig['invoice_no'] ?: $credit_ref),      // RETTET: kunden ser fakturanummeret, ikke det interne id
+    valu:(string)($_POST['credit_note'] ?? (lang('@Credit note for invoice') . ' #' . ($orig['invoice_no'] ?: $credit_ref))),
     type:'text', hint:'@This text appears on the credit note sent to the customer', echo:true);
 
 echo '<div style="margin-top:20px; display:flex; gap:10px; border-top:1px solid var(--border-color); padding-top:20px;">';
@@ -186,11 +179,14 @@ function parseDkNum(v) {
 function recalcCreditTotals() {
     var sub = 0, vat = 0;
     document.querySelectorAll('.credit-qty-input').forEach(function(inp) {
-        var qty   = Math.max(0, parseDkNum(inp.value));
+        // Samme regel som bogføringen (invoice_create_credit_steps()): absolut værdi, 2 decimaler, højst linjens antal -
+        // før viste totalen fx 5 stk. på en linje med 2, eller 0 for "-2", mens der blev krediteret 2
+        var qty   = Math.min(Math.round(Math.abs(parseDkNum(inp.value)) * 100) / 100, parseFloat(inp.getAttribute('data-max')) || 0);
         var price = parseFloat(inp.getAttribute('data-price')) || 0;
         var disc  = parseFloat(inp.getAttribute('data-disc')) || 0;
         var rate  = parseFloat(inp.getAttribute('data-vat')) || 0;
-        var lt    = qty * price * (100 - disc) / 100;
+        var sign  = parseFloat(inp.getAttribute('data-sign')) || 1;
+        var lt    = sign * qty * price * (100 - disc) / 100;
         sub += lt;
         vat += lt * (rate / 100);
         var totalCell = inp.closest('tr').querySelector('.credit-line-total');
@@ -198,8 +194,9 @@ function recalcCreditTotals() {
     });
     document.getElementById('credit_sub_display').textContent = sub.toLocaleString(window.tcLocale || 'da-DK', {minimumFractionDigits:2, maximumFractionDigits:2});
     document.getElementById('credit_vat_display').textContent = vat.toLocaleString(window.tcLocale || 'da-DK', {minimumFractionDigits:2, maximumFractionDigits:2});
-    document.getElementById('credit_total_display').textContent = (sub + vat).toLocaleString(window.tcLocale || 'da-DK', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' <?php echo htmlspecialchars($orig['currency'], ENT_QUOTES); ?>';
+    document.getElementById('credit_total_display').textContent = (tcRound2(sub) + tcRound2(vat)).toLocaleString(window.tcLocale || 'da-DK', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' <?php echo htmlspecialchars($orig['currency'], ENT_QUOTES); ?>';
 }
+recalcCreditTotals();      // (totalerne følger de antal, der står i felterne - også efter en fejl)
 </script>
 <?php
 htm_Card_end();

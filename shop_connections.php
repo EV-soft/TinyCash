@@ -1,4 +1,4 @@
-<?php # /shop_connections.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /shop_connections.php v:1.3.4 d:2026-11-30 i:evs
 # Webbutikker: tilknyt en webbutik og træf dens valg (platform, model, automatisk bogføring, priser inkl./ekskl.
 # moms, betalt ved bestilling, mellemregnings-/salgs-/fragtkonto, lager). Valgene kan ændres når som helst og
 # gælder de ordrer der kommer ind derefter. Hver butik får sin egen webhook-nøgle (vises én gang).
@@ -29,6 +29,11 @@ function shop_page_url(array $shop, string $extra = ''): string {
     return $base . '/webhook_shop.php?' . http_build_query($q) . $extra;
 }
 $yes_no = ['1' => lang('@Yes'), '0' => lang('@No')];
+// API-nøgle og hemmelighed skrives aldrig i revisionssporet - kun at de er sat (før stod de i klartekst i audit_log)
+function shop_log_safe(array $row): array {
+    foreach (['api_key', 'secret'] as $k) if (array_key_exists($k, $row)) $row[$k] = ((string)$row[$k] !== '') ? '***' : '';
+    return $row;
+}
 
 // Ny nøgle til butikken (den gamle tilbagekaldes) - klarteksten vises kun nu
 function shop_page_new_key($conn, array $shop): string {
@@ -58,6 +63,10 @@ if ($ready && $_SERVER['REQUEST_METHOD'] === 'POST') {
               'shipping_vat' => tc_pct($_POST['shipping_vat'] ?? (string)tc_vat_std_rate()) ?? tc_vat_std_rate(), 'active' => !empty($_POST['active']) ? 1 : 0,
               'updated_at' => date('Y-m-d H:i:s')];
         if (db_has_column($conn, 'shop_connections', 'ioss') && isset($_POST['ioss'])) $d['ioss'] = $_POST['ioss'] === '1' ? 1 : 0;
+        if (db_has_column($conn, 'shop_connections', 'pay_link') && isset($_POST['pay_link'])) {
+            $d['pay_link'] = trim((string)$_POST['pay_link']);
+            if ($d['pay_link'] !== '' && !preg_match('~^https://[^\s"<>]+$~i', $d['pay_link'])) { $msg = lang('@The payment link must be an https:// address without spaces.');  $msg_type = 'error'; }
+        }
         if ($plat_ready) {
             $old_p = $sid > 0 ? shop_get($conn, $sid) : null;
             $d['api_url'] = rtrim(trim((string)($_POST['api_url'] ?? '')), '/');
@@ -77,14 +86,15 @@ if ($ready && $_SERVER['REQUEST_METHOD'] === 'POST') {
             $old = $sid > 0 ? shop_get($conn, $sid) : null;
             if ($old) {
                 if ($old['mode'] !== $mode) $d['mode_since'] = date('Y-m-d');
-                DB::update($conn, 'shop_connections', $d, 'shop_id', $sid);
-                log_action($conn, 'SHOP_UPDATE', 'shop_connections', $sid, array_intersect_key($old, $d), $d);
+                // (en afvist gemning - fx en for lang tekst på MySQL - meldte før "gemt")
+                if (DB::update($conn, 'shop_connections', $d, 'shop_id', $sid) === false) redirect('shop_connections.php', lang('@Could not save:') . ' ' . htmlspecialchars((string)DB::error($conn)), 'error');
+                log_action($conn, 'SHOP_UPDATE', 'shop_connections', $sid, shop_log_safe(array_intersect_key($old, $d)), shop_log_safe($d));
                 $msg = lang('@The web shop is saved - the choices apply to the orders that come in from now on.');
             } else {
                 $d += ['mode_since' => date('Y-m-d'), 'created_at' => date('Y-m-d H:i:s'), 'key_id' => ''];
-                DB::insert($conn, 'shop_connections', $d);
+                if (!DB::insert($conn, 'shop_connections', $d)) redirect('shop_connections.php', lang('@Could not save:') . ' ' . htmlspecialchars((string)DB::error($conn)), 'error');
                 $sid = (int)DB::insert_id($conn);
-                log_action($conn, 'SHOP_CREATE', 'shop_connections', $sid, null, $d);
+                log_action($conn, 'SHOP_CREATE', 'shop_connections', $sid, null, shop_log_safe($d));
                 if ($platform === 'native') {                    // (kun TinyCash-formatet bruger en API-nøgle i en header)
                     $new_key = shop_page_new_key($conn, shop_get($conn, $sid));
                     $new_key_shop = shop_get($conn, $sid);
@@ -125,13 +135,13 @@ if ($ready && $_SERVER['REQUEST_METHOD'] === 'POST') {
         $setup_shop = $sid;
     } elseif (isset($_POST['create_clearing'])) {
         try { $n = shop_create_clearing_account($conn, lang('@Clearing account web shop'));  $msg = sprintf(lang('@The account %d "%s" is created.'), $n, lang('@Clearing account web shop')); }
-        catch (Throwable $e) { $msg = $e->getMessage();  $msg_type = 'error'; }
+        catch (Throwable $e) { $msg = htmlspecialchars($e->getMessage());  $msg_type = 'error'; }
     }
 }
 
 htm_Header('@Web Shops', 1100);
 showMenu();
-echo '<div style="max-width:1100px; margin:20px auto 0; padding:0 5px;"><h1 style="margin:0; text-align:center;"><i class="fa-solid fa-cart-shopping" style="color:var(--color-primary);"></i> ' . lang('@Web Shops') . '</h1></div>';
+echo '<div class="tc-on-page" style="max-width:1100px; margin:20px auto 0; box-sizing:border-box;"><h1 style="margin:0; text-align:center;"><i class="fa-solid fa-cart-shopping" style="color:var(--color-primary);"></i> ' . lang('@Web Shops') . '</h1></div>';
 
 if (!$ready) {
     htm_Banner('<i class="fa fa-exclamation-triangle"></i> ' . lang('@Web shops need a database update:') . ' <a href="run_migrate.php">' . lang('@Database migration') . '</a> (' . lang('@Web shops') . ').', 'warning');
@@ -200,6 +210,11 @@ if (isset($_GET['edit'])) {
         htm_Field('fa-box', '@Sends from outside the EU (IOSS)', 'ioss', (string)(int)($e['ioss'] ?? 0), 'sele', $yes_no, '', '48%',
             '@Yes: the goods are sent from a country outside the EU - orders from consumers in the EU become IOSS sales (the VAT of the customer\'s country, the monthly IOSS return). An order can say otherwise ("ioss": false).');
     }
+    if (db_has_column($conn, 'shop_connections', 'pay_link')) {
+        htm_Field('fa-hand-holding-dollar', '@Payment link for invoices', 'pay_link', (string)($e['pay_link'] ?? ''), 'text', null, 'autocomplete="off"', '100%',
+            '@Optional: the address of a page in the shop where a customer pays an invoice (e.g. a product with a free amount). TinyCash puts the link on open invoices and in the invoice mail. Placeholders: {code} (the payment code, e.g. TC-1010-3 - must come back in the order: as the SKU, in the line text or in the order note), {amount}, {amount_dk}, {invoice_no}, {email}, {name}, {ref}. The paid order is registered as the payment of the invoice on the clearing account - not as a sale.',
+            'https://');
+    }
     htm_Field('fa-power-off', '@Active', 'active', (string)(int)$e['active'], 'sele', $yes_no, '', '48%', '@No: the orders of the shop are refused.');
     echo '<div style="margin-top:15px; display:flex; gap:10px; flex-wrap:wrap;">';
     htm_Button(icon: 'fa-save', labl: '@Save', type: 'success', attr: 'name="save_shop" value="1"');
@@ -267,7 +282,7 @@ if (!$shops) {
         } elseif ($plat_ready && in_array($s['platform'], SHOP_PULL_PLATFORMS, true)) {
             $key_txt = lang('@fetched by TinyCash') . (!empty($s['last_fetch_at']) ? '<br><span style="font-size:0.8em; color:var(--text-muted);" data-hint="' . htmlspecialchars((string)($s['last_fetch_msg'] ?? '')) . '">' . htmlspecialchars(substr((string)$s['last_fetch_at'], 0, 16)) . (strpos((string)($s['last_fetch_msg'] ?? ''), 'fejl') !== false ? ' ⚠' : '') . '</span>' : '');
         }
-        $clear_bal = ((int)$s['clearing_acc'] > 0 && function_exists('shop_clearing_balance')) ? shop_clearing_balance($conn, (int)$s['clearing_acc']) : null;
+        $clear_bal = (int)$s['clearing_acc'] > 0 ? acc_balance($conn, (int)$s['clearing_acc']) : null;
         $actions = htm_Button('fa-pen', '@Edit', 'secondary', 'shop_connections.php?edit=' . $sid, 'padding:4px 10px; font-size:12px;', 'data-hint="' . lang('@Edit the accounts and settings of this web shop') . '"', '', false) . ' '
                  . htm_Button('fa-list', '@Orders', 'info', 'shop_connections.php?orders=' . $sid, 'padding:4px 10px; font-size:12px;', 'data-hint="' . lang('@See the orders received from this web shop and their status') . '"', '', false) . ' '
                  . '<form method="post" style="display:inline;">' . csrf_field(false) . '<input type="hidden" name="shop_id" value="' . $sid . '">'
@@ -312,7 +327,7 @@ if (isset($_GET['orders']) && ($s = shop_get($conn, (int)$_GET['orders']))) {
             '<span style="float:right;">' . fmt_dk((float)$o['gross']) . '</span>',
             ($status_txt[$o['status']] ?? htmlspecialchars((string)$o['status'])) . (!empty($o['paid']) ? ' · ' . lang('@paid at checkout') : ''),
             $doc,
-            $o['message'] ? '<span style="color:var(--color-warning); font-size:0.85em;">' . nl2br(htmlspecialchars((string)$o['message'])) . '</span>' : '',
+            $o['message'] ? '<span style="color:var(--text-warning); font-size:0.85em;">' . nl2br(htmlspecialchars((string)$o['message'])) . '</span>' : '',
         ];
     }
     if ($data) htm_Table(['@Date', '@Order', '@Customer', '@Amount incl. VAT', '@Status', '@Document', '@Note'], $data, 'shopOrdTbl', 300, '', true, [], '500px');

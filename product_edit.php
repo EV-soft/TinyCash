@@ -1,4 +1,4 @@
-<?php # /product_edit.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /product_edit.php v:1.3.3 d:2026-12-02 i:evs
 # fund 3, produkt-/lagergennemgang - se [[inventory-bugs-review]]
 # v1.3.0: "Opret variant" foreslog altid samme faste "-2"-SKU-suffiks -
 # finder nu det laveste reelt ledige suffiks i stedet.
@@ -24,13 +24,13 @@ if ($id > 0) {
     // Rediger eksisterende produkt
     $res = DB::query($conn, "SELECT * FROM products WHERE prod_id = $id");
     $item = DB::fetch_assoc($res);
-    if (!$item) redirect('inventory_status.php', '@Not found - it may already have been deleted.', 'error');      // RETTET: hvid side uden menu
+    if (!$item) redirect('inventory_status.php', '@Not found - it may already have been deleted.', 'error');
     $pageTitle = lang('@Edit Product');
 } elseif ($copy_id > 0) {
     // Opret variant: Hent data fra det eksisterende produkt, men nulstil ID'et
     $res = DB::query($conn, "SELECT * FROM products WHERE prod_id = $copy_id");
     $item = DB::fetch_assoc($res);
-    if (!$item) redirect('inventory_status.php', '@Not found - it may already have been deleted.', 'error');      // RETTET: hvid side uden menu
+    if (!$item) redirect('inventory_status.php', '@Not found - it may already have been deleted.', 'error');
     
     $item['prod_id'] = 0;
     $item['prod_name'] = $item['prod_name'] . ' (Variant)';
@@ -38,9 +38,7 @@ if ($id > 0) {
     // vare: varer der ikke fandtes, talte med i lagerværdien. Uden SKU på grundvaren foreslås heller ikke et "-2"
     $item['prod_stock'] = 0;
     if (array_key_exists('prod_ean', $item)) $item['prod_ean'] = null;      // (en stregkode hører til én vare - to varer med samme EAN)
-    // RETTET: foreslog altid det samme faste "-2"-suffiks, uanset hvor mange varianter der allerede findes af det
-    // samme grundprodukt - to varianter oprettet efter hinanden fik derfor samme foreslåede SKU ("ABC-2" begge
-    // gange), og intet i skemaet håndhæver unikke SKU'er. Finder nu det laveste ledige "-N"-suffiks i stedet.
+    // Det laveste ledige "-N"-suffiks foreslås, så to varianter ikke får samme SKU.
     $base_sku = (string)($item['prod_sku'] ?? '');
     $suffix = 2;
     $candidate = '';
@@ -263,8 +261,7 @@ echo "</div>";
 // kladder, samme "en kladde er endnu ikke et reelt salg"- princip som resten af appens omsætnings-relaterede
 // rapporter.
 if ($id > 0) {
-    // RETTET: linjetotalen så bort fra linjens rabat og fra fakturaens valutakurs - en EUR-faktura talte med
-    // sit EUR-beløb som var det kroner, og en rabatlinje med fuld pris (samme regel som invoice_dkk_totals())
+    // Linjetotalen med linjerabat og fakturaens valutakurs (som invoice_dkk_totals()).
     $ph_disc = invoice_discount_sql($conn, 'il.');
     $ph_line = "(il.quantity * il.price_each $ph_disc * (100 + il.line_vat_rate) / 100.0 * COALESCE(NULLIF(i.exch_rate, 0), 1))";
     $ph_cn   = db_has_column($conn, 'invoices', 'credit_note_no') ? ', i.credit_note_no' : '';
@@ -341,14 +338,15 @@ function updateMargin() {
     var costField = document.getElementById('prod_cost_field');
     var box = document.getElementById('margin_display');
     if (!priceField || !costField || !box) return;
-    var price = tcNum(priceField.value);
-    var cost = costField.value.trim() === '' ? NaN : tcNum(costField.value);
+    // (beløb som på serveren, parse_dk_money() i inventory_actions.php: "1.250" er tusind kr. - tcNum gav 1,25)
+    var price = tcMoney(priceField.value);
+    var cost = costField.value.trim() === '' ? NaN : tcMoney(costField.value);
     if (!costField.value || isNaN(cost) || price <= 0) { box.innerHTML = ''; return; }
     var margin = price - cost;
     var pct = price > 0 ? (margin / price * 100) : 0;
     var color = margin >= 0 ? 'var(--color-success)' : 'var(--color-danger)';
     box.innerHTML = '<span style="color:' + color + '; font-weight:bold;">' + margin.toLocaleString(window.tcLocale || 'da-DK', {minimumFractionDigits:2, maximumFractionDigits:2})
-        + ' ' + <?php echo json_encode($cur); ?> + ' (' + pct.toFixed(1) + '%)</span> ' + <?php echo json_encode(lang('@margin')); ?>;
+        + ' ' + <?php echo json_encode($cur); ?> + ' (' + pct.toLocaleString(window.tcLocale || 'da-DK', {minimumFractionDigits:1, maximumFractionDigits:1}) + '%)</span> ' + <?php echo json_encode(lang('@margin')); ?>;
 }
 document.addEventListener('DOMContentLoaded', updateMargin);
 </script>

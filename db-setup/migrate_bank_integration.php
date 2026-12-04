@@ -1,4 +1,4 @@
-<?php # /db-setup/migrate_bank_integration.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /db-setup/migrate_bank_integration.php v:1.3.1 d:2026-11-20 i:evs
 // Skift til projektroden så auth.inc.php's CWD-relative includes ('inc/...')
 // virker når scriptet køres direkte fra db-setup/ (ellers 500).
 chdir(dirname(__DIR__));
@@ -24,7 +24,7 @@ header('Content-Type: text/plain; charset=utf-8');
 // Findes den allerede (fra den gamle GoCardless-udgave af denne migration),
 // tilføjes kun de to manglende kolonner - resten af tabellen/dataene røres
 // ikke.
-echo "Motor: $db_type\n\n";
+echo (sprintf(lang('@Engine: %s'), $db_type) . "\n\n");
 
 $table_exists = false;
 if (DB::is_sqlite()) {
@@ -66,12 +66,12 @@ if (!$table_exists) {
               created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
           ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
     if (DB::query($conn, $sql)) {
-        echo "[OK] Tabellen 'bank_connections' oprettet (inkl. state_token/institution_country).\n";
+        echo ('[OK] ' . lang("@The table 'bank_connections' was created (incl. state_token/institution_country).") . "\n");
     } else {
-        echo "[FEJL] " . DB::error($conn) . "\n";
+        echo ('[' . lang('@ERROR') . '] ') . DB::error($conn) . "\n";
     }
 } else {
-    echo "[SPRUNGET OVER] Tabellen 'bank_connections' findes allerede - tjekker for manglende kolonner.\n";
+    echo ('[' . lang('@SKIPPED') . '] ' . lang("@The table 'bank_connections' already exists - checking for missing columns.") . "\n");
 
     $columns = [
         'state_token'          => DB::is_sqlite() ? 'TEXT' : 'VARCHAR(64)',
@@ -93,21 +93,17 @@ if (!$table_exists) {
         }
 
         if ($has_column) {
-            echo "[SPRUNGET OVER] Kolonnen '$col' findes allerede på bank_connections.\n";
+            echo ('[' . lang('@SKIPPED') . '] ' . sprintf(lang("@The column '%s' already exists on %s."), $col, 'bank_connections') . "\n");
         } else {
             if (DB::query($conn, "ALTER TABLE bank_connections ADD COLUMN $col $type")) {
-                echo "[OK] Kolonnen '$col' tilføjet til bank_connections.\n";
+                echo ('[OK] ' . sprintf(lang("@The column '%s' was added to %s."), $col, 'bank_connections') . "\n");
             } else {
-                echo "[FEJL] " . DB::error($conn) . "\n";
+                echo ('[' . lang('@ERROR') . '] ') . DB::error($conn) . "\n";
             }
         }
     }
 }
 
-echo "\nFærdig. Husk at udfylde [enablebanking_config] i inc/data/env.ini\n";
-echo "(EB_APPLICATION_ID, EB_PRIVATE_KEY_PATH, EB_REDIRECT_URL) - opret en\n";
-echo "konto på https://enablebanking.com/sign-in/ for at hente disse\n";
-echo "(bemærk: prisen for reel produktionsbrug kræver kontakt til deres\n";
-echo "salgsafdeling, men et Application + sandbox kan oprettes selvbetjent).\n";
-echo "Derefter kan du forbinde en bank under Regnskab -> Bankintegration (PSD2).\n";
+echo ("\n" . lang('@Done. Remember to fill in [enablebanking_config] in inc/data/env.ini (EB_APPLICATION_ID, EB_PRIVATE_KEY_PATH, EB_REDIRECT_URL) - create an account at https://enablebanking.com/sign-in/ to get them (note: pricing for real production use requires contacting their sales department, but an Application + sandbox can be created self-service).') . "\n");
+echo lang('@Then you can connect a bank under Accounting -> Bank integration (PSD2).') . "\n";
 ?>

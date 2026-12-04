@@ -1,4 +1,4 @@
-<?php # /export_peppol.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /export_peppol.php v:1.3.2 d:2026-11-09 i:evs
 // Peppol BIS Billing 3.0 e-faktura/e-kreditnota som download (knappen "Peppol XML" i invoice_view.php, ?id=<inv_id>).
 // Selve dokumentet bygges af peppol_document() i inc/peppol.inc.php; en kopi arkiveres i storage/einvoices/ som OIOUBL.
 ob_start();

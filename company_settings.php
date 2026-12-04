@@ -1,16 +1,6 @@
-<?php # /company_settings.php v:1.3.1 d:2026-09-15 i:evs
-# logger nu ændringer af de særlige conf_acc_*-posteringskonti til revisionssporet
-# (Opdelt i fire tematiske kort med side-overskrift "Indstillinger" - gemme-logik uaendret)
-# v1.3.0: selskabsform/ledelsesnavn/by tilføjet - bruges på årsrapportens
-# ledelsespåtegning (annual_report.php, §regnskabslov-status)
-# v1.3.1: fjernet ubetinget DEBUG-logning ved hver gemning (leftover fra en
-# tidligere fejlsøgning af linjeskift i company_address) - fyldte fejlloggen
-# med støj og udløste falske "frisk fejl"-visninger i about.php (v1.3.0)
-# KRITISK (§bugs-batch-15-review): siden havde INTET niveau-tjek overhovedet,
-# selvom den styrer de fem conf_acc_*-posteringskonti (allerede logget til
-# revisionssporet netop pga. deres høje følsomhed, se ovenfor), valuta,
-# datoformat, modul-til/fra samt destinations-mailen for den automatiske
-# krypterede backup - enhver logget-ind niveau-1-bruger kunne ændre dem alle.
+<?php # /company_settings.php v:1.3.5 d:2026-12-02 i:evs
+# Firmaindstillinger (niveau 3: posteringskonti, valuta, moduler, backup-mail). Ændringer af conf_acc_*-kontiene
+# logges i revisionssporet; selskabsform/ledelse/by bruges på årsrapportens påtegning.
 $rLev = 3;
 ob_start();
 require_once 'inc/auth.inc.php';
@@ -29,7 +19,7 @@ require_once 'inc/field_visibility.inc.php';
 $LOGO_EXTS = TC_LOGO_EXTS;
 $logo_dir  = __DIR__ . '/' . tc_logo_dir();      // pr. regnskab - se tc_logo_dir()
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_logo'])) {
-    // RETTET: et for stort logo (upload_max_filesize) blev stille ignoreret
+    // Et for stort logo afvises med en besked i stedet for at blive ignoreret.
     if (!empty($_FILES['logo_file']['name']) && (int)$_FILES['logo_file']['error'] !== UPLOAD_ERR_OK) {
         redirect('company_settings.php', sprintf(lang('@The attachment could not be uploaded (the maximum is %s per file) - nothing was saved.'), ini_get('upload_max_filesize')), 'error');
     }
@@ -54,12 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['remove_logo'])) {
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['save_settings'])) {
 
-    // Hent de nuværende conf_acc_*-værdier FØR gemning, til revisionssporet - disse styrer, hvor ALT fremtidig
-    // automatisk postering lander (bank, debitor, salg, moms), kvalitativt anderledes end almindelige felter som
-    // firmanavn/adresse. Bruger-anmodet.
-    // RETTET (leverandørmodul, se db-setup/migrate_suppliers.php): tilføjet conf_acc_creditor til revisionslisten
-    // - styrer, hvor "Ikke betalt endnu"-udgifter krediteres i stedet for banken, lige så følsom som de øvrige
-    // særlige posteringskonti.
+    // conf_acc_*-værdierne før gemning, til revisionssporet - de styrer, hvor al automatisk bogføring lander.
     $conf_acc_keys = ['conf_acc_bank', 'conf_acc_debitor', 'conf_acc_creditor', 'conf_acc_sales', 'conf_acc_vat', 'conf_acc_purchase_vat', 'conf_acc_fx', 'conf_acc_bad_debt', 'conf_acc_reminder_fee', 'conf_acc_inventory', 'conf_acc_stock_adjust', 'conf_acc_oss_sales', 'conf_acc_oss_vat', 'conf_acc_ioss_sales', 'conf_acc_ioss_vat'];
     $before_settings = get_settings($conn);
     if (isset($_POST['set']['oss_registered']) && !in_array($_POST['set']['oss_registered'], ['0', '1'], true)) unset($_POST['set']['oss_registered']);
@@ -109,7 +94,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['save_settings'])) {
     if (isset($_POST['set']['payment_ref']) && (!is_string($_POST['set']['payment_ref']) || !isset(tc_payment_ref_labels()[$_POST['set']['payment_ref']]))) unset($_POST['set']['payment_ref']);
     if (isset($_POST['set']['fik_creditor'])) {
         $fik = preg_replace('/\D/', '', (string)$_POST['set']['fik_creditor']);
-        if ($fik !== '' && strlen($fik) !== 8) { unset($_POST['set']['fik_creditor']);  $cs_lock_err = lang('@The FIK creditor number must have 8 digits.'); }
+        if ($fik !== '' && strlen($fik) !== 8) { unset($_POST['set']['fik_creditor']);  $cs_lock_err = trim(($cs_lock_err ?? '') . ' ' . lang('@The FIK creditor number must have 8 digits.')); }      // (lagt til - overskrev før fx beskeden om valutaen)
         else $_POST['set']['fik_creditor'] = $fik;
     }
     if (isset($_POST['set']['timezone']) && (!is_string($_POST['set']['timezone']) || ($_POST['set']['timezone'] !== '' && !in_array($_POST['set']['timezone'], timezone_identifiers_list(), true)))) unset($_POST['set']['timezone']);
@@ -117,6 +102,23 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['save_settings'])) {
     if (isset($_POST['set']['bank_iban']) && $_POST['set']['bank_iban'] !== '' && !tc_iban_ok($_POST['set']['bank_iban'])) {
         $cs_lock_err = trim(($cs_lock_err ?? '') . ' ' . sprintf(lang('@The IBAN %s is not valid (wrong length or check digits) - it was not saved.'), htmlspecialchars($_POST['set']['bank_iban'])));
         unset($_POST['set']['bank_iban']);
+    }
+    // Kernerollerne skal være hver sin konto: salgs- og købsmoms på samme konto gav momsrapporten et dobbelt så stort
+    // tilsvar (saldoen talte både som salgs- og købsmoms), og bank = debitor lod en kundebetaling gå i nul. En rolle der
+    // ville dele konto med en anden, gemmes ikke (den gamle værdi beholdes).
+    $cs_roles = ['conf_acc_bank' => '@Default Bank Account', 'conf_acc_debitor' => '@Default Debitor Account', 'conf_acc_creditor' => '@Default Creditor Account',
+                 'conf_acc_sales' => '@Default Sales Account', 'conf_acc_vat' => '@Default Output VAT Account', 'conf_acc_purchase_vat' => '@Default Input (Purchase) VAT Account'];
+    $cs_cur  = get_settings($conn);
+    $cs_seen = [];
+    foreach ($cs_roles as $cs_k => $cs_lbl) {
+        $cs_v = (int)($_POST['set'][$cs_k] ?? ($cs_cur[$cs_k] ?? 0));
+        if ($cs_v <= 0) continue;
+        if (isset($cs_seen[$cs_v])) {
+            $cs_lock_err = trim(($cs_lock_err ?? '') . ' ' . sprintf(lang('@%s and %s cannot use the same account (%d) - %s was not changed.'), lang($cs_seen[$cs_v]), lang($cs_lbl), $cs_v, lang($cs_lbl)));
+            unset($_POST['set'][$cs_k]);
+            continue;
+        }
+        $cs_seen[$cs_v] = $cs_lbl;
     }
     // En låsedato der ikke er en dato, låste INTET (strtotime() gav false i is_date_locked()) - afvises nu
     if (isset($_POST['set']['accounting_lock_date']) && trim((string)$_POST['set']['accounting_lock_date']) !== '' && !tc_is_date(trim((string)$_POST['set']['accounting_lock_date']))) {
@@ -128,10 +130,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['save_settings'])) {
         unset($_POST['set']['cvr_master_data_lock']);
     }
 
-    // RETTET: låsedatoen kunne flyttes BAGUD eller slettes her - også til før et regnskabsår der er lukket ved
-    // årsafslutning (year_end_close.php sætter den), så en lukket periode kunne bogføres i igen. Og ændringen
-    // blev ikke logget. Den kan nu ikke komme før slutningen af det senest lukkede regnskabsår, og enhver
-    // ændring skrives i revisionssporet.
+    // Låsedatoen kan ikke komme før slutningen af det senest lukkede regnskabsår, og enhver ændring logges.
     if (isset($_POST['set']['accounting_lock_date'])) {
         $ld_new = trim((string)$_POST['set']['accounting_lock_date']);
         $ld_old = (string)(get_settings($conn)['accounting_lock_date'] ?? '');
@@ -139,35 +138,18 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['save_settings'])) {
         $ld_floor = $ld_floor_row ? (string)(DB::fetch_assoc($ld_floor_row)['d'] ?? '') : '';
         if ($ld_floor !== '' && ($ld_new === '' || $ld_new < $ld_floor)) {
             $_POST['set']['accounting_lock_date'] = $ld_old !== '' ? $ld_old : $ld_floor;
-            $cs_lock_err = sprintf(lang('@The lock date cannot be earlier than the end of the last closed fiscal year (%s).'), date(CONF_DATE_FORMAT, strtotime($ld_floor)));
+            $cs_lock_err = trim(($cs_lock_err ?? '') . ' ' . sprintf(lang('@The lock date cannot be earlier than the end of the last closed fiscal year (%s).'), date(CONF_DATE_FORMAT, strtotime($ld_floor))));
         } elseif ($ld_new !== $ld_old && function_exists('log_action')) {
             log_action($conn, 'CHANGE_LOCK_DATE', 'settings', 0, ['accounting_lock_date' => $ld_old], ['accounting_lock_date' => $ld_new]);
         }
     }
     foreach ($_POST['set'] as $key => $val) {
         if (in_array($key, $cvr_locked_keys, true)) continue;
-        $clean_key = DB::escape($conn, $key);
         $val = trim($val);
-
         if ($val === '') {
-            DB::query($conn, "DELETE FROM settings WHERE setting_key = '$clean_key'");
-        } else {
-            $clean_val = DB::escape($conn, $val);
-
-            if ($db_type === 'sqlite') {
-                $sql = "INSERT INTO settings (setting_key, setting_value)
-                        VALUES ('$clean_key', '$clean_val')
-                        ON CONFLICT(setting_key) DO UPDATE SET setting_value = excluded.setting_value";
-            } else {
-                $sql = "INSERT INTO settings (setting_key, setting_value)
-                        VALUES ('$clean_key', '$clean_val')
-                        ON DUPLICATE KEY UPDATE setting_value = '$clean_val'";
-            }
-
-            $res = DB::query($conn, $sql);
-            if (!$res) {
-                error_log("Fejl ved lagring af $clean_key: " . DB::error($conn));
-            }
+            setting_delete($conn, (string)$key);
+        } elseif (!setting_set($conn, (string)$key, $val)) {
+            error_log("Fejl ved lagring af $key: " . DB::error($conn));
         }
     }
 
@@ -198,11 +180,19 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['save_settings'])) {
     if (!empty($md_new)) {
         log_action($conn, 'UPDATE_COMPANY_MASTER_DATA', 'settings', 0, $md_old, $md_new);
     }
+    // Bankoplysningerne på fakturaerne (hvor kunderne betaler) - en ændring er et klassisk svindelmål og manglede i revisionssporet
+    $bk_old = []; $bk_new = [];
+    foreach (['bank_reg', 'bank_acc', 'bank_iban', 'bank_bic', 'fik_creditor'] as $k) {
+        if (!isset($_POST['set'][$k])) continue;
+        $o = (string)($before_settings[$k] ?? '');  $n = trim((string)$_POST['set'][$k]);
+        if ($o !== $n) { $bk_old[$k] = $o;  $bk_new[$k] = $n; }
+    }
+    if ($bk_new) log_action($conn, 'UPDATE_COMPANY_BANK_DETAILS', 'settings', 0, $bk_old, $bk_new);
 
     // Nyt land: opret pakkens momskoder der mangler (eksisterende koder røres ikke)
     if (isset($ctry_new) && $ctry_new !== strtolower((string)($before_settings['country'] ?? TC_COUNTRY_DEFAULT)) && tc_country() === $ctry_new) {
         $vs_log = tc_apply_pack_vat_setup($conn);
-        if ($vs_new = count(preg_grep('/^momskode/', $vs_log))) flash(sprintf(lang('@%d VAT codes from the country pack were added - check them under VAT Codes.'), $vs_new), 'info');
+        if ($vs_new = count(preg_grep('/^vc_/', array_keys($vs_log)))) flash(sprintf(lang('@%d VAT codes from the country pack were added - check them under VAT Codes.'), $vs_new), 'info');
         // Indtægtskonti med en sats landet ikke har (fx 25 % fra Danmark i Tyskland): fakturaerne afvises ved bogføringen,
         // indtil kontoen er rettet - før kom det som en overraskelse ved den første faktura
         require_once __DIR__ . '/inc/accounts.inc.php';      // (acc_status_col)
@@ -258,7 +248,7 @@ if ($current_logo_path) {
 htm_Card_end();
 
 // --- SIDE-OVERSKRIFT ---
-echo '<div style="max-width:650px; margin:20px auto 0; padding:0 5px;">';
+echo '<div class="tc-on-page" style="max-width:650px; margin:20px auto 0; box-sizing:border-box;">';
 echo '  <h1 style="margin:0; color: var(--text-main, #2c3e50); text-align:center;"><i class="fa-solid fa-gear" style="color:var(--color-primary);"></i> ' . lang('@Settings') . '</h1>';
 echo '</div>';
 
@@ -286,7 +276,7 @@ htm_Field(icon: 'fa-building', labl: '@Company Name', name: 'set[company_name]',
 echo "<div style='display:flex; width:100%; gap:6px; align-items:flex-end;'>";
     echo '<div style="width:34%; display:flex; gap:4px; align-items:flex-end;">';
     echo '<div style="flex:1;">';
-    htm_Field(icon: 'fa-id-card', labl: (string)tc_country_pack('company_id.label', '@CVR Number'), name: 'set[company_cvr]', valu: $comp['company_cvr'] ?? '', extr: 'align-left frame', wdth: '100%', legd:'align-left', hint: $cvr_lock ? '@Enter the CVR number and press the button to fetch and lock the official name/address. The ordinary Save button below does not change this field.' : '@Press the button to fill in name and address from the official CVR register.');
+    htm_Field(icon: 'fa-id-card', labl: (string)tc_country_pack('company_id.label', '@CVR Number'), name: 'set[company_cvr]', valu: $comp['company_cvr'] ?? '', extr: 'align-left frame', wdth: '100%', legd:'align-left', plho: tc_id_example('company_id'), hint: $cvr_lock ? '@Enter the CVR number and press the button to fetch and lock the official name/address. The ordinary Save button below does not change this field.' : '@Press the button to fill in name and address from the official CVR register.');
     echo '</div>';
     if (tc_registry() !== null)
     echo '<button type="button" onclick="companyCvrLookup(this)" class="tc-info-fill" style="flex-shrink:0; margin-bottom:2px; padding:9px 10px; background:var(--color-info); color:var(--text-light); border:none; border-radius:4px; cursor:pointer;" data-hint="'.lang('@Fetch and lock company name, address, zip and city from the official company register').'"><i class="fa-solid fa-magnifying-glass"></i></button>';
@@ -342,17 +332,17 @@ htm_Field(
 // Kontaktperson: kræves i norsk SAF-T (for- og efternavn) og er nyttig på dokumenter
 htm_Field(icon: 'fa-user-tie', labl: '@Contact person', name: 'set[company_contact_person]', valu: $comp['company_contact_person'] ?? '', legd: 'align-left', hint: '@The person the tax authority can contact about the accounts. Required in the Norwegian SAF-T file.');
 htm_Field(icon: 'fa-phone', labl: '@Phone Number', name: 'set[company_phone]', valu: $comp['company_phone'] ?? '', wdth: '33%', extr:'align-right', legd:'align-center');
-htm_Field(icon: 'fa-university', labl: '@Reg. No.', name: 'set[bank_reg]', valu: $comp['bank_reg'] ?? '', wdth: '34%', legd:'align-left');
-htm_Field(icon: 'fa-piggy-bank', labl: '@Account No.', name: 'set[bank_acc]', valu: $comp['bank_acc'] ?? '', wdth: '33%', legd:'align-left');
+htm_Field(icon: 'fa-university', labl: '@Reg. No.', name: 'set[bank_reg]', valu: $comp['bank_reg'] ?? '', wdth: '34%', legd:'align-left', plho: tc_bank_example('reg'));
+htm_Field(icon: 'fa-piggy-bank', labl: '@Account No.', name: 'set[bank_acc]', valu: $comp['bank_acc'] ?? '', wdth: '33%', legd:'align-left', plho: tc_bank_example('account'));
 // NYT (bruger-anmodet, samme fund som betalingsblokken på fakturaen): begge
 // blev allerede læst af invoice_view.php's "Online"-fodfelt med falske
 // fallbacks ('00000'/'www.company.com') - manglede helt et indtastningsfelt.
-htm_Field(icon: 'fa-building-columns', labl: '@IBAN', name: 'set[bank_iban]', valu: $comp['bank_iban'] ?? '', wdth: '67%', legd:'align-left', hint: '@For payments from abroad and on Peppol e-invoices. Leave empty if you only have Danish customers.');
-htm_Field(icon: 'fa-building-columns', labl: '@BIC / SWIFT', name: 'set[bank_bic]', valu: $comp['bank_bic'] ?? '', wdth: '33%', legd:'align-left');
+htm_Field(icon: 'fa-building-columns', labl: '@IBAN', name: 'set[bank_iban]', valu: $comp['bank_iban'] ?? '', wdth: '67%', legd:'align-left', plho: tc_iban_example(), hint: '@For payments from abroad and on Peppol e-invoices. Leave empty if you only have Danish customers.');
+htm_Field(icon: 'fa-building-columns', labl: '@BIC / SWIFT', name: 'set[bank_bic]', valu: $comp['bank_bic'] ?? '', wdth: '33%', legd:'align-left', plho: 'ABCD' . strtoupper((string)tc_country_pack('iso', 'DK')) . 'KK');
 htm_Field(icon: 'fa-barcode', labl: '@Payment reference on invoices', name: 'set[payment_ref]', valu: $comp['payment_ref'] ?? 'auto', type: 'sele',
     opti: tc_payment_ref_labels(), wdth: '67%', legd: 'align-left',
     hint: '@A reference made from the invoice number with a check digit. The customer types it when paying, and the bank sends it back with the payment, so the bank reconciliation can find the invoice.');
-htm_Field(icon: 'fa-hashtag', labl: '@FIK creditor number (+71)', name: 'set[fik_creditor]', valu: $comp['fik_creditor'] ?? '', wdth: '33%', legd: 'align-left',
+htm_Field(icon: 'fa-hashtag', labl: '@FIK creditor number (+71)', name: 'set[fik_creditor]', valu: $comp['fik_creditor'] ?? '', wdth: '33%', legd: 'align-left', plho: '12345678',
     hint: '@The 8-digit creditor number from your bank agreement on payment slips (FI-kort 71). Without it no FIK line is shown.');
 htm_Field(icon: 'fa-mobile-screen', labl: '@MobilePay Number', name: 'set[company_mobilepay]', valu: $comp['company_mobilepay'] ?? '', wdth: '50%', legd:'align-left');
 htm_Field(icon: 'fa-globe', labl: '@Website', name: 'set[company_web]', valu: $comp['company_web'] ?? '', wdth: '50%', legd:'align-left');
@@ -363,7 +353,7 @@ htm_Field(icon: 'fa-info-circle', labl: '@Extra Info', name: 'set[company_extra]
 // virksomhedens reelle betalingsbetingelser.
 htm_Field(icon: 'fa-file-invoice-dollar', labl: '@Payment Terms (shown on OIOUBL e-invoices)', name: 'set[default_payment_terms]', valu: $comp['default_payment_terms'] ?? lang('@Please transfer the payment to our bank account.'),      /* (forslaget var altid dansk - og blev gemt) */ type: 'textarea', legd: 'align-left', extr: 'rows="2"');
 echo '<br><br><hr><br>';
-htm_Field(icon: 'fa-comment-alt', labl: '@Default Email Message', name: 'set[default_mail_body]', valu: tc_custom_mail_body($comp), type: 'textarea', legd: 'align-left', extr: 'rows="3" placeholder="' . htmlspecialchars(lang('@Empty: a translated standard text in the language of the customer')) . '"');      // RETTET: var forudfyldt med engelsk tekst, der blev gemt og overstyrede den oversatte
+htm_Field(icon: 'fa-comment-alt', labl: '@Default Email Message', name: 'set[default_mail_body]', valu: tc_custom_mail_body($comp), type: 'textarea', legd: 'align-left', extr: 'rows="3" placeholder="' . htmlspecialchars(lang('@Empty: a translated standard text in the language of the customer')) . '"');      // (tomt felt: en oversat standardtekst på kundens sprog - en forudfyldt tekst ville overstyre den)
 // NYT (bruger-anmodet, "kan bogholderen ønske sig mere"): invoice_footer
 // fandtes allerede som en udfyldt værdi i settings-tabellen ("Tak fordi du
 // handler i eventyrbutikken."), men INTET sted i hele kodebasen læste den
@@ -395,12 +385,10 @@ echo '<div style="display: flex; flex-wrap: wrap; gap: 0 15px; width: 100%; box-
         hint: '@The country the company is in. Decides number format, standard VAT rate and codes, company register lookup and reminder fee rules. Changing it does not change anything already posted.'
     );
 
-    // RETTET: var før en fastlåst, hardkodet 5-valuta-liste (kun dansk tekst, aldrig kørt gennem lang). Udleder nu
-    // valuta-listen fra languages.json's 'currency'/'currency_name'-felter (samme felter inc/currency_widget.php's
-    // valutaomregner og about.php's flag-visning nu deler kilde med) - én valuta-linje pr. UNIKT valutakode, ikke
-    // pr. sprog (flere sprog deler fx EUR), i den rækkefølge de først optræder i sprogtabellen.
+    // Valutalisten udledes af languages.json ('currency'/'currency_name') - én linje pr. valutakode i den rækkefølge,
+    // de først optræder (flere sprog deler fx EUR).
     $currency_options = [];
-    $lang_data_cur = @json_decode(file_get_contents('json-data/languages.json'), true);
+    $lang_data_cur = ['language' => tc_lang_meta()];
     if (!empty($lang_data_cur['language'])) {
         foreach ($lang_data_cur['language'] as $l) {
             $ccode = $l['currency'] ?? null;
@@ -411,11 +399,11 @@ echo '<div style="display: flex; flex-wrap: wrap; gap: 0 15px; width: 100%; box-
     }
     if (empty($currency_options)) {
         $currency_options = [
-            'DKK' => 'DKK - Danske Kroner',
-            'EUR' => 'EUR - Euro',
-            'USD' => 'USD - US Dollar',
-            'SEK' => 'SEK - Svenske Kroner',
-            'NOK' => 'NOK - Norske Kroner'
+            'DKK' => 'DKK - ' . lang('@Danish Krone'),
+            'EUR' => 'EUR - ' . lang('@Euro'),
+            'USD' => 'USD - ' . lang('@US Dollar'),
+            'SEK' => 'SEK - ' . lang('@Swedish Krona'),
+            'NOK' => 'NOK - ' . lang('@Norwegian Krone')
         ];
     }
     // Hver landepakkes egen valuta skal kunne vælges (fx ISK), også når intet sprog bruger den
@@ -438,7 +426,7 @@ echo '<div style="display: flex; flex-wrap: wrap; gap: 0 15px; width: 100%; box-
         opti: $currency_options,
         wdth: 'calc(50% - 8px)',
         legd: 'align-left',
-        hint: '<span style="color:var(--color-warning); font-weight:bold;">' . lang('@Warning: Changing currency may affect historical data visibility.') . '</span>'
+        hint: '<span style="color:var(--text-warning); font-weight:bold;">' . lang('@Warning: Changing currency may affect historical data visibility.') . '</span>'
     );
     htm_Field(
         icon: 'fa-calendar-days',
@@ -484,10 +472,8 @@ echo '<div style="display: flex; flex-wrap: wrap; gap: 0 15px; width: 100%; box-
     while ($row = DB::fetch_assoc($accounts_res)) {
         $account_options[$row['acc_id']] = $row['acc_id'] . ' - ' . acc_label($row['acc_name'], $row['acc_status'] ?? null);
     }
-    // RETTET: peger en indstilling på en konto der IKKE findes i kontoplanen (fx standardværdien 5000 på en
-    // kontoplan uden den), viste valglisten i stedet den FØRSTE konto - og når formularen blev gemt (for en
-    // helt anden ændring, fx adressen), blev bank-/kreditorkontoen stille skiftet til den. Den gemte værdi
-    // vises nu som sit eget, tydeligt markerede valg, så intet ændres uden at brugeren vælger det.
+    // En gemt konto, der ikke findes i kontoplanen, vises som sit eget markerede valg - ellers ville listen vise den
+    // første konto, og et gem for en helt anden ændring skifte kontoen stille.
     $cs_defaults = ['conf_acc_bank' => 5000, 'conf_acc_debitor' => 8100, 'conf_acc_creditor' => 4000, 'conf_acc_sales' => 1000,
                     'conf_acc_vat' => 6900, 'conf_acc_purchase_vat' => 6910, 'conf_acc_fx' => 7200, 'conf_acc_bad_debt' => 7100, 'conf_acc_reminder_fee' => 1090, 'conf_acc_inventory' => 8150, 'conf_acc_stock_adjust' => 2100];
     foreach ($cs_defaults as $cs_k => $cs_def) {
@@ -703,10 +689,6 @@ echo '<div style="display: flex; flex-wrap: wrap; gap: 0 15px; width: 100%; box-
 echo '</div>';
 
 // --- EXPORT ---
-// RETTET: knappen kaldte export_saft.php, som ikke fandtes noget sted i projektet - hvert klik endte på en rå 404.
-// Filen er nu bygget (rigtig OECD SAF-T Financial-lignende eksport af kontoplan, kunder, leverandører og hele
-// hovedbogen for et valgt år) - knappen linker til dens periode-valgsside i stedet for at forsøge et direkte
-// download.
 echo '<div style="margin-top:20px; border-top:1px solid var(--border-color); padding-top:15px; text-align:left;">';
 // SAF-T DK: kun når landepakken har den og bogføringsvalutaen er landets egen
 if (tc_pack_feature('saft_dk') || tc_pack_feature('saft_no')) {
@@ -715,7 +697,7 @@ if (tc_pack_feature('saft_dk') || tc_pack_feature('saft_no')) {
         labl: '@Export SAF-T',
         type: 'info',
         link: 'export_saft.php',
-        attr: 'data-hint="@Eksporter virksomhedens regnskabsdata i XML-standardformat kaldet SAF-T (Standard Audit File for Tax)"'
+        attr: 'data-hint="' . htmlspecialchars(lang('@Export the accounting data in the standard XML format SAF-T (Standard Audit File for Tax)')) . '"'
     );
 } else {
     htm_Button(
@@ -733,7 +715,7 @@ htm_Button(
     labl: '@Import SAF-T',
     type: 'info',
     link: 'saft_import.php',
-    attr: 'data-hint="@Upload and keep a SAF-T file (your own, or from another bookkeeping system) permanently accessible as a read-only overview."'
+    attr: 'data-hint="' . htmlspecialchars(lang('@Upload and keep a SAF-T file (your own, or from another bookkeeping system) permanently accessible as a read-only overview.')) . '"'
 );
 echo '</div>';
 
@@ -768,6 +750,29 @@ echo '<div style="display: flex; flex-wrap: wrap; gap: 0 15px; width: 100%; box-
     } else {
         echo '<i class="fa fa-info-circle" style="color:var(--color-secondary);"></i> ';
         echo lang('@Activate to track expenses, hours and invoices per project/customer.');
+    }
+    echo '</div>';
+
+    // --- Løn-modul (lønbilag og medarbejdere, inc/payroll.inc.php) - skjult som standard, som Projekter ---
+    $pay_active = !empty($comp['module_payroll']) && $comp['module_payroll'] == '1';
+    htm_Field(
+        icon: 'fa-money-check',
+        labl: '@Payroll Module',
+        name: 'set[module_payroll]',
+        valu: $pay_active ? '1' : '0',
+        type: 'sele',
+        opti: ['1' => '✅ ' . lang('@Active'), '0' => '⬜ ' . lang('@Inactive')],
+        wdth: 'calc(50% - 8px)',
+        legd: 'align-left',
+        hint: '@Activate to post payslips from your payroll system and keep an employee register. Shows the Payroll menu.'
+    );
+    echo '<div style="flex:1; padding: 10px; font-size: 0.88em; color: var(--text-muted); line-height: 1.5;">';
+    if ($pay_active) {
+        echo '<i class="fa fa-check-circle" style="color:var(--color-success);"></i> ' . lang('@Module is active.') . ' ';
+        echo '<a href="payslip_list.php" style="color:var(--color-primary);">' . lang('@Go to Payroll') . ' →</a>';
+    } else {
+        echo '<i class="fa fa-info-circle" style="color:var(--color-secondary);"></i> ';
+        echo lang('@Activate to post salaries from the payslips your payroll system makes (TinyCash does not calculate tax).');
     }
     echo '</div>';
 
@@ -806,13 +811,8 @@ echo '</div>';
 
 echo '</form>';
 
-// RETTET: "Sikkerhed - Om Backup"-kortet er flyttet til backup.php's Manuel Backup-sektion (det handler om
-// backups/-mappen, som kun de manuelle handlinger reelt skriver til - se rettelsen der for hvorfor "automatically"
-// i den gamle tekst selv var en del af forvirringen).
 
-// RETTET: den fulde automatisk-backup-boks (status/fejl/opsætning) er flyttet til backup.php, under sin egen "🤖
-// Automatisk Backup"-sektion, samlet med resten af alt der hedder backup i stedet for spredt ud på en helt anden
-// side om firmaindstillinger. Et kort krydslink herfra, så man stadig finder den.
+// Den automatiske backup hører til backup.php - et krydslink herfra, så den stadig kan findes.
 echo '<div style="max-width:650px; margin:0 auto 20px; padding:0 5px;">';
 echo '<a href="backup.php" data-hint="' . lang('@Go to Backup Management') . '" style="display:block; background:var(--bg-panel); border:1px solid var(--border-color); border-radius:8px; padding:14px 18px; text-decoration:none; color:var(--text-main); font-size:0.9em;">';
 echo '<i class="fa-solid fa-shield-halved" style="color:var(--color-primary); margin-right:8px;"></i>' . lang('@Automatic backup status and setup has moved to Backup Management') . ' <i class="fa-solid fa-arrow-right" style="margin-left:4px;"></i>';
@@ -847,15 +847,8 @@ document.querySelector('form').addEventListener('submit', function(e) {
     }
 });
 
-// RETTET (BEK 811/2026-gennemgang, Bilag 3 "låste stamoplysninger", se
-// [[digital-standard-bookkeeping-registration-goal]]): slog FØR kun op og
-// fyldte felterne client-side - brugeren skulle derefter selv huske at
-// trykke den store Gem-knap, og der var intet der forhindrede at skrive
-// noget andet end det, opslaget faktisk fandt. Sender nu i stedet en rigtig
-// (skjult, dynamisk bygget - kan ikke indlejres i siden formular) POST
-// direkte til company_cvr_sync_action.php, som slår nummeret op SERVER-SIDE
-// og kun gemmer det, det officielle svar indeholder. Fuld sideindlæsning
-// bagefter (samme mønster som logo-uploaden ovenfor), ikke en AJAX-visning.
+// CVR-opslaget sendes som en rigtig POST til company_cvr_sync_action.php, der slår nummeret op på serveren og kun
+// gemmer det officielle svar (låste stamoplysninger, BEK 811/2026 bilag 3). Fuld sideindlæsning bagefter.
 function companyCvrLookup(btn) {
     var cvrField = document.querySelector('[name="set[company_cvr]"]');
     var cvr = (cvrField.value || '').replace(/\D/g, '');

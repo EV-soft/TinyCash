@@ -1,19 +1,6 @@
-<?php # /inc/totp.lib.php v:1.3.0 d:2026-08-30 i:evs
-# NY FUNKTION: To-faktor-login, TOTP/RFC 6238
-# Selvstændig TOTP-implementation (RFC 4226 HOTP + RFC 6238 TOTP), ingen
-# eksterne biblioteker/pakkehåndtering - matcher projektets "intet build-trin,
-# ingen package manager"-princip. Kompatibel med alle almindelige
-# authenticator-apps (Google Authenticator, Authy, 1Password, Bitwarden osv.),
-# som alle implementerer nøjagtig samme standard.
-#
-# BEVIDST INGEN QR-kode-generering: en QR-encoder (Reed-Solomon-fejlkorrektion
-# m.m.) er kompleks nok at en forkert egen implementation kunne generere en
-# QR-kode der SER rigtig ud, men ikke reelt kan scannes - og det kan ikke
-# verificeres uden en fysisk telefon/kamera. Manuel indtastning af
-# hemmeligheden er fuldt understøttet af alle authenticator-apps og er den
-# sikre, verificerbare løsning her. At bruge en ekstern QR-genererings-
-# tjeneste er BEVIDST UNDGÅET - det ville sende selve 2FA-hemmeligheden til
-# en tredjepart.
+<?php # /inc/totp.lib.php v:1.3.2 d:2026-11-28 i:evs
+# To-faktor-login: egen TOTP-implementation (RFC 4226/6238), virker med alle authenticator-apps. Bevidst ingen
+# QR-kode: en egen encoder kan ikke verificeres uden en telefon, og en ekstern QR-tjeneste ville se hemmeligheden.
 
 function totp_base32_encode(string $data): string {
     $alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
@@ -82,7 +69,7 @@ function totp_code(string $secret_base32, ?int $timestamp = null, int $period = 
 // (tolerance for urforskel mellem server og telefon - 1 vindue til hver side
 // er almindelig praksis, dvs. +/- 30 sekunder).
 function totp_verify(string $secret_base32, string $code, int $window = 1, int $period = 30): bool {
-    $code = trim($code);
+    $code = preg_replace('/[\s-]+/u', '', $code);      // (appen viser "123 456" - kopieret med mellemrum blev koden afvist)
     if ($code === '' || !ctype_digit($code)) return false;
     $now = time();
     for ($i = -$window; $i <= $window; $i++) {
@@ -97,7 +84,7 @@ function totp_verify(string $secret_base32, string $code, int $window = 1, int $
 // Bruges af login.php til at afvise en kode der ALLEREDE er brugt (RFC 6238 afsnit 5.2): uden det kunne en
 // opfanget kode (skulder-kig, phishing-side) bruges igen i op til 90 sekunder.
 function totp_match_step(string $secret_base32, string $code, int $window = 1, int $period = 30): ?int {
-    $code = trim($code);
+    $code = preg_replace('/[\s-]+/u', '', $code);      // (appen viser "123 456" - kopieret med mellemrum blev koden afvist)
     if ($code === '' || !ctype_digit($code)) return null;
     $now = time();
     for ($i = -$window; $i <= $window; $i++) {

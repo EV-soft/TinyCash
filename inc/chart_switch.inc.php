@@ -1,6 +1,5 @@
-<?php # /inc/chart_switch.inc.php v:1.3.1 d:2026-09-15 i:evs
-# Skift til Erhvervsstyrelsens standardkontoplan (bruger-anmodet: "kan man til enhver tid skifte til
-# standardkontoplanen" -> "ja, byg det"). Brugt af chart_switch.php.
+<?php # /inc/chart_switch.inc.php v:1.3.4 d:2026-11-30 i:evs
+# Skift til Erhvervsstyrelsens standardkontoplan (chart_switch.php).
 #
 # Bogførte posteringer kan ikke flyttes (bogføringsloven / append-only-triggerne), og et kontonummer kan ikke
 # ændres. Et skift er derfor et skift FREMOVER, på en dato:
@@ -35,7 +34,18 @@ function cs_role_accounts($conn): array {
     $out = [];
     foreach (CS_ROLE_DEFAULTS as $k => $def) $out[$k] = (int)(($s[$k] ?? '') !== '' ? $s[$k] : $def);
     foreach (array_keys(CS_OPTIONAL_ROLES) as $k) if ((int)($s[$k] ?? 0) > 0) $out[$k] = (int)$s[$k];
+    // Lønkontiene (inc/payroll.inc.php) - kun et valgt nummer; standardværdien er allerede standardkontoplanens nummer.
+    // Uden dem blev en valgt lønkonto ikke skiftet og lønbilagene bogførtes fortsat på den gamle, slukkede konto.
+    foreach (cs_payroll_roles() + cs_accrual_roles() as $k => $type) if ((int)($s[$k] ?? 0) > 0) $out[$k] = (int)$s[$k];
     return $out;
+}
+function cs_accrual_roles(): array {
+    require_once __DIR__ . '/accrual.inc.php';
+    return array_map(fn($d) => $d[1], ACCRUAL_ACCOUNTS);
+}
+function cs_payroll_roles(): array {
+    require_once __DIR__ . '/payroll.inc.php';
+    return array_map(fn($d) => $d[1], PAYROLL_ACCOUNTS);
 }
 
 // Kontotypens familie - en afløser skal være i samme familie (en udgift kan ikke afløses af en bankkonto)
@@ -117,9 +127,10 @@ function cs_std_at(array $std, int $no): int {
 function cs_own_accounts($conn): array {
     $roles = [];
     foreach (cs_role_accounts($conn) as $k => $v) if ($v > 0) $roles[$v][] = $k;
-    $used = [];
-    $res = DB::query($conn, "SELECT acc_id, COUNT(*) AS n FROM ledger GROUP BY acc_id");
-    if ($res) while ($r = DB::fetch_assoc($res)) $used[(int)$r['acc_id']] = (int)$r['n'];
+    // (antal posteringer og saldo pr. konto i ét opslag - før et saldo-opslag pr. konto, som acc_balance())
+    $used = [];  $bal = [];
+    $res = DB::query($conn, "SELECT acc_id, COUNT(*) AS n, COALESCE(SUM(amount), 0) AS b FROM ledger GROUP BY acc_id");
+    if ($res) while ($r = DB::fetch_assoc($res)) { $used[(int)$r['acc_id']] = (int)$r['n'];  $bal[(int)$r['acc_id']] = round((float)$r['b'], 2); }
     $out = [];
     $res = DB::query($conn, "SELECT acc_id, acc_name, acc_type, std_ref_id, vat_rate, vat_code" . acc_status_col($conn) . " FROM accounts
                              WHERE " . (($alt = cs_alt_map($conn))
@@ -129,19 +140,19 @@ function cs_own_accounts($conn): array {
         $id = (int)$r['acc_id'];
         $r['postings'] = $used[$id] ?? 0;
         $r['roles']    = $roles[$id] ?? [];
-        $r['balance']  = acc_balance($conn, $id);
+        $r['balance']  = $bal[$id] ?? 0.0;
         $out[$id] = $r;
     }
     // En indstilling der peger på en konto der IKKE findes i kontoplanen (fx standardværdien 5000), men som der
     // bogføres på: med i listen, ellers blev indstillingen ikke skiftet og saldoen ikke overført. Typen følger rollen.
     $role_type = ['conf_acc_bank' => 'bank', 'conf_acc_debitor' => 'asset', 'conf_acc_creditor' => 'liability', 'conf_acc_sales' => 'income',
-                  'conf_acc_vat' => 'vat', 'conf_acc_purchase_vat' => 'vat', 'conf_acc_fx' => 'expense', 'conf_acc_bad_debt' => 'expense', 'conf_acc_reminder_fee' => 'income', 'conf_acc_inventory' => 'asset', 'conf_acc_stock_adjust' => 'expense'] + CS_OPTIONAL_ROLES;
+                  'conf_acc_vat' => 'vat', 'conf_acc_purchase_vat' => 'vat', 'conf_acc_fx' => 'expense', 'conf_acc_bad_debt' => 'expense', 'conf_acc_reminder_fee' => 'income', 'conf_acc_inventory' => 'asset', 'conf_acc_stock_adjust' => 'expense'] + CS_OPTIONAL_ROLES + cs_payroll_roles() + cs_accrual_roles();
     foreach ($roles as $id => $rl) {
         if (isset($out[$id]) || tc_account_ok($conn, $id)) continue;
         if (($used[$id] ?? 0) === 0) continue;
         $out[$id] = ['acc_id' => $id, 'acc_name' => '⚠ ' . lang('@not in the chart of accounts'), 'acc_type' => $role_type[$rl[0]] ?? 'asset',
                      'std_ref_id' => null, 'vat_rate' => null, 'vat_code' => null, 'acc_status' => 'active', 'postings' => $used[$id],
-                     'roles' => $rl, 'balance' => acc_balance($conn, $id), 'ghost' => true];
+                     'roles' => $rl, 'balance' => $bal[$id] ?? 0.0, 'ghost' => true];
     }
     ksort($out);
     return $out;
@@ -264,13 +275,7 @@ function cs_execute($conn, array $map_in, string $date): array {
         }
         // 1. Saldooverførsel - én bilagsført postering
         if ($plan['transfers']) {
-            $voucher = next_voucher_no($conn);
-            $text = DB::escape($conn, lang('@Switch to the standard chart of accounts: balances transferred'));
-            $cur  = DB::escape($conn, $global_settings['currency'] ?? 'DKK');
-            $cb   = journal_created_by_sql($conn);
-            if (DB::query($conn, "INSERT INTO journal (jou_date, jou_text, trans_type, voucher_no, currency{$cb['col']})
-                                  VALUES ('" . DB::escape($conn, $date) . "', '$text', 'chart_switch', $voucher, '$cur'{$cb['val']})") === false) throw new Exception(DB::error($conn));
-            $jou = (int)DB::insert_id($conn);
+            [$jou, $voucher] = journal_insert($conn, $date, lang('@Switch to the standard chart of accounts: balances transferred'), 'chart_switch');
             foreach ($plan['transfers'] as [$old, $new, $b]) {
                 ledger_post($conn, $jou, $old, -$b, true);      // (den gamle konto findes måske ikke - spøgelseskonto)
                 ledger_post($conn, $jou, $new, $b);
@@ -287,9 +292,11 @@ function cs_execute($conn, array $map_in, string $date): array {
             ['expense_lines', 'account_id', 'exp_id IN (SELECT exp_id FROM expenses WHERE voucher_no IS NULL)'],
             ['bank_statement_temp', 'acc_id', 'is_processed = 0'],
             ['shop_connections', 'clearing_acc', ''], ['shop_connections', 'sales_acc', ''], ['shop_connections', 'shipping_acc', ''],
+            // (en aktiv periodisering bogfører sine resterende måneder på kontiene - ellers på de gamle, slukkede konti)
+            ['accruals', 'target_acc', 'is_cancelled = 0 AND posted_months < months'], ['accruals', 'balance_acc', 'is_cancelled = 0 AND posted_months < months'],
         ];
         foreach ($refs as [$t, $col, $where]) {
-            if (!shop_tbl_exists_cs($conn, $t)) continue;
+            if (!db_has_table($conn, $t)) continue;
             foreach ($map as $old => $new) {
                 if ($t === 'account_budgets') {      // et budget findes måske allerede på afløseren - det beholdes
                     DB::query($conn, "UPDATE account_budgets SET acc_id = $new WHERE acc_id = $old AND $where
@@ -304,8 +311,7 @@ function cs_execute($conn, array $map_in, string $date): array {
         // gemmes nu, ellers bogførte den fortsat på den gamle konto)
         foreach (cs_role_accounts($conn) as $k => $v) {
             if ($v > 0 && isset($map[$v])) {
-                DB::query($conn, "DELETE FROM settings WHERE setting_key = '" . DB::escape($conn, $k) . "'");
-                DB::insert($conn, 'settings', ['setting_key' => $k, 'setting_value' => (string)(int)$map[$v]]);
+                setting_set($conn, $k, (string)(int)$map[$v]);
                 $counts['settings'] = ($counts['settings'] ?? 0) + 1;
             }
         }
@@ -328,10 +334,6 @@ function cs_execute($conn, array $map_in, string $date): array {
         throw $e;
     }
     return ['voucher_no' => $voucher, 'counts' => $counts, 'map' => $map, 'transfers' => $plan['transfers']];
-}
-
-function shop_tbl_exists_cs($conn, string $t): bool {
-    return db_has_table($conn, $t);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -363,6 +365,7 @@ const CS_ACC_REFS = [
     ['bank_reconciliations', 'acc_id'], ['account_budgets', 'acc_id'], ['fiscal_years', 'equity_acc_id'], ['fixed_assets', 'asset_account_id'],
     ['fixed_assets', 'depreciation_account_id'], ['shop_connections', 'clearing_acc'], ['shop_connections', 'sales_acc'],
     ['shop_connections', 'shipping_acc'], ['transactions', 'acc_id'], ['transactions', 'offset_acc_id'],
+    ['accruals', 'target_acc'], ['accruals', 'balance_acc'],
 ];
 
 function cs_col_exists($conn, string $t, string $c): bool {
@@ -375,8 +378,7 @@ function cs_free_number($conn, int $near, array $taken = []): int {
     $used = $taken;
     $res = DB::query($conn, "SELECT acc_id FROM accounts");
     while ($r = DB::fetch_row($res)) $used[(int)$r[0]] = true;
-    // RETTET: et nummer med posteringer men uden konto (spøgelseskonto, fx en gammel standardværdi som 5000) blev
-    // regnet som ledigt - en flyttet konto eller en importeret standardkonto ville arve de fremmede posteringer
+    // Et nummer med posteringer men uden konto (spøgelseskonto) er ikke ledigt - en ny konto ville arve posteringerne.
     $res = DB::query($conn, "SELECT DISTINCT acc_id FROM ledger");
     if ($res) while ($r = DB::fetch_row($res)) $used[(int)$r[0]] = true;
     for ($i = 1; $i <= 999; $i++) {
@@ -472,8 +474,7 @@ function cs_resolve_conflicts($conn, array $actions, array $targets): array {
                 // Firmaindstillingerne - også en rolle der kun bruger programmets standardværdi (den gemmes nu)
                 foreach (cs_role_accounts($conn) as $k => $v) {
                     if ($v !== $no) continue;
-                    DB::query($conn, "DELETE FROM settings WHERE setting_key = '" . DB::escape($conn, $k) . "'");
-                    DB::insert($conn, 'settings', ['setting_key' => $k, 'setting_value' => (string)$t]);
+                    setting_set($conn, $k, (string)$t);
                 }
                 DB::query($conn, "DELETE FROM accounts WHERE acc_id = $no");
                 if (!DB::insert($conn, 'accounts', $std_row($no, $s, $no))) throw new Exception(DB::error($conn));
@@ -487,8 +488,7 @@ function cs_resolve_conflicts($conn, array $actions, array $targets): array {
                 $out['done'][$no] = sprintf(lang('@The standard account %1$d %2$s is imported as %3$d.'), $no, $s['name'], $t);
             }
         }
-        DB::query($conn, "DELETE FROM settings WHERE setting_key = '" . CS_ALT_SETTING . "'");
-        if ($alt) DB::insert($conn, 'settings', ['setting_key' => CS_ALT_SETTING, 'setting_value' => json_encode($alt)]);
+        if ($alt) setting_set($conn, CS_ALT_SETTING, json_encode($alt));  else setting_delete($conn, CS_ALT_SETTING);
         log_action($conn, 'CHART_CONFLICTS', 'accounts', 0, $before, $out['done']);
         DB::commit($conn);
     } catch (Throwable $e) {

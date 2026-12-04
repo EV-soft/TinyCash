@@ -1,4 +1,4 @@
-<?php # /inc/chart_import.inc.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /inc/chart_import.inc.php v:1.3.2 d:2026-11-15 i:evs
 // Kontoplan fra en fil (XLSX eller CSV), som brugeren selv har hentet - fx BAS fra bas.se eller NS 4102 fra revisoren.
 // TinyCash medbringer ikke selv disse planer: BAS-kontogruppen og Regnskap Norge har ophavsretten, og retten til at
 // bygge dem ind i et system, der gives videre, er en betalt licens. Brugerens egen import til eget regnskab er fri.

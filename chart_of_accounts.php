@@ -1,4 +1,4 @@
-<?php # /chart_of_accounts.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /chart_of_accounts.php v:1.3.1 d:2026-11-24 i:evs
 # Kontoplan-oversigt. De fem conf_acc_*-styrede "særlige konti" markeres med
 # en kulørt baggrund + rolle-mærkat (Bank/Debitor/Salg/Udg. moms/Indg. moms).
 # menu_visibility.php's egen standardopsætning kategoriserer denne side som
@@ -51,20 +51,20 @@ if (!$st_ready) {
 
 // (standardkontoplanens knapper kun når landepakken har en standardkontoplan - den danske; ellers import fra fil)
 $has_std_chart = (string)tc_country_pack('chart', '') !== '';
-$top_btn = htm_Button('fa-plus', '@Add New Account', 'success', 'account_edit.php?id=0', '', 'data-hint="'.lang('@Create a new account in the chart of accounts').'"', '', false)
-    . ' ' . htm_Button('fa-file-import', '@Import Chart of Accounts', 'secondary', 'chart_import.php', '', 'data-hint="'.lang('@Import accounts from an Excel or CSV file, e.g. the BAS chart of accounts').'"', '', false);
-if ($has_std_chart) $top_btn .= ' ' . htm_Button('fa-random', '@Bulk Map to Standard Accounts', 'secondary', 'account_std_mapping.php', '', 'data-hint="'.lang('@Map all accounts to the Danish standard chart of accounts (used for SAF-T reporting) from one page').'"', '', false)
+$top_btn = htm_Button('fa-plus', '@Add New Account', 'success', 'account_edit.php?id=0', '', 'data-hint="'.lang('@Create a new account in the chart of accounts').'"', '', false);
+// De grå knapper (import, standardkontoplan) på deres egen linje øverst i kortet - i overskriften blev rækken for lang
+$grey_btn = htm_Button('fa-file-import', '@Import Chart of Accounts', 'secondary', 'chart_import.php', '', 'data-hint="'.lang('@Import accounts from an Excel or CSV file, e.g. the BAS chart of accounts').'"', '', false);
+if ($has_std_chart) $grey_btn .= ' ' . htm_Button('fa-random', '@Bulk Map to Standard Accounts', 'secondary', 'account_std_mapping.php', '', 'data-hint="'.lang('@Map all accounts to the Danish standard chart of accounts (used for SAF-T reporting) from one page').'"', '', false)
     . ' ' . htm_Button('fa-right-left', '@Switch to the Standard Chart of Accounts', 'secondary', 'chart_switch.php', '', 'data-hint="'.lang('@Replace your accounts by standard accounts from a date - balances are transferred, settings and references follow').'"', '', false)
     . ' ' . htm_Button('fa-eye', '@View the Standard Chart of Accounts', 'secondary', 'setup_chart.php?tpl=official', '', 'data-hint="'.lang('@Look through the official standard chart of accounts before you import it or switch to it').'"', '', false);
 htm_Card_('@Chart of Accounts', 1000, '', 'acc_card', true, $top_btn);
+echo '<div style="display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px;">' . $grey_btn . '</div>';
 
 // "Særlige konti" = dem der er navngivet direkte i Firmaindstillinger og styrer den automatiske postering
 // (conf_acc_*) - markeres med en kulørt baggrund + rolle-mærkat, så det er tydeligt hvorfor de ikke bare må
 // omdøbes/slettes uden at rette indstillingen først.
 $s = get_settings($conn);
-// RETTET: manglede conf_acc_creditor - samme liste duplikeret fra account_delete.php, som fik nøjagtig samme
-// rettelse (se dens kommentar). Kun visningsmæssig konsekvens her (badge/farve), men bør stemme overens med den
-// liste der reelt beskytter kontoen mod sletning.
+// Samme konti som account_delete.php beskytter (kun visning her).
 $special_accounts = [
     (int)($s['conf_acc_bank'] ?? 5000)         => ['label' => lang('@Bank'),                 'bg' => '#dbeafe', 'fg' => '#1e40af'],
     (int)($s['conf_acc_debitor'] ?? 8100)      => ['label' => lang('@Debitors'),              'bg' => '#d1fae5', 'fg' => '#065f46'],
@@ -109,7 +109,7 @@ if (!$res) {
     echo htm_Alert(lang('@SQL Error:') . ' ' . htmlspecialchars((string)DB::error($conn)), "danger");
 } else {
     while ($row = DB::fetch_assoc($res)) {
-        $vat_txt = $row['vat_name'] ?: lang('@None');
+        $vat_txt = $row['vat_name'] !== null && $row['vat_name'] !== '' ? htmlspecialchars((string)$row['vat_name']) : lang('@None');      // (htm_Table escaper ikke cellerne)
         // Kontoens egen sats (den der bogføres med) - før stod momskodens sats (v.vat_rate overskrev a.vat_rate), og en konto
         // med sats men uden kode viste "-". En salgskonto uden sats har landets standardsats.
         $acc_rate = $row['acc_vat_rate'];

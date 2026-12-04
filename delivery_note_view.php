@@ -1,4 +1,4 @@
-<?php # /delivery_note_view.php v:1.0.0 d:2026-11-05 i:evs
+<?php # /delivery_note_view.php v:1.0.1 d:2026-11-24 i:evs
 # Følgeseddel (bruger-anmodet): det papir der følger med varerne - afsender, leveringsadresse, varenr./tekst/antal UDEN
 # priser, en "pakket"-kolonne og en kvittering for modtagelsen. Dannes fra en faktura (?inv=) eller en ordrebekræftelse
 # (et accepteret tilbud, ?quote=). Designtilstand og egne layouts (invoice_layouts.doc_type = 'delivery'; det første er
@@ -48,16 +48,11 @@ showMenu();
 echo doc_design_css();
 doc_profile_banner($s);
 
-doc_toolbar_();
-if ($lay['on']) {
-    htm_Button(icon: 'fa-pencil-ruler', labl: '@Design Mode', type: 'secondary', attr: 'onclick="docToggleDesign()" id="dDesignBtn" data-hint="' . lang('@Move, resize and hide the blocks of the delivery note - saved in the layout shown') . '"');
-}
+doc_fields_begin();      // (knapperne i felterne "Blanket" og "Layout" - doc_fields_end() nedenfor)
 htm_Button(icon: 'fa-file-pdf', labl: '@Download PDF', type: 'secondary', attr: 'onclick="docPdfSave(\'delivery-page\', \'' . doc_file_label('foelgeseddel', '@Delivery Note') . '_' . preg_replace('/[^A-Za-z0-9]/', '', (string)$file_no) . '.pdf\')" data-hint="' . lang('@Save the delivery note as a PDF file') . '"');
 htm_Button(icon: 'fa-print', labl: '@Print', type: 'primary', attr: 'onclick="window.print()"');
 htm_Button(icon: 'fa-arrow-left', labl: '@Back', type: 'secondary', link: $back);
-echo '</div>';
-
-if ($lay['on']) doc_layout_bar($lay['list'], $lay['id'], lang('@Show the delivery note with another layout - Design Mode moves the blocks of the layout shown here'));
+doc_fields_end($lay, 'dDesignBtn', lang('@Move, resize and hide the blocks of the delivery note - saved in the layout shown'), lang('@Show the delivery note with another layout - Design Mode moves the blocks of the layout shown here'));
 
 // Selve papiret - på kundens sprog
 doc_lang_push($cust_lang);

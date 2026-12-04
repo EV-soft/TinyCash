@@ -1,6 +1,5 @@
-<?php # /full_project_backup.php v:1.3.0 d:2026-08-30 i:evs
-// RETTET: fejlvisning var tvunget TIL for alle (viste serverstier og SQL ved enhver advarsel) - styres centralt med
-// ?Debug=true i inc/db_connect.inc.php, samme rettelse som setup_chart.php fik
+<?php # /full_project_backup.php v:1.3.1 d:2026-11-24 i:evs
+// Fejlvisning styres centralt med ?Debug=true (inc/db_connect.inc.php).
 
 ob_start();
 require_once 'inc/auth.inc.php';
@@ -19,8 +18,7 @@ $msg = ""; $err = "";
 
 if (isset($_POST['create_zip'])) {
     $db_suffix = DB::is_sqlite() ? '_sqlite' : '_mysql';
-    $fb_acct = rtrim(tc_account_storage_subdir(), '/');      // (flere regnskaber: hvilket regnskabs backup)
-    $zipName = 'FULL_BACKUP_' . ($fb_acct !== '' ? $fb_acct . '_' : '') . date('Y-m-d_H-i-s') . $db_suffix . '.zip';
+    $zipName = tc_backup_name('FULL_BACKUP', date('Y-m-d_H-i-s') . $db_suffix . '.zip');      // (regnskabets id i navnet)
     $zipPath = $backupDir . $zipName;
     $zip = new ZipArchive();
 
@@ -30,15 +28,7 @@ if (isset($_POST['create_zip'])) {
         $sqlDump = DB::dump_to_sql($conn);
         $zip->addFromString('database_dump.sql', $sqlDump);
 
-        // 2. PAK JSON-DATA MAPPE
-        // RETTET (§bugs-batch-17-review): glob('json-data/*.json') er ikke
-        // rekursivt og sprang derfor json-data/languages/ helt over - den
-        // mappe indeholder de AI-genererede hjælpesystem-oversættelser
-        // (inc/help.lib.php's _help_get_content(), én fil pr. sprog, betalt
-        // via OpenAI-kald) - reelt data der kostede penge/tid at generere,
-        // ikke bare konfiguration. En gendannelse fra denne backup ville
-        // stille miste alle allerede oversatte sprog og skulle regenerere
-        // dem (nye OpenAI-kald) i takt med at siderne besøges igen.
+        // 2. PAK JSON-DATA MAPPE - rekursivt, så json-data/languages/ (de oversatte hjælpetekster) kommer med.
         if (is_dir('json-data/')) {
             $items = new RecursiveIteratorIterator(
                 new RecursiveDirectoryIterator('json-data/', RecursiveDirectoryIterator::SKIP_DOTS),
@@ -51,21 +41,8 @@ if (isset($_POST['create_zip'])) {
             }
         }
 
-        // 3. PAK UPLOADS MAPPE
-        // RETTET (§bugs-batch-13-review): getSubPathName() returnerer stien
-        // med OS-NATIVE separator (backslash på Windows) - brugt direkte som
-        // ZIP-entry-navn giver fx "uploads/2024\kvittering.pdf". Zip-formatet
-        // forventer forward slash som mappe-separator; et bogstaveligt
-        // backslash-tegn i entry-navnet virker i praksis kun ved et
-        // tilfælde, fordi Windows' egen ZipArchive-udpakning er "venlig" nok
-        // til at genkende det alligevel - en udpakning på en rigtig Linux-
-        // produktionsserver (langt det mest almindelige for PHP-hosting)
-        // ville i stedet skabe ÉN flad fil med et bogstaveligt backslash i
-        // navnet, i stedet for den rigtige undermappestruktur. Uploads/ har
-        // hidtil altid været flad (ingen undermapper), så fejlen var
-        // usynlig her - men den samme kode genbruges lige nedenfor til
-        // storage/, som HAR reelle undermapper (einvoices/, voucher_depot/
-        // osv.), hvor den blev bekræftet direkte ved en testarkivering.
+        // 3. PAK UPLOADS MAPPE - entry-navne med "/" (getSubPathName giver "\" på Windows; Linux pakker ellers ud til én
+        // flad fil). Bruges også til storage/, som har undermapper.
         if (is_dir('uploads/')) {
             $files = new RecursiveIteratorIterator(
                 new RecursiveDirectoryIterator('uploads/', RecursiveDirectoryIterator::SKIP_DOTS),

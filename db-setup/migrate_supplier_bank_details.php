@@ -1,4 +1,4 @@
-<?php # /db-setup/migrate_supplier_bank_details.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /db-setup/migrate_supplier_bank_details.php v:1.3.2 d:2026-11-20 i:evs
 chdir(dirname(__DIR__));
 require_once __DIR__ . '/../inc/auth.inc.php';
 if (!isset($_SESSION['user_role']) || $_SESSION['user_role'] !== 'admin') {
@@ -13,7 +13,7 @@ header('Content-Type: text/plain; charset=utf-8');
 // BEVIDST kun reg.nr./kontonr. som frie tekstfelter, ikke et "certificeret"
 // bankfil-format - se supplier_payment_export.php's egen kommentar for
 // hvorfor.
-echo "Motor: $db_type\n\n";
+echo (sprintf(lang('@Engine: %s'), $db_type) . "\n\n");
 
 foreach (['supplier_reg_no' => 10, 'supplier_account_no' => 20] as $col => $len) {
     $has_column = false;
@@ -26,17 +26,16 @@ foreach (['supplier_reg_no' => 10, 'supplier_account_no' => 20] as $col => $len)
     }
 
     if ($has_column) {
-        echo "[SPRUNGET OVER] Kolonnen '$col' findes allerede på suppliers.\n";
+        echo ('[' . lang('@SKIPPED') . '] ' . sprintf(lang("@The column '%s' already exists on %s."), $col, 'suppliers') . "\n");
     } else {
         $type = DB::is_sqlite() ? 'TEXT' : "VARCHAR($len)";
         if (DB::query($conn, "ALTER TABLE suppliers ADD COLUMN $col $type")) {
-            echo "[OK] Kolonnen '$col' tilføjet til suppliers.\n";
+            echo ('[OK] ' . sprintf(lang("@The column '%s' was added to %s."), $col, 'suppliers') . "\n");
         } else {
-            echo "[FEJL] " . DB::error($conn) . "\n";
+            echo ('[' . lang('@ERROR') . '] ') . DB::error($conn) . "\n";
         }
     }
 }
 
-echo "\nFærdig. Valgfrie felter - eksisterende leverandører har ingen\n";
-echo "bankoplysninger sat, indtil de redigeres på supplier_edit.php.\n";
+echo ("\n" . lang('@Done. Optional fields - existing suppliers have no bank details until they are edited on supplier_edit.php.') . "\n");
 ?>

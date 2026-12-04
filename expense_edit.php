@@ -1,4 +1,4 @@
-<?php # /expense_edit.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /expense_edit.php v:1.3.4 d:2026-12-02 i:evs
 # Opret/redigér en udgift. En allerede bogført udgift (voucher_no sat) har
 # beløb/konto/dato/type/bilag låst mod redigering (bogføringslov, 5-års
 # opbevaring) - rettelser sker via Annullér (expense_actions.php) + ny
@@ -22,9 +22,7 @@ $id  = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 $existing_expense_lines = [];
 $msg = ""; $err = "";
 
-// RETTET (§currency-setting-is-cosmetic-label): firmaets faktisk
-// konfigurerede bogføringsvaluta, ikke en hardkodet 'DKK' - se samme rettelse
-// i invoice_edit.php.
+// Firmaets bogføringsvaluta (ikke en fast 'DKK') - som i invoice_edit.php.
 $base_currency = strtoupper(preg_replace('/[^A-Z]/', '', $global_settings['currency'] ?? 'DKK')) ?: 'DKK';
 
 $date         = date('Y-m-d');
@@ -58,9 +56,7 @@ if ($id === 0 && isset($_GET['type']) && $_GET['type'] === 'income') {
     $exp_type = 'income';
 }
 
-// RETTET (se [[project-bugs-review]]): en ny udgift/indtægt oprettet via
-// "Registrér udgift/indtægt" fra selve projektsiden bar ikke projektet med
-// sig - samme mønster som ?type=income lige ovenfor, bare for proj_id.
+// En udgift oprettet fra projektsiden får projektet med (?proj_id).
 if ($id === 0 && isset($_GET['proj_id'])) {
     $proj = (int)$_GET['proj_id'];
 }
@@ -71,10 +67,7 @@ if ($id === 0 && isset($_GET['proj_id'])) {
 // ALTID får sit voucher_no med det samme.
 if ($id === 0 && isset($_GET['dup'])) {
     $dup_id = (int)$_GET['dup'];
-    // RETTET (samme fund som expense_list.php's Rediger-knap): "Dupliker" må gerne bruge en ANNULLERET udgift som
-    // datakilde - den kopierer kun felt-værdier ind i en helt NY, ubogført kladde og rører aldrig selve
-    // kilde-posten, så uforanderligheden af den annullerede original brydes ikke. Uden dette filtreret fra fandt
-    // SELECT'et intet, og knappen endte med at åbne en helt tom formular uden nogen advarsel om hvorfor.
+    // "Dupliker" må bruge en annulleret udgift som kilde - der kopieres kun feltværdier til en ny kladde.
     $dup_res = DB::query($conn, "SELECT * FROM expenses WHERE exp_id = $dup_id");
     if ($dup_exp = DB::fetch_assoc($dup_res)) {
         $supp          = $dup_exp['supplier'];
@@ -119,7 +112,7 @@ if ($id > 0) {
     // splittet, samme "syntetisk enkelt linje"-fald tilbage som expense_get_lines selv bruger ved bogføring.
     $existing_expense_lines = [];
     if (expense_lines_has_table($conn)) {
-        $el_res = DB::query($conn, "SELECT account_id, amount, description FROM expense_lines WHERE exp_id = $id ORDER BY line_id ASC");
+        $el_res = DB::query($conn, "SELECT account_id, amount, description" . (db_has_column($conn, 'expense_lines', 'proj_id') ? ', proj_id' : '') . " FROM expense_lines WHERE exp_id = $id ORDER BY line_id ASC");
         if ($el_res) { while ($elr = DB::fetch_assoc($el_res)) { $existing_expense_lines[] = $elr; } }
     }
 }
@@ -150,11 +143,8 @@ $currency_module = !empty($s['module_currency']) && $s['module_currency'] == '1'
 // eksisterende rapporter der læser den rå tekst er upåvirkede.
 $supplier_options = ['' => lang('@-- Select existing supplier (optional) --')];
 $supplier_days_by_id = [];
-// @ - degraderer stille til "ingen leverandører endnu" hvis migrate_suppliers.php
-// ikke er kørt endnu (tabellen findes ikke), i stedet for at fejle hele siden.
-// RETTET: en udgift hvis leverandør siden er deaktiveret eller lagt i papirkurven, mistede stille sin kobling ved
-// næste gem (leverandøren manglede i listen, så feltet blev sendt tomt). Den allerede valgte beholdes nu, som i
-// recurring_expense_edit.php.
+// @ - "ingen leverandører endnu", hvis migrate_suppliers.php ikke er kørt. En allerede valgt, deaktiveret
+// leverandør beholdes i listen, så koblingen ikke forsvinder ved næste gem (som i recurring_expense_edit.php).
 $sup_keep_id = (int)($supplier_id ?? 0);
 $sup_res = @DB::query($conn, "SELECT supplier_id, supplier_name, payment_days FROM suppliers WHERE (is_active = 1 AND " . suppliers_active_filter($conn) . ") OR supplier_id = $sup_keep_id ORDER BY supplier_name ASC");
 if ($sup_res) {
@@ -164,9 +154,8 @@ if ($sup_res) {
     }
 }
 
-// RETTET (bagudkompatibilitet): expenses.supplier_id/due_date/paid_date findes kun EFTER
-// db-setup/migrate_suppliers.php er kørt. Skjuler derfor selve leverandør-/betalingssektionen i formularen, indtil
-// migrationen er kørt, i stedet for at tilbyde en funktion der ser ud til at virke, men ikke gør.
+// expenses.supplier_id/due_date/paid_date findes først efter db-setup/migrate_suppliers.php - indtil da skjules
+// leverandør-/betalingssektionen.
 function expense_edit_col_exists($conn, $col) {
     return db_has_column($conn, 'expenses', $col);
 }
@@ -190,22 +179,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $target_dir = "uploads/";
     if (!is_dir($target_dir)) mkdir($target_dir, 0755, true);
 
-    // RETTET (§bugs-batch-20-review): KRITISK - filendelsen kom direkte fra
-    // klientens oplyste filnavn (eller depotfilens egen endelse) med INTET
-    // tjek overhovedet, og blev sat direkte ind i det nye filnavn i uploads/
-    // - en offentligt tilgængelig mappe uden login. En bruger kunne uploade
-    // en fil ved navn "shell.php" som "udgiftsbilag" og få den gemt som en
-    // ægte, direkte kørbar PHP-fil på serveren (fjernkørsel af kode). Kræver
-    // nu en hvidliste over reelle bilagstyper - samme sæt som
-    // previewDepotFile() i forvejen forudsætter klientside
-    // (pdf/jpg/jpeg/png/webp), udvidet med et par almindelige dokumentformater.
-    // Delt mellem begge upload-veje nedenfor (direkte upload og depot-kopi).
-    // uploads/.htaccess blokerer nu også farlige endelser direkte på
-    // Apache-niveau som endnu et lag.
+    // Hvidliste over bilagstyper - uploads/ er offentligt tilgængelig, så fx en .php-fil må aldrig gemmes.
+    // Delt af begge upload-veje nedenfor; uploads/.htaccess blokerer også farlige endelser.
     $allowed_ext = ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'gif', 'txt', 'csv', 'doc', 'docx', 'xls', 'xlsx'];
 
-    // RETTET: en valgt fil der ikke kunne uploades (fx større end serverens upload_max_filesize) blev stille ignoreret -
-    // udgiften blev gemt UDEN bilaget, uden at brugeren fik det at vide
+    // En fil, der ikke kunne uploades (fx over upload_max_filesize), afviser gemningen i stedet for at blive ignoreret.
     if (!empty($_FILES['attachment']['name']) && (int)$_FILES['attachment']['error'] !== UPLOAD_ERR_OK) {
         redirect('expense_edit.php?id=' . (int)$id, sprintf(lang('@The attachment could not be uploaded (the maximum is %s per file) - nothing was saved.'), ini_get('upload_max_filesize')), 'error');
     }
@@ -214,12 +192,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!in_array($ext, $allowed_ext, true)) {
             redirect('expense_edit.php?id=' . (int)$id, '@Error: This file type is not allowed as an attachment.', 'error');      // (var en hvid side)
         }
-        // RETTET: uniqid er UDEN "more_entropy" blot en hex-kodning af serverens præcise ur-tidspunkt
-        // (sekund+mikrosekund) på kaldetidspunktet - PHP's egen dokumentation advarer eksplicit mod at bruge den
-        // til sikkerhedsformål. Da uploads/ er bevidst offentligt web-tilgængeligt uden login (bilag vises direkte
-        // via <a href="uploads/...">), og filnavnet i praksis lækkes til enhver der ser siden, kunne datoen+dette
-        // forudsigelige mønster i teorien indsnævre et gæt på ET ANDET bilags filnavn markant, hvis blot ét
-        // upload-tidspunkt fra samme session/dag er kendt.
+        // random_bytes: uploads/ er offentlig, så filnavnet må ikke kunne gættes (uniqid er blot et tidsstempel).
         $new_filename = "EXP_" . date('Ymd') . "_" . bin2hex(random_bytes(8)) . "." . $ext;
         if (move_uploaded_file($_FILES["attachment"]["tmp_name"], $target_dir . $new_filename)) {
             $file_to_scan = $target_dir . $new_filename;
@@ -240,18 +213,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ? $candidate : null;
         if ($absolute_depot_path && file_exists($absolute_depot_path)) {
             $ext = strtolower(pathinfo($absolute_depot_path, PATHINFO_EXTENSION));
-            // RETTET: samme hvidliste som ved direkte upload ovenfor - kopieres en fil fra depotet ind i uploads/
-            // (den offentligt tilgængelige mappe), skal endelsen være en reel bilagstype, uanset hvad der måtte
-            // være havnet i voucher_depot/.
+            // Samme hvidliste som ved direkte upload - filen havner i den offentlige uploads/.
             if (!in_array($ext, $allowed_ext, true)) {
                 redirect('expense_edit.php?id=' . (int)$id, '@Error: This file type is not allowed as an attachment.', 'error');      // (var en hvid side)
             }
-            // RETTET: uniqid er UDEN "more_entropy" blot en hex-kodning af serverens præcise ur-tidspunkt
-            // (sekund+mikrosekund) på kaldetidspunktet - PHP's egen dokumentation advarer eksplicit mod at bruge
-            // den til sikkerhedsformål. Da uploads/ er bevidst offentligt web-tilgængeligt uden login (bilag vises
-            // direkte via <a href="uploads/...">), og filnavnet i praksis lækkes til enhver der ser siden, kunne
-            // datoen+dette forudsigelige mønster i teorien indsnævre et gæt på ET ANDET bilags filnavn markant,
-            // hvis blot ét upload-tidspunkt fra samme session/dag er kendt.
+            // random_bytes: uploads/ er offentlig, så filnavnet må ikke kunne gættes.
         $new_filename = "EXP_" . date('Ymd') . "_" . bin2hex(random_bytes(8)) . "." . $ext;
             if (copy($absolute_depot_path, $target_dir . $new_filename)) {
                 $file_to_scan         = $target_dir . $new_filename;
@@ -274,23 +240,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $current_attachment   = $exp['attachment']; // gendan uændret
     }
 
-    // RETTET: værdierne blev HTML-escapet HER, ved indlæsningen - og derfor gemt escapet i databasen: "Ulven & Co."
-    // blev til "Ulven &amp; Co." (i listen, eksporten, SAF-T og dubletkontrollen), og hver ny gem af udgiften escapede
-    // igen ("&amp;amp;"). Gemmes nu rå; al visning escaper selv (htm_Field, lister).
+    // Værdierne gemmes rå; al visning escaper selv (htm_Field, lister).
     $date     = (string)($_POST['exp_date']    ?? $date);
     $amount   = (string)($_POST['amount']      ?? $amount);
     $supp     = trim((string)($_POST['supplier']    ?? $supp));
     $desc     = trim((string)($_POST['description'] ?? $desc));
     $acc      = (string)($_POST['account_id']  ?? $acc);
     $proj     = (int)($_POST['proj_id']   ?? 0);
-    if (!tc_project_ok($conn, $proj, $proj)) $proj = 0;      // RETTET: et projekt-id der ikke findes, blev gemt (løs henvisning i projektregnskabet)
+    if (!tc_project_ok($conn, $proj, $proj)) $proj = 0;
     $exp_type = in_array($_POST['exp_type'] ?? '', ['expense','income']) ? $_POST['exp_type'] : 'expense';
 
     // NYT (leverandørmodul): valgfri leverandør-kobling + betalingsstatus.
     // Kun relevant ved NY oprettelse ($id === 0) - se formularen for hvorfor
     // en allerede bogført udgift ikke kan skifte betalingsmetode her.
     $post_supplier_id = ($supplier_module_ready && isset($_POST['supplier_id']) && (int)$_POST['supplier_id'] > 0) ? (int)$_POST['supplier_id'] : null;
-    // RETTET: leverandøren blev ikke kontrolleret - en udgift kunne knyttes til en leverandør der ikke findes
+    // En leverandør, der ikke findes, kobles ikke på.
     if ($post_supplier_id && !DB::fetch_assoc(DB::query($conn, "SELECT supplier_id FROM suppliers WHERE supplier_id = $post_supplier_id"))) $post_supplier_id = null;
     if ($post_supplier_id && trim($supp) === '') {
         // JS udfylder normalt fritekstfeltet automatisk ved valg - denne
@@ -308,22 +272,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Valuta-felter fra POST
     $post_currency      = strtoupper(preg_replace('/[^A-Z]/', '', $_POST['currency']      ?? $base_currency));
     $post_orig_currency = strtoupper(preg_replace('/[^A-Z]/', '', $_POST['orig_currency'] ?? ''));
-    $post_orig_amount   = parse_dk_number($_POST['orig_amount'] ?? '');
+    $post_orig_amount   = parse_dk_money($_POST['orig_amount'] ?? '');      // (kursen nedenfor er IKKE et beløb - "7.460" er 7,46)
     $post_exch_rate     = parse_dk_number($_POST['exch_rate']   ?? '');
     // (valutabeløb og kurs blev læst uden kontrol - "1.000 EUR" gav 1,00, og en ugyldig kurs gjorde udgiften stille dansk)
     foreach (['orig_amount', 'exch_rate'] as $fx_f) if (trim((string)($_POST[$fx_f] ?? '')) !== '' && tc_num($_POST[$fx_f], 0) === null) $fx_err = lang('@Please enter a valid amount.');
 
-    // Hvis fremmed valuta er valgt: beregn/gem kursdata
-    // RETTET: "fremmed" afgøres nu mod $base_currency, og selve bogføringen sker i $base_currency - ikke en
-    // hardkodet 'DKK', som gjorde en SEK-baseret virksomheds egen SEK-udgift til en tilsyneladende "fremmed"
-    // DKK-postering.
+    // Hvis fremmed valuta er valgt: beregn/gem kursdata. "Fremmed" er i forhold til firmaets bogføringsvaluta.
     if ($post_orig_currency !== '' && $post_orig_currency !== $base_currency && $post_exch_rate > 0) {
         $orig_currency = $post_orig_currency;
         $orig_amount   = $post_orig_amount > 0 ? $post_orig_amount : null;
         $exch_rate     = $post_exch_rate;
         $currency      = $base_currency; // bogføres altid i firmaets bogføringsvaluta
-        // RETTET: kronebeløbet kom fra formularens felt (udfyldt af JS) - var det ikke opdateret (ændret kurs, indsat
-        // værdi, JS slået fra), blev fx 1.000 EUR à 7,46 bogført med et helt andet beløb. Nu: valutabeløb x kurs.
+        // Beløbet i bogføringsvaluta regnes her (valutabeløb x kurs) - formularens JS-felt kan være forældet.
         if ($orig_amount !== null) $amount = (string)round($orig_amount * $exch_rate, 2);
     } else {
         $orig_currency = null;
@@ -361,7 +321,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $db_supp         = DB::real_escape_string($conn, $supp);
         $db_date         = DB::real_escape_string($conn, $date);
         $db_desc         = DB::real_escape_string($conn, $desc);
-        $db_amount       = parse_dk_number($amount);
+        $db_amount       = round(parse_dk_money($amount), 2);      // (til øre som kolonnen på MySQL - SQLite gemte "100,005" uafrundet)
         $db_acc          = DB::real_escape_string($conn, $acc);
         $db_proj         = ($proj > 0) ? $proj : 'NULL';
         $db_currency     = DB::real_escape_string($conn, $currency);
@@ -379,8 +339,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $db_supplier_id_sql = $post_supplier_id ? $post_supplier_id : 'NULL';
         if ($id === 0 && $exp_type === 'expense' && $pay_now == 0) {
             $days = $post_supplier_id ? ($supplier_days_by_id[$post_supplier_id] ?? 8) : 8;
-            // RETTET: en forfaldsdato FØR udgiftsdatoen blev godtaget - gælden stod som forfalden fra første dag i
-            // restancelisten og betalingsfilen (fakturaen har samme kontrol). Leverandørens betalingsfrist bruges da.
+            // En forfaldsdato før udgiftsdatoen erstattes af leverandørens betalingsfrist (som på fakturaen).
             $computed_due = ($post_due_date !== '' && $post_due_date >= $date)
                 ? $post_due_date
                 : date('Y-m-d', strtotime($date . " +$days days"));
@@ -398,7 +357,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $reason_raw       = trim($_POST['no_attachment_reason'] ?? '');
         $has_attachment   = ($final_file !== '' && $final_file !== null);
         $bilag_err        = '';
-        if (!$has_attachment && $db_amount >= $attachment_limit) {
+        if (!$has_attachment && abs($db_amount) >= $attachment_limit) {      // (også en negativ udgift - en leverandørkreditnota)
             $bilag_err = sprintf(lang('@An attachment is required for amounts of %s or more.'), fmt_dk($attachment_limit, 0) . ' ' . tc_cur_label());
         } elseif (!$has_attachment && $reason_raw === '') {
             $bilag_err = lang('@Please state a reason for the missing attachment (the amount is under the limit).');
@@ -441,10 +400,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $line_acc_id = (int)$line_acc_raw;
                 $line_amt_raw = trim($_POST['line_amount'][$i] ?? '');
                 if ($line_acc_id <= 0 || $line_amt_raw === '') continue; // spring tomme linjer over
-                $line_amt = parse_dk_number($line_amt_raw);
+                $line_amt = round(parse_dk_money($line_amt_raw), 2);      // (til øre: hver linjes netto afrundes for sig, banken af summen - "10,005" x 2 gav et bilag i ubalance)
                 if ($line_amt <= 0) { $lines_err = lang('@Each line must have a positive amount.'); break; }
+                if (!tc_account_ok($conn, $line_acc_id)) { $lines_err = lang('@Choose an account that exists in the chart of accounts.'); break; }
                 $line_sum += $line_amt;
-                $submitted_lines[] = ['account_id' => $line_acc_id, 'amount' => $line_amt, 'description' => trim($_POST['line_desc'][$i] ?? '')];
+                // (linjens projekt - tomt = udgiftens eget projekt; et ukendt eller afsluttet projekt ignoreres)
+                $line_proj = (int)($_POST['line_proj'][$i] ?? 0);
+                if ($line_proj > 0 && !tc_project_ok($conn, $line_proj, $line_proj)) $line_proj = 0;      // (som udgiftens eget projekt: et siden afsluttet projekt på linjen bevares - før flyttede et gem omkostningen stille af projektet)
+                $submitted_lines[] = ['account_id' => $line_acc_id, 'amount' => $line_amt, 'description' => trim($_POST['line_desc'][$i] ?? ''), 'proj_id' => $line_proj];
             }
             if ($lines_err === '') {
                 if (count($submitted_lines) < 2) {
@@ -453,6 +416,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     // (ingen expense_lines-rækker) - undgår at gemme en
                     // meningsløs "opdeling" på kun én linje.
                     $use_split = false;
+                    // (én linje: dens konto og projekt gælder - før blev de stille erstattet af udgiftens egne)
+                    if (count($submitted_lines) === 1 && round($line_sum, 2) === round($db_amount, 2)) {
+                        $db_acc = DB::real_escape_string($conn, (string)$submitted_lines[0]['account_id']);
+                        if ($submitted_lines[0]['proj_id'] > 0) $db_proj = (int)$submitted_lines[0]['proj_id'];
+                    }
                 } elseif (round($line_sum, 2) !== round($db_amount, 2)) {
                     $lines_err = sprintf(lang('@The line amounts (%s) must add up to exactly the total amount (%s).'), fmt_dk($line_sum), fmt_dk($db_amount));
                 }
@@ -465,9 +433,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $err = $bilag_err;
         } elseif ($attachment_lock_err !== '') {
             $err = $attachment_lock_err;
-        } elseif (!tc_is_date($date)) {      // RETTET: udgiftsdatoen blev ikke kontrolleret - en ugyldig dato blev bogført som journaldato
+        } elseif (!tc_is_date($date)) {
             $err = lang('@Please enter a valid date.');
-        } elseif (!$use_split && (tc_num($amount) === null || abs((float)tc_num($amount)) < 0.005)) {      // ("abc", tomt eller 0 kr blev bogført som et tomt bilag og brugte et bilagsnummer)
+        } elseif (!$expense_already_posted && $date > date('Y-m-d')) {      // (en tastefejl som 2062 blev bogført - købsmomsen trukket i en periode der ikke er nået)
+            $err = lang('@The date cannot be in the future - use the date on the receipt.');
+        } elseif (!$use_split && (tc_money($amount) === null || abs((float)tc_money($amount)) < 0.005)) {      // ("abc", tomt eller 0 kr blev bogført som et tomt bilag og brugte et bilagsnummer)
             $err = lang('@Please enter a valid amount.');
         } elseif ($date_lock_err !== '') {
             $err = $date_lock_err;
@@ -475,10 +445,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $err = $financial_lock_err;
         } elseif ($lines_err !== '') {
             $err = $lines_err;
-        } elseif (!$expense_already_posted && ($rc_err = expense_rc_check($conn, $use_split ? array_column($submitted_lines, 'account_id') : [(int)$acc], $exp_type === 'income')) !== '') {
+        } elseif (!$expense_already_posted && ($rc_err = expense_rc_check($conn, $use_split ? array_column($submitted_lines, 'account_id') : [(int)$db_acc], $exp_type === 'income')) !== '') {
             $err = $rc_err;
         } elseif (!$expense_already_posted && ($ee_missing = ledger_accounts_missing($conn, array_merge(
-                      $use_split ? array_column($submitted_lines, 'account_id') : [(int)$acc],
+                      $use_split ? array_column($submitted_lines, 'account_id') : [(int)$db_acc],
                       [($exp_type === 'income') ? (int)($s['conf_acc_vat'] ?? 6900) : (int)($s['conf_acc_purchase_vat'] ?? 6910),
                        ($supplier_module_ready && $exp_type !== 'income' && $pay_now == 0) ? (int)($s['conf_acc_creditor'] ?? 4000) : (int)($s['conf_acc_bank'] ?? 5000)])))) {
             // Bogføringen ville ramme en konto der ikke findes (ledger_post() afviser den) - afvist før noget gemmes
@@ -516,6 +486,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if (DB::query($conn, $sql)) {
+          // (en fejl i bilaget - fx en konto der ikke findes i ledger_post() - gav en hvid side med transaktionen åben)
+          try {
             $expense_id   = ($id > 0) ? $id : DB::insert_id($conn);
             // Gem begrundelse for manglende bilag (tom hvis bilag findes). DB::query
             // sluger fejlen stille, hvis no_attachment_reason-kolonnen ikke er migreret.
@@ -542,9 +514,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!$expense_already_posted && expense_lines_has_table($conn)) {
                 DB::query($conn, "DELETE FROM expense_lines WHERE exp_id = $expense_id");
                 if ($use_split) {
+                    $el_has_proj = db_has_column($conn, 'expense_lines', 'proj_id');      // (migrate_expense_lines.php)
                     foreach ($submitted_lines as $line) {
                         $line_desc_sql = $line['description'] !== '' ? "'" . DB::escape($conn, $line['description']) . "'" : 'NULL';
-                        DB::query($conn, "INSERT INTO expense_lines (exp_id, account_id, amount, description) VALUES ($expense_id, {$line['account_id']}, {$line['amount']}, $line_desc_sql)");
+                        DB::query($conn, "INSERT INTO expense_lines (exp_id, account_id, amount, description" . ($el_has_proj ? ', proj_id' : '') . ")
+                            VALUES ($expense_id, {$line['account_id']}, {$line['amount']}, $line_desc_sql" . ($el_has_proj ? ', ' . ($line['proj_id'] > 0 ? (int)$line['proj_id'] : 'NULL') : '') . ")");
                     }
                 }
             }
@@ -567,21 +541,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
 
-            $journal_text = "Udgift: " . $db_supp . ($db_desc ? " - " . $db_desc : "");
+            // (teksten står i hovedbogen, på kontokortet og i SAF-T - på brugerens sprog)
+            $journal_text_raw = sprintf(lang('@Expense ID %d'), (int)$expense_id) . ': ' . lang('@Expense') . ': ' . $supp . ($desc !== '' ? ' - ' . $desc : '');
+            $journal_text = DB::escape($conn, $journal_text_raw);
 
             // --- Journal (header) — kobles STABILT via voucher_no (ikke den gamle
             //     buggy 'LIKE Udgift ID %', der matchede en vilkårlig udgift) ---
             $jou_row = DB::fetch_assoc(DB::query($conn, "SELECT jou_id FROM journal WHERE voucher_no = '$final_voucher' AND is_cancelled = 0 LIMIT 1"));
             if ($jou_row) {
                 $jou_id = (int)$jou_row['jou_id'];
-                DB::query($conn, "UPDATE journal SET jou_date = '$db_date', jou_text = 'Udgift ID $expense_id: $journal_text', proj_id = $db_proj WHERE jou_id = $jou_id");
+                DB::query($conn, "UPDATE journal SET jou_date = '$db_date', jou_text = '$journal_text', proj_id = $db_proj WHERE jou_id = $jou_id");
             } else {
-                // RETTET (§currency-setting-is-cosmetic-label): journal.currency
-                // blev aldrig sat (faldt tilbage til skemaets DEFAULT 'DKK').
-                // NYT (BEK 811/2026-gennemgang, [[digital-standard-bookkeeping-registration-goal]]).
-                $cb = journal_created_by_sql($conn);
-                DB::query($conn, "INSERT INTO journal (jou_date, voucher_no, jou_text, proj_id, trans_type, currency{$cb['col']}) VALUES ('$db_date', '$final_voucher', 'Udgift ID $expense_id: $journal_text', $db_proj, 'expense', '$db_currency'{$cb['val']})");
-                $jou_id = DB::insert_id($conn);
+                [$jou_id] = journal_insert($conn, (string)$date, $journal_text_raw, 'expense', (int)$final_voucher, $db_proj === 'NULL' ? null : (int)$db_proj, (string)$currency);
             }
 
             // --- Ledger: kun ryd og genopret hvis dette IKKE var en allerede
@@ -600,6 +571,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // så koden herunder er UÆNDRET i det almindelige (ikke-splittede) tilfælde, blot udtrukket til en
                 // løkke.
                 $exp_lines = expense_get_lines($conn, $expense_id);
+                // Den brugte momssats gemmes på udgiften/linjerne: ellers regnede momsafstemningen og "udgifter pr. konto"
+                // senere med kontoens NUVÆRENDE sats - ændredes den, viste de en anden moms end den bogførte
+                $el_ids = [];
+                if (expense_lines_has_table($conn) && db_has_column($conn, 'expense_lines', 'line_vat_rate')) {
+                    $el_res = DB::query($conn, "SELECT line_id FROM expense_lines WHERE exp_id = $expense_id ORDER BY line_id ASC");
+                    while ($el_res && ($el_r = DB::fetch_assoc($el_res))) $el_ids[] = (int)$el_r['line_id'];
+                }
+                if ($el_ids && count($el_ids) === count($exp_lines)) {
+                    foreach ($exp_lines as $el_i => $el_l) DB::query($conn, "UPDATE expense_lines SET line_vat_rate = " . (float)$el_l['vat_rate'] . " WHERE line_id = " . $el_ids[$el_i]);
+                } elseif (!$el_ids && count($exp_lines) === 1 && db_has_column($conn, 'expenses', 'vat_rate')) {
+                    DB::query($conn, "UPDATE expenses SET vat_rate = " . (float)$exp_lines[0]['vat_rate'] . " WHERE exp_id = $expense_id");
+                }
                 $gross     = 0.0;
                 $vat_total = 0.0;
 
@@ -653,6 +636,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ['voucher_no' => $final_voucher, 'amount' => $gross, 'exp_type' => $db_exp_type]);
             }
             DB::commit($conn);
+          } catch (\Throwable $e) {
+            DB::rollback($conn);
+            error_log('[expense_edit] ' . $e->getMessage());
+            redirect('expense_edit.php?id=' . (int)$id, lang('@Error:') . ' ' . htmlspecialchars($e->getMessage()), 'error');
+          }
             if ($file_to_delete && file_exists($file_to_delete)) @unlink($file_to_delete);
             if ($depot_file_to_remove && file_exists($depot_file_to_remove)) @unlink($depot_file_to_remove);
             redirect('expense_list.php', '@Expense saved successfully.');
@@ -761,7 +749,7 @@ echo '<div style="display:flex; gap:10px; max-width:1400px; margin:0 auto; paddi
         echo '<div style="margin-bottom:15px; font-size:12px; color:#4a5568; line-height:1.4;">';
             htm_Field('fa-hashtag', '@Voucher',     'vouch',    ($id > 0 ? $vouch : lang('@Generated')), 'text', null, 'readonly class="text-center" leg:left', '30%');
             htm_Field('fa-calendar', '@Date',       'exp_date', $date,   'date', null, 'required onchange="checkExpenseDuplicate()"', '40%');
-            htm_Field('fa-coins',    sprintf(lang('@Amount %s'), $base_currency), 'amount',   fmt_dk_input(parse_dk_number($amount)), 'text', null, 'required onblur="checkExpenseDuplicate()" style="text-align:right;"', '30%');
+            htm_Field('fa-coins',    sprintf(lang('@Amount %s'), $base_currency), 'amount',   fmt_dk_input(parse_dk_money($amount)), 'text', null, 'required onblur="checkExpenseDuplicate()" style="text-align:right;"', '30%');
 
             // NYT (leverandørmodul): skrivebeskyttet betalingsstatus for en allerede oprettet udgift -
             // betalingsmetoden vælges kun ved selve oprettelsen (se payment-section nedenfor), og ændres derefter
@@ -801,9 +789,7 @@ echo '<div style="display:flex; gap:10px; max-width:1400px; margin:0 auto; paddi
             // Originalvaluta
             echo '<div><label style="font-size:11px; font-weight:bold; color:var(--text-muted);">'.lang('@Currency').'</label>';
             echo '<select name="orig_currency" id="fc-currency" onchange="fetchRate()" style="width:100%; padding:6px; border-radius:4px; border:1px solid var(--border-color); background:var(--bg-card); color:var(--text-main); font-size:13px;">';
-            // RETTET (§currency-setting-is-cosmetic-label): firmaets egen
-            // bogføringsvaluta filtreres nu fra listen (uanset hvilken den
-            // er), i stedet for altid at udelukke 'DKK' specifikt.
+            // Firmaets egen bogføringsvaluta er ikke "fremmed".
             $currencies = array_values(array_diff(['EUR','USD','GBP','SEK','NOK','CHF','JPY','CAD','AUD','PLN','CZK','HUF','RON','ISK','DKK'], [$base_currency]));
             foreach ($currencies as $c) {
                 $sel = ($orig_currency === $c) ? ' selected' : '';
@@ -823,7 +809,7 @@ echo '<div style="display:flex; gap:10px; max-width:1400px; margin:0 auto; paddi
             echo '<input type="text" name="exch_rate" id="fc-rate" value="'.($exch_rate ? fmt_dk_input($exch_rate, 4) : '').'"
                 oninput="calcDkk()" placeholder="0,0000"
                 style="flex:1; padding:6px; border-radius:4px; border:1px solid var(--border-color); background:var(--bg-card); color:var(--text-main); font-size:13px; text-align:right;">';
-            echo '<button type="button" onclick="fetchRate()" title="'.lang('@Fetch current rate').'"
+            echo '<button type="button" onclick="fetchRate()" data-hint="'.lang('@Fetch current rate').'"
                 style="padding:6px 8px; background:var(--color-primary); color:white; border:none; border-radius:4px; cursor:pointer; font-size:13px;">↻</button>';
             echo '</div></div>';
 
@@ -878,12 +864,56 @@ echo '<div style="display:flex; gap:10px; max-width:1400px; margin:0 auto; paddi
             echo '</label>';
             echo '<div id="QuickCategoryPanel" style="display:flex; flex-wrap:wrap; gap:8px; opacity:0.3; pointer-events:none; transition:opacity 0.3s;">';
             require_once __DIR__ . '/inc/accounts.inc.php';     // slukkede konti udeladt (den valgte beholdes), dæmpede nederst og nedtonet
-            $a_res = DB::query($conn, "SELECT acc_id, acc_name" . acc_status_col($conn) . " FROM accounts WHERE acc_type = 'expense' AND " . acc_visible_sql($conn, '', [(int)$acc]) . " ORDER BY " . acc_order_sql($conn) . "acc_id");
+            $a_res = DB::query($conn, "SELECT acc_id, acc_name, vat_rate" . acc_status_col($conn) . " FROM accounts WHERE acc_type = 'expense' AND " . acc_visible_sql($conn, '', [(int)$acc]) . " ORDER BY " . acc_order_sql($conn) . "acc_id");
             while ($account = DB::fetch_assoc($a_res)) {
-                $acc_id_val = $account['acc_id']; $full_name = $acc_id_val." - ".acc_label($account['acc_name'], $account['acc_status'] ?? null) . (tc_vat_rc_info($conn, (int)$acc_id_val) ? ' (' . lang('@reverse charge') . ')' : '');
-                echo '<label class="radio-card-btn '.($acc == $acc_id_val ? 'active-radio-btn' : '').'" title="'.htmlspecialchars($full_name).'"><input type="radio" name="account_id" value="'.$acc_id_val.'" '.($acc == $acc_id_val ? 'checked' : '').' onchange="highlightSelectedRadio(this)" required><span>'.$full_name.'</span></label>';
+                $acc_rc = tc_vat_rc_info($conn, (int)$account['acc_id']);
+                $acc_id_val = $account['acc_id']; $full_name = $acc_id_val." - ".acc_label($account['acc_name'], $account['acc_status'] ?? null) . ($acc_rc ? ' (' . lang('@reverse charge') . ')' : '');
+                // (satsen bogføringen bruger - expense_get_lines(): kontoens sats, uden sats 0; omvendt betalingspligt: koden sats oven i)
+                $acc_vat_attr = ' data-vat="' . (float)($account['vat_rate'] ?? 0) . '"' . ($acc_rc ? ' data-rc="' . (float)$acc_rc['rate'] . '"' : '');
+                echo '<label class="radio-card-btn '.($acc == $acc_id_val ? 'active-radio-btn' : '').'" data-hint="'.htmlspecialchars($full_name).'"><input type="radio" name="account_id" value="'.$acc_id_val.'"'.$acc_vat_attr.' '.($acc == $acc_id_val ? 'checked' : '').' onchange="highlightSelectedRadio(this)" required><span>'.htmlspecialchars($full_name).'</span></label>';      // (kontonavnet kan komme fra en importeret kontoplan)
             }
             echo '</div></div>';
+
+            // Købsmomsen vises, før der bogføres: satsen kommer altid fra kontoen, og en konto uden sats (fx fra
+            // standardkontoplanen eller en importeret kontoplan) trak stille 0 kr. fra - opdagedes først på momsangivelsen.
+            // Kun for en ubogført udgift (en bogført har sin egen, gemte sats).
+            if (!$expense_already_posted) {
+                echo '<div id="exp_vat_info" style="display:none; margin:-5px 5px 15px; padding:8px 12px; border-radius:6px; font-size:12px;"></div>';
+                ?>
+                <script>
+                (function () {
+                    var txt = <?php echo json_encode([
+                        'vat'  => lang('@Purchase VAT (%s %%): %s - deducted from the VAT you owe.'),
+                        'none' => lang('@This account has no VAT rate - no purchase VAT is deducted. If the receipt includes VAT, set the rate on the account in the chart of accounts.'),
+                        'rc'   => lang('@Reverse charge: the VAT (%s %%) is calculated on top and posted both as purchase VAT and as VAT owed.'),
+                    ]); ?>, cur = <?php echo json_encode($base_currency); ?>;
+                    function fill(t, a, b) { return t.replace('%s', a).replace('%s', b === undefined ? '' : b).replace(/%%/g, '%'); }
+                    function fmt(n, d) { return n.toLocaleString(window.tcLocale || 'da-DK', {minimumFractionDigits: d, maximumFractionDigits: 2}); }
+                    function upd() {
+                        var box = document.getElementById('exp_vat_info');
+                        var r = document.querySelector('input[name="account_id"]:checked');
+                        var split = document.getElementById('split_toggle');
+                        var te = document.querySelector('[name="exp_type"]'), typeInc = te && te.value === 'income';      // (en indtægt: salgsmoms, ikke købsmoms)
+                        if (!box || !r || (split && split.checked) || typeInc) { if (box) box.style.display = 'none'; return; }
+                        var amtEl = document.querySelector('input[name="amount"]');
+                        var gross = amtEl && typeof tcMoney === 'function' ? tcMoney(amtEl.value) : 0;
+                        var rate = parseFloat(r.getAttribute('data-vat')) || 0, rc = r.getAttribute('data-rc');
+                        var warn = false, html;
+                        if (rc !== null) html = fill(txt.rc, fmt(parseFloat(rc) || 0, 0));
+                        else if (rate > 0) html = fill(txt.vat, fmt(rate, 0), fmt(Math.round(gross * rate / (100 + rate) * 100) / 100, 2) + ' ' + cur);
+                        else { html = txt.none;  warn = true; }
+                        box.textContent = html;
+                        box.style.display = 'block';
+                        box.style.background = warn ? 'var(--bg-alert-warning, #fff3cd)' : 'var(--bg-panel)';
+                        box.style.color = warn ? 'var(--text-alert-warning, #856404)' : 'var(--text-muted)';
+                    }
+                    document.addEventListener('change', function (e) { if (e.target && ['account_id', 'exp_type'].indexOf(e.target.name) >= 0 || (e.target && e.target.id === 'split_toggle')) upd(); });
+                    document.addEventListener('input', function (e) { if (e.target && e.target.name === 'amount') upd(); });
+                    document.addEventListener('DOMContentLoaded', upd);
+                })();
+                </script>
+                <?php
+            }
 
             // NYT: valgfri opdeling af DENNE udgift på flere konti - fx en kvittering med både kontorartikler og
             // bilekstra. "Bevar totalbeløbet" håndhæves server-side (se $lines_err) - klientens løbende sum er kun
@@ -893,6 +923,15 @@ echo '<div style="display:flex; gap:10px; max-width:1400px; margin:0 auto; paddi
                 $sa_res = DB::query($conn, "SELECT acc_id, acc_name" . acc_status_col($conn) . " FROM accounts WHERE acc_type = 'expense' AND " . acc_visible_sql($conn, '', array_column($existing_expense_lines, 'account_id')) . " ORDER BY " . acc_order_sql($conn) . "acc_id");
                 while ($sa = DB::fetch_assoc($sa_res)) { $split_acc_opts[(int)$sa['acc_id']] = $sa['acc_id'] . ' - ' . acc_label($sa['acc_name'], $sa['acc_status'] ?? null) . (tc_vat_rc_info($conn, (int)$sa['acc_id']) ? ' (' . lang('@reverse charge') . ')' : ''); }
 
+                // Projekt pr. linje (kun med projektmodulet): tomt = udgiftens eget projekt - en udgift kan deles på flere projekter
+                $split_proj_opts = null;
+                if (!empty($global_settings['module_projects']) && $global_settings['module_projects'] == '1' && db_has_column($conn, 'expense_lines', 'proj_id')) {
+                    $split_proj_opts = ['0' => lang('@Same as the expense')];
+                    $sp_keep = implode(',', array_map('intval', array_filter(array_column($existing_expense_lines, 'proj_id')))) ?: '0';
+                    $sp_res = DB::query($conn, "SELECT proj_id, proj_no FROM projects WHERE is_active = 1 OR proj_id IN ($sp_keep) ORDER BY proj_no");
+                    while ($sp_res && ($sp = DB::fetch_assoc($sp_res))) $split_proj_opts[(string)(int)$sp['proj_id']] = (string)$sp['proj_no'];
+                }
+
                 echo '<div style="margin:10px 5px 15px;">';
                 echo '<label style="display:flex; align-items:center; gap:8px; font-weight:bold; font-size:13px; cursor:pointer; margin-bottom:8px;">';
                 echo '<input type="checkbox" id="split_toggle" onchange="toggleExpenseSplit(this.checked)" ' . (!empty($existing_expense_lines) ? 'checked' : '') . ' style="width:14px; height:14px;">';
@@ -900,7 +939,7 @@ echo '<div style="display:flex; gap:10px; max-width:1400px; margin:0 auto; paddi
                 echo '</label>';
                 echo '<div id="split_panel" style="display:' . (!empty($existing_expense_lines) ? 'block' : 'none') . '; padding:10px; background:var(--bg-panel); border-radius:8px; border:2px dashed #2196f3;">';
                 echo '<table id="split_lines_tbl" style="width:100%; border-collapse:collapse; font-size:0.9em;">';
-                echo '<thead><tr><th style="text-align:left; padding:4px;">' . lang('@Account') . '</th><th style="text-align:left; padding:4px;">' . lang('@Description') . '</th><th style="text-align:right; padding:4px; width:120px;">' . lang('@Amount') . '</th><th></th></tr></thead>';
+                echo '<thead><tr><th style="text-align:left; padding:4px;">' . lang('@Account') . '</th><th style="text-align:left; padding:4px;">' . lang('@Description') . '</th>' . ($split_proj_opts !== null ? '<th style="text-align:left; padding:4px; width:150px;">' . lang('@Project Code') . '</th>' : '') . '<th style="text-align:right; padding:4px; width:120px;">' . lang('@Amount') . '</th><th></th></tr></thead>';
                 echo '<tbody></tbody></table>';
                 echo '<button type="button" onclick="addSplitLine()" style="margin-top:6px; padding:4px 10px; font-size:0.85em; cursor:pointer;"><i class="fa fa-plus"></i> ' . lang('@Add Line') . '</button>';
                 echo '<div style="margin-top:8px; font-size:0.85em;">' . lang('@Line total:') . ' <span id="split_sum">0,00</span> / <span id="split_target">0,00</span></div>';
@@ -908,21 +947,29 @@ echo '<div style="display:flex; gap:10px; max-width:1400px; margin:0 auto; paddi
                 ?>
                 <script>
                 var SPLIT_ACCOUNTS = <?php echo json_encode($split_acc_opts); ?>;
-                var SPLIT_EXISTING = <?php echo json_encode(array_map(fn($l) => ['account_id' => (int)$l['account_id'], 'amount' => fmt_dk_input((float)$l['amount']), 'description' => $l['description'] ?? ''], $existing_expense_lines)); ?>;
+                var SPLIT_EXISTING = <?php echo json_encode(array_map(fn($l) => ['account_id' => (int)$l['account_id'], 'amount' => fmt_dk_input((float)$l['amount']), 'description' => $l['description'] ?? '', 'proj_id' => (int)($l['proj_id'] ?? 0)], $existing_expense_lines)); ?>;
+                var SPLIT_PROJECTS = <?php echo json_encode($split_proj_opts); ?>;      // (null = ingen projektkolonne)
                 var splitLineIdx = 0;
                 function splitAccountOptionsHtml(selected) {
                     var h = '';
                     for (var accId in SPLIT_ACCOUNTS) {
-                        h += '<option value="' + accId + '"' + (String(accId) === String(selected) ? ' selected' : '') + '>' + SPLIT_ACCOUNTS[accId] + '</option>';
+                        h += '<option value="' + accId + '"' + (String(accId) === String(selected) ? ' selected' : '') + '>' + String(SPLIT_ACCOUNTS[accId]).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</option>';
                     }
                     return h;
                 }
-                function addSplitLine(accId, desc, amt) {
+                function splitProjectCell(i, selected) {
+                    if (!SPLIT_PROJECTS) return '';
+                    var h = '';
+                    for (var pid in SPLIT_PROJECTS) h += '<option value="' + pid + '"' + (String(pid) === String(selected || 0) ? ' selected' : '') + '>' + String(SPLIT_PROJECTS[pid]).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</option>';
+                    return '<td style="padding:2px;"><select name="line_proj[' + i + ']" style="width:100%;">' + h + '</select></td>';
+                }
+                function addSplitLine(accId, desc, amt, proj) {
                     var tbody = document.querySelector('#split_lines_tbl tbody');
                     var i = splitLineIdx++;
                     var tr = document.createElement('tr');
                     tr.innerHTML = '<td style="padding:2px;"><select name="line_account[' + i + ']" style="width:100%;" onchange="updateSplitSum()">' + splitAccountOptionsHtml(accId || '') + '</select></td>'
-                        + '<td style="padding:2px;"><input type="text" name="line_desc[' + i + ']" value="' + (desc ? desc.replace(/"/g, '&quot;') : '') + '" style="width:100%;"></td>'
+                        + '<td style="padding:2px;"><input type="text" name="line_desc[' + i + ']" value="' + (desc ? String(desc).replace(/&/g, '&amp;').replace(/"/g, '&quot;') : '') + '" style="width:100%;"></td>'
+                        + splitProjectCell(i, proj)
                         + '<td style="padding:2px;"><input type="text" name="line_amount[' + i + ']" value="' + (amt || '') + '" style="width:100%; text-align:right;" oninput="updateSplitSum()"></td>'
                         + '<td style="padding:2px;"><button type="button" onclick="this.closest(\'tr\').remove(); updateSplitSum();" style="cursor:pointer;">&times;</button></td>';
                     tbody.appendChild(tr);
@@ -931,10 +978,10 @@ echo '<div style="display:flex; gap:10px; max-width:1400px; margin:0 auto; paddi
                 function updateSplitSum() {
                     var sum = 0;
                     document.querySelectorAll('#split_lines_tbl input[name^="line_amount"]').forEach(function(inp) {
-                        sum += tcNum(inp.value);
+                        sum += tcMoney(inp.value);
                     });
                     document.getElementById('split_sum').textContent = sum.toLocaleString(window.tcLocale || 'da-DK', {minimumFractionDigits:2, maximumFractionDigits:2});
-                    var target = tcNum(document.querySelector('input[name="amount"]').value);
+                    var target = tcMoney(document.querySelector('input[name="amount"]').value);
                     document.getElementById('split_target').textContent = target.toLocaleString(window.tcLocale || 'da-DK', {minimumFractionDigits:2, maximumFractionDigits:2});
                     document.getElementById('split_sum').style.color = (Math.abs(sum - target) < 0.01) ? 'var(--color-success)' : 'var(--color-danger)';
                 }
@@ -952,7 +999,7 @@ echo '<div style="display:flex; gap:10px; max-width:1400px; margin:0 auto; paddi
                 }
                 document.addEventListener('DOMContentLoaded', function() {
                     if (SPLIT_EXISTING.length > 0) {
-                        SPLIT_EXISTING.forEach(function(l) { addSplitLine(l.account_id, l.description, l.amount); });
+                        SPLIT_EXISTING.forEach(function(l) { addSplitLine(l.account_id, l.description, l.amount, l.proj_id); });
                     }
                     var amtField = document.querySelector('input[name="amount"]');
                     if (amtField) amtField.addEventListener('input', updateSplitSum);
@@ -984,7 +1031,7 @@ echo '<div style="display:flex; gap:10px; max-width:1400px; margin:0 auto; paddi
             // relevant). Ved beløb >= grænse SKAL der vedhæftes bilag i stedet.
             echo '<script>(function(){var limit='.json_encode($__att_limit).';'
                . 'var amt=document.querySelector("[name=amount]"),wrap=document.getElementById("no-att-reason-wrap");'
-               . 'function t(){if(!amt||!wrap)return;var v=tcNum(amt.value);wrap.style.display=(v<limit)?"block":"none";}'
+               . 'function t(){if(!amt||!wrap)return;var v=tcMoney(amt.value);wrap.style.display=(v<limit)?"block":"none";}'
                . 'if(amt){amt.addEventListener("input",t);amt.addEventListener("change",t);}t();})();</script>';
 
             echo '<input type="hidden" id="depot_file_path" name="depot_file_path" value="'.(isset($_POST['depot_file_path']) ? htmlspecialchars($_POST['depot_file_path']) : '').'">';
@@ -1025,8 +1072,8 @@ function checkExpenseDuplicate() {
     var expDate  = document.querySelector('[name="exp_date"]');
     if (!supplier || !amount || !expDate) return;
     var s = (supplier.value || '').trim();
-    var a = (amount.value || '').toString().trim();      // RETTET: "1.250,00" blev til "1.250.00" (= 1,25 på serveren) - serveren læser selv dansk talformat
-    var aNum = a === '' ? NaN : tcNum(a);
+    var a = (amount.value || '').toString().trim();      // (serveren læser selv dansk talformat)
+    var aNum = a === '' ? NaN : tcMoney(a);
     var d = expDate.value || '';
     if (s === '' || !a || !(aNum > 0) || !d) { box.style.display = 'none'; return; }
     var params = new URLSearchParams({ supplier: s, amount: a, exp_date: d, exclude_id: <?php echo (int)$id; ?> });
@@ -1034,7 +1081,7 @@ function checkExpenseDuplicate() {
         .then(function(r) { return r.json(); })
         .then(function(data) {
             if (data.duplicate) {
-                box.innerHTML = '<i class="fa-solid fa-triangle-exclamation" style="color:var(--color-warning);"></i> '
+                box.innerHTML = '<i class="fa-solid fa-triangle-exclamation" style="color:var(--text-warning);"></i> '
                     + <?php echo json_encode(lang('@A similar expense (same supplier, amount and date) already exists')); ?>
                     + (data.description ? ': "' + data.description.replace(/</g, '&lt;') + '"' : '') + '. '
                     + <?php echo json_encode(lang('@If this is intentional, you can safely continue and save.')); ?>;
@@ -1047,8 +1094,7 @@ function checkExpenseDuplicate() {
 }
 <?php if ($currency_module): ?>
 // ── Valuta-widget ─────────────────────────────────────────────────────────────
-// RETTET (§currency-setting-is-cosmetic-label): kursen blev altid regnet til
-// hardkodet 'DKK' - se samme rettelse i invoice_edit.php.
+// Kursen regnes til firmaets bogføringsvaluta (som i invoice_edit.php).
 var _fcRates = {};
 var _fcBase  = 'EUR';
 var _fcBaseCcy = <?php echo json_encode($base_currency); ?>;
@@ -1095,10 +1141,9 @@ function setRate(currency) {
 }
 
 function calcDkk() {
-    // RETTET: "1.500,00" EUR blev læst som 1,5 og gav et forkert kronebeløb i beløbsfeltet
     var origStr = document.getElementById('fc-orig-amount').value.trim();
     var rateStr = document.getElementById('fc-rate').value.trim();
-    var orig    = origStr === '' ? NaN : tcNum(origStr);
+    var orig    = origStr === '' ? NaN : tcMoney(origStr);      // (et beløb som på serveren, parse_dk_money(): "1.500" EUR gav før 1,5 og et kronebeløb på ca. 11)
     var rate    = rateStr === '' ? NaN : tcNum(rateStr);
     if (!isNaN(orig) && !isNaN(rate) && rate > 0) {
         var dkk = orig * rate;
@@ -1167,8 +1212,7 @@ dropzone.addEventListener('mousedown',(e)=>{ const dzRect=dropzone.getBoundingCl
 window.addEventListener('mousemove',(e)=>{ if(!isDragging)return; translateX=e.clientX-startX; translateY=e.clientY-startY; opdaterTransform(); });
 window.addEventListener('mouseup',()=>{ isDragging=false; zoomWrapper.style.cursor='grab'; });
 dropzone.addEventListener('wheel',(e)=>{ e.preventDefault(); const zi=0.15; const delta=e.deltaY<0?1:-1; const nz=Math.min(Math.max(1,currentZoom+delta*zi),5); if(nz===currentZoom)return; const dzRect=dropzone.getBoundingClientRect(); const mx=e.clientX-dzRect.left; const my=e.clientY-dzRect.top; const dx=(mx-translateX)/currentZoom; const dy=(my-translateY)/currentZoom; currentZoom=nz; translateX=mx-dx*currentZoom; translateY=my-dy*currentZoom; opdaterTransform(); });
-// RETTET: dobbeltklik kaldte nulstilVisning(), som også SKJULER pdf-/billedvisningen (den bruges før en ny fil
-// indlæses) - vinduet blev blankt. Dobbeltklik nulstiller nu kun zoom og placering; bilaget bliver stående.
+// Dobbeltklik nulstiller kun zoom og placering - nulstilVisning() ville også skjule bilaget.
 function nulstilZoom() { currentZoom=1; translateX=0; translateY=0; zoomWrapper.style.cursor='grab'; opdaterTransform(); }
 dropzone.addEventListener('dblclick',()=>{ nulstilZoom(); });
 document.addEventListener("DOMContentLoaded",()=>{ skiftDepotTab('mail'); const f='<?php echo $current_attachment; ?>'; if(f!==''){previewDepotFile('uploads/'+f);badge.innerText='✓ '+"<?php echo lang('@Voucher ready'); ?>"+': '+f;badge.style.background='#2ecc71';badge.style.display='block';} if(document.getElementById('depot_file_path').value!==''||f!==''||MidlertidigFilFraPC!==null){panel.style.opacity='1';panel.style.pointerEvents='auto';if(document.getElementById('AccountPanelHint'))document.getElementById('AccountPanelHint').style.display='none';scanBtn.style.display='block';}else{panel.style.opacity='0.3';panel.style.pointerEvents='none';} });

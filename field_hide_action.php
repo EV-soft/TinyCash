@@ -1,4 +1,4 @@
-<?php # /field_hide_action.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /field_hide_action.php v:1.3.2 d:2026-11-04 i:evs
 # NY FUNKTION (bruger-anmodet): lille JSON-endepunkt der lader en admin
 # højreklikke DIREKTE på et markeret (stiplet blå) formularfelt og skjule
 # det for L1/L2-brugere - samme mønster som menu_hide_action.php (menu-

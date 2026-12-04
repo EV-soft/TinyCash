@@ -1,4 +1,4 @@
-<?php # /inc/program_backup.lib.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /inc/program_backup.lib.php v:1.3.1 d:2026-11-24 i:evs
 # backup-manifest-dato brugte hårdkodet d.m.Y i stedet for CONF_DATE_FORMAT
 # Program-backup: zipper selve programkoden (PHP m.m.) + DB-struktur, så en
 # programopdatering kan rulles tilbage. Indeholder BEVIDST hverken env.ini
@@ -90,7 +90,7 @@ function program_backup_build($conn) {
     if (!is_dir($backupDir)) mkdir($backupDir, 0755, true);
 
     $engine = DB::is_sqlite() ? 'sqlite' : 'mysql';
-    $name   = 'PROGRAM_BACKUP_' . date('Y-m-d_H-i-s') . '_' . $engine . '.zip';
+    $name   = tc_backup_name('PROGRAM_BACKUP', date('Y-m-d_H-i-s') . '_' . $engine . '.zip');
     $path   = $backupDir . $name;
 
     $zip = new ZipArchive();

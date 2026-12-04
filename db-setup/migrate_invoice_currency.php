@@ -1,4 +1,4 @@
-<?php # /db-setup/migrate_invoice_currency.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /db-setup/migrate_invoice_currency.php v:1.3.1 d:2026-11-20 i:evs
 // auth.inc.php (samt menu/php2htm) bruger CWD-relative includes som 'inc/...'.
 // Køres scriptet fra db-setup/ er CWD = db-setup/, så de includes fejler (500).
 // Skift til projektroden, så alt resolver præcis som fra en rod-side.
@@ -16,7 +16,7 @@ header('Content-Type: text/plain; charset=utf-8');
 // gemning af en ny/opdateret faktura tavst (INSERT returnerer false, men siden
 // redirecter alligevel som "saved"). Dette script tilføjer de to kolonner,
 // idempotent og på både SQLite og MySQL.
-echo "Motor: $db_type\n";
+echo (sprintf(lang('@Engine: %s'), $db_type) . "\n");
 
 $columns = [
     'orig_currency' => ['sqlite' => 'VARCHAR(3) DEFAULT NULL', 'mysql' => 'VARCHAR(3) DEFAULT NULL'],
@@ -39,15 +39,15 @@ function invoices_has_column($conn, $col) {
 
 foreach ($columns as $col => $types) {
     if (invoices_has_column($conn, $col)) {
-        echo "[SPRUNGET OVER] Kolonnen '$col' findes allerede på invoices.\n";
+        echo ('[' . lang('@SKIPPED') . '] ' . sprintf(lang("@The column '%s' already exists on %s."), $col, 'invoices') . "\n");
         continue;
     }
     $type = DB::is_sqlite() ? $types['sqlite'] : $types['mysql'];
     if (DB::query($conn, "ALTER TABLE invoices ADD COLUMN $col $type")) {
-        echo "[OK] Kolonnen '$col' tilføjet til invoices.\n";
+        echo ('[OK] ' . sprintf(lang("@The column '%s' was added to %s."), $col, 'invoices') . "\n");
     } else {
-        echo "[FEJL] $col: " . DB::error($conn) . "\n";
+        echo ('[' . lang('@ERROR') . '] ' . sprintf('%s:', $col) . ' ') . DB::error($conn) . "\n";
     }
 }
 
-echo "\nFærdig. Prøv at oprette en ny faktura igen. Slet setup/db-setup-mappen når opsætningen er fuldført.\n";
+echo ("\n" . lang('@Done. Try creating a new invoice again. Delete the setup/db-setup folder when the setup is complete.') . "\n");

@@ -1,16 +1,5 @@
-<?php # /user_edit.php v:1.3.1 d:2026-09-15 i:evs
-# KRITISK: rolleskift til Administrator opdaterede ALDRIG det egentlige adgangsniveau - bruger-rapporteret
-# v1.2.0: gem-logikken opdaterede kun user_role, aldrig user_level - men ALT
-# $rLev-tjek i inc/auth.inc.php bruger user_level, ikke user_role. En bruger
-# forfremmet til "Administrator" her forblev derfor fastlåst på sit
-# oprindelige niveau (typisk 1) på hver eneste niveau-3-spærret side i
-# appen, selvom rolle-feltet viste "Administrator". Rettet med
-# role_to_level() (inc/db_connect.inc.php). Se [[user-role-level-sync-fix]].
-# v1.0.0: KRITISK - denne side havde INTET adgangstjek overhovedet. Enhver
-# logget-ind bruger, uanset niveau, kunne redigere en HVILKEN SOM HELST
-# brugers rolle og adgangskode via ?id=X - fuld kontoovertagelse, inkl. den
-# rigtige administrators. Tilføjet samme admin-rolletjek som user_list.php
-# allerede havde. Fundet ved en adgangskontrol-gennemgang.
+<?php # /user_edit.php v:1.3.6 d:2026-12-02 i:evs
+# Ret en bruger (kun admin). Rollen sætter også user_level via role_to_level() - adgangskontrollen bruger niveauet.
 ob_start();
 require_once 'inc/php2htm.lib.php';
 require_once 'inc/auth.inc.php';
@@ -44,13 +33,14 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['save_user'])) {
     $username = DB::escape($conn, $_POST['username']);
     $role     = DB::escape($conn, $_POST['user_role']);
     $level    = role_to_level($_POST['user_role']);
-    $pw1      = $_POST['new_password'];
-    $pw2      = $_POST['confirm_password'];
+    $pw1      = (string)($_POST['new_password'] ?? '');
+    $pw2      = (string)($_POST['confirm_password'] ?? '');
 
     // Hent nuværende rolle/brugernavn FØR opdatering, til revisionssporet -
     // en rolleændring (fx forfremmelse til admin) er en sikkerhedsrelevant
     // handling, der før slet ikke blev logget. Bruger-anmodet.
-    $before_res = DB::query($conn, "SELECT username, user_role, user_level, is_active FROM users WHERE user_id = $edit_id");
+    // (is_active kun når kolonnen findes - ellers fejlede opslaget, og værnet om den sidste administrator nedenfor blev sprunget over)
+    $before_res = DB::query($conn, "SELECT username, user_role, user_level" . ($has_active_col ? ", is_active" : "") . " FROM users WHERE user_id = $edit_id");
     $before_row = $before_res ? DB::fetch_assoc($before_res) : null;
 
     // NYT: deaktiver bruger - to selvstændige værn, uafhængige af den eksisterende "kan ikke slette sig
@@ -63,7 +53,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['save_user'])) {
     } else {
         $requested_active = isset($_POST['is_active']) ? 1 : 0;
     }
-    if ($has_active_col && $requested_active === 0 && !empty($before_row) && $before_row['user_role'] === 'admin') {
+    // (kun når en AKTIV admin deaktiveres - ved en gemning af en allerede deaktiveret admin blev den før stille genaktiveret)
+    if ($has_active_col && $requested_active === 0 && !empty($before_row) && $before_row['user_role'] === 'admin' && (int)($before_row['is_active'] ?? 1) === 1) {
         // Kun relevant når MÅLET selv er admin - forhindrer at systemet
         // ender uden en eneste aktiv administrator tilbage, som ingen
         // (heller ikke en anden admin) derefter kunne rette op på uden
@@ -75,8 +66,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['save_user'])) {
         }
     }
 
-    // RETTET: den SIDSTE aktive administrator kunne nedgraderes (kun deaktivering var spærret) - så fandtes
-    // ingen administrator, og user_create.php lader netop da ENHVER indlogget bruger oprette en ny admin.
+    // Den sidste aktive administrator kan ikke nedgraderes - uden admin må enhver oprette en ny (user_create.php).
     if (!empty($before_row) && $before_row['user_role'] === 'admin' && (string)$_POST['user_role'] !== 'admin') {
         $act_sql = $has_active_col ? " AND is_active = 1" : "";
         $admins_left = DB::fetch_assoc(DB::query($conn, "SELECT COUNT(*) AS c FROM users WHERE user_role = 'admin'$act_sql AND user_id <> $edit_id"));
@@ -88,8 +78,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['save_user'])) {
         }
     }
 
-    // RETTET: en bruger kunne omdøbes til et brugernavn der allerede fandtes (eller til tomt) - to brugere med samme
-    // navn, hvor login kun finder den ene. Navnet beholdes da uændret (samme mønster som rolle-tjekket ovenfor).
+    // Et tomt eller allerede brugt brugernavn afvises - login finder kun den ene af to ens.
     $dup_user = $_POST['username'] === '' ? true
         : (bool)DB::fetch_assoc(DB::query($conn, "SELECT user_id FROM users WHERE LOWER(username) = LOWER('$username') AND user_id <> $edit_id"));
     if ($dup_user && !empty($before_row)) {
@@ -98,9 +87,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['save_user'])) {
         $_POST['username'] = $before_row['username'];
     }
 
-    // RETTET: manglede at opdatere user_level i takt med user_role - rollen ("Administrator" osv.) blev gemt, men
-    // det egentlige numeriske adgangsniveau, som alt $rLev-tjek i appen reelt bruger, forblev urørt (typisk
-    // fastlåst på 1 siden brugeren blev oprettet). Se role_to_level i inc/db_connect.inc.php for baggrunden.
+    // user_level følger rollen (alle $rLev-tjek bruger niveauet).
     $sql = "UPDATE users SET username='$username', user_role='$role', user_level=$level"
          . ($has_active_col ? ", is_active = $requested_active" : "") . "
            WHERE user_id=$edit_id";
@@ -110,14 +97,12 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['save_user'])) {
         $password_changed = false;
         if (!empty($pw1)) {
             if ($pw1 !== $pw2) { $err = lang('@Passwords do not match'); }
-            // RETTET (§bugs-batch-20-review): se user_create.php for samme fund
-            // - denne side havde INTET mindstekrav til en ny adgangskode ved
-            // skift af en eksisterende brugers kodeord.
+            // Mindst 8 tegn, som user_create.php.
             elseif (strlen($pw1) < 8) { $err = lang('@Password must be at least 8 characters long'); }
             else {
                 $hash = password_hash($pw1, PASSWORD_DEFAULT);
                 DB::query($conn, "UPDATE users SET password_hash='$hash' WHERE user_id=$edit_id");
-                if ($edit_id === (int)($_SESSION['user_id'] ?? 0)) $_SESSION['pw_fp'] = tc_pw_fingerprint($hash);      // (eget kodeord: denne session fortsætter, andre logges ud)
+                if ($edit_id === (int)($_SESSION['user_id'] ?? 0)) { $_SESSION['pw_fp'] = tc_pw_fingerprint($hash);  session_regenerate_id(true); }      // (eget kodeord: denne session fortsætter med nyt id, andre logges ud)
                 $msg .= " + " . lang('@Password changed');
                 $password_changed = true;
             }
@@ -125,6 +110,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['save_user'])) {
         // Log kun hvis noget reelt ændrede sig (rolle/brugernavn/kodeord) -
         // ikke ved et "gem" der reelt ikke rørte noget. Selve kodeordet
         // logges aldrig, kun AT det blev ændret.
+        // Administratoren kan fjerne en brugers MitID-kobling (fx en kompromitteret konto - et nyt kodeord fjerner den ikke)
+        if (!empty($_POST['mitid_remove']) && db_has_column($conn, 'users', 'mitid_sub')
+            && DB::fetch_row(DB::query($conn, "SELECT mitid_sub FROM users WHERE user_id = $edit_id AND mitid_sub IS NOT NULL"))) {
+            DB::query($conn, "UPDATE users SET mitid_sub = NULL WHERE user_id = $edit_id");
+            log_action($conn, 'UNLINK_MITID', 'users', $edit_id, ['mitid' => 'linked'], ['mitid' => 'removed by administrator']);
+            $msg .= ' + ' . lang('@MitID link removed');
+        }
         $active_changed = $has_active_col && $before_row && (int)($before_row['is_active'] ?? 1) !== $requested_active;
         if ($before_row && ($before_row['username'] !== $_POST['username'] || $before_row['user_role'] !== $_POST['user_role'] || (int)$before_row['user_level'] !== $level || $password_changed || $active_changed)) {
             log_action($conn, 'UPDATE_USER', 'users', $edit_id,
@@ -137,7 +129,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['save_user'])) {
 // 2. Hent data
 $res = DB::query($conn, "SELECT * FROM users WHERE user_id = $edit_id");
 $u = DB::fetch_assoc($res);
-if (!$u) redirect('user_list.php', '@Not found - it may already have been deleted.', 'error');      // RETTET: hvid side uden menu
+if (!$u) redirect('user_list.php', '@Not found - it may already have been deleted.', 'error');
 
 htm_Header(capt: '@Edit User');
 showMenu();
@@ -161,12 +153,8 @@ htm_Card_(
 
 htm_Field(icon: 'fa-user', labl: '@Username', name: 'username', valu: $u['username']);
     
-    // Definer alle tilgængelige roller i systemet én gang
-    $role_options = [
-        'admin'      => 'Administrator',    // Program admin
-        'user'       => 'User',             // Alm. bruger
-        'accountant' => 'Accountant'        // Revisor
-    ];
+    // Rollerne oversat som i user_create.php - htm_Field() oversætter ikke valgmulighederne selv
+    $role_options = ['user' => lang('@User'), 'accountant' => lang('@Accountant'), 'admin' => lang('@Administrator')];
 
     // Vis dropdown-menuen én enkelt gang
     htm_Field(
@@ -196,6 +184,11 @@ htm_Field(icon: 'fa-user', labl: '@Username', name: 'username', valu: $u['userna
         });
     }
 
+    if (!empty($u['mitid_sub'])) {
+        echo '<div style="margin:10px 0 5px 0; padding:0 5px;"><label style="font-size:0.9em; cursor:pointer; display:flex; align-items:center; gap:8px;">'
+            . '<input type="checkbox" name="mitid_remove" value="1" style="width:16px; height:16px;"> '
+            . lang('@The user can log in with MitID - remove the MitID link') . '</label></div>';
+    }
     echo "<hr style='margin:25px 0; border:none; border-top:1px dashed #ddd;'>";    echo "<h4 style='color:#7f8c8d; margin-bottom:10px;'>" . lang('@Change Password') . "</h4>";
     
     htm_Field(icon: 'fa-lock', labl: '@New Password', name: 'new_password', valu: '', type: 'password', plho: '******');

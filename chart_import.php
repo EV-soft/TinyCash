@@ -1,4 +1,4 @@
-<?php # /chart_import.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /chart_import.php v:1.3.3 d:2026-12-02 i:evs
 // Importér en kontoplan fra en fil (XLSX/CSV), som brugeren selv har hentet - fx BAS-kontoplanen fra bas.se (Sverige)
 // eller NS 4102 (Norge). Trin 1: upload og forhåndsvisning (filens konti, udledt kontotype, hvad der findes i forvejen);
 // trin 2: opret de nye konti. Eksisterende konti røres aldrig. Se inc/chart_import.inc.php.
@@ -20,6 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['do_import'])) {
     if (!is_array($list) || !$list) redirect('chart_import.php', '@Upload the file again - the preview has expired.', 'warning');
     // (typen kan rettes pr. konto i forhåndsvisningen)
     foreach ((array)($_POST['type'] ?? []) as $no => $t) {
+        if (!is_string($t)) continue;      // (type[1][]= gav en TypeError)
         foreach ($list as &$a) if ((int)$a['no'] === (int)$no && isset(ACC_TYPE_KEYS[$t])) $a['type'] = $t;
         unset($a);
     }
@@ -59,7 +60,9 @@ if ($list === null) {
     while ($res && ($r = DB::fetch_assoc($res))) $mine[(int)$r['acc_id']] = (string)$r['acc_name'];
     $new = array_filter($list, fn($a) => !isset($mine[(int)$a['no']]));
     echo '<p>' . sprintf(lang('@%d accounts in the file: %d new, %d already exist (kept as they are).'), count($list), count($new), count($list) - count($new)) . '</p>';
-    echo '<form method="post">';
+    // Kun de typer der er rettet, sendes: ét felt pr. konto ramte max_input_vars ved en stor kontoplan (BAS har over 1000
+    // konti), og importen blev afvist hver gang. En urørt konto beholder forhåndsvisningens type.
+    echo '<form method="post" onsubmit="this.querySelectorAll(\'select[name^=&quot;type[&quot;]\').forEach(function(s) { var o = s.options[s.selectedIndex]; if (o && o.defaultSelected) s.disabled = true; });">';
     csrf_field();
     $opts = array_map(fn($l) => lang($l), $type_labels);
     $data = [];

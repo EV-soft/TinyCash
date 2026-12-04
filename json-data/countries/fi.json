@@ -16,12 +16,14 @@
     "company_id": {
         "label": "@Business ID (Y-tunnus)",
         "short": "Y-tunnus",
+        "example": "1234567-8",
         "regex": "^[0-9]{7}-[0-9]$",
         "registry": "fi_prh",
         "checksum": "fi_ytunnus"
     },
     "vat_id": {
         "prefix": "FI",
+        "example": "FI12345678",
         "regex": "^FI[0-9]{8}$"
     },
     "zip": {

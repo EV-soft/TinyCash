@@ -1,4 +1,4 @@
-<?php # /db-setup/migration_credit.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /db-setup/migration_credit.php v:1.3.1 d:2026-11-21 i:evs
 # v1.4.0: KRITISK FUND (bruger-rapporteret + diagnosticeret live mod en
 # rigtig MySQL-installation) - MySQL-grenens eksistenstjek brugte
 # "DB::fetch_assoc($res) !== false". PHP's mysqli_fetch_assoc() returnerer
@@ -57,17 +57,17 @@ foreach ($alters as [$tbl, $col, $def]) {
     }
 
     if ($exists) {
-        echo "<p style='color:var(--text-muted); font-family:sans-serif;'>⏭ $tbl.$col — allerede til stede, springer over.</p>";
+        echo ("<p style='color:var(--text-muted); font-family:sans-serif;'>⏭ " . sprintf(lang('@%s.%s — already present, skipping.'), $tbl, $col) . '</p>');
         $skip++;
     } else {
         $alter_res = DB::query($conn, "ALTER TABLE $tbl ADD COLUMN $col $def");
         // RETTET: resultatet blev FØR aldrig tjekket - "✓ tilføjet" blev vist
         // og $ok talt op ubetinget, selv hvis selve ALTER TABLE fejlede.
         if ($alter_res) {
-            echo "<p style='color:green; font-family:sans-serif;'>✓ $tbl.$col tilføjet.</p>";
+            echo ("<p style='color:green; font-family:sans-serif;'>✓ " . sprintf(lang('@%s.%s added.'), $tbl, $col) . '</p>');
             $ok++;
         } else {
-            echo "<p style='color:red; font-family:sans-serif;'>❌ $tbl.$col FEJLEDE: " . htmlspecialchars(DB::error($conn)) . "</p>";
+            echo "<p style='color:red; font-family:sans-serif;'>❌ [" . lang('@ERROR') . '] ' . sprintf(lang('@%s.%s FAILED:'), $tbl, $col) . ' ' . htmlspecialchars(DB::error($conn)) . "</p>";
             $fail++;
         }
     }
@@ -85,8 +85,8 @@ if ($fail === 0) {
     DB::query($conn, $mig_sql);
 }
 
-echo "<p style='font-family:sans-serif; margin-top:10px; font-weight:bold;'>Migration fuldført — $ok kolonner tilføjet, $skip sprunget over, $fail fejlede.</p>";
+echo ("<p style='font-family:sans-serif; margin-top:10px; font-weight:bold;'>" . sprintf(lang('@Migration complete — %s columns added, %s skipped, %s failed.'), $ok, $skip, $fail) . '</p>');
 if ($fail > 0) {
-    echo "<p style='color:red; font-family:sans-serif;'>Migrationen er IKKE registreret som fuldført, fordi mindst én kolonne fejlede - ret fejlen ovenfor og kør scriptet igen.</p>";
+    echo ("<p style='color:red; font-family:sans-serif;'>" . lang('@The migration is NOT recorded as complete because at least one column failed - fix the error above and run the script again.') . '</p>');
 }
 ?>

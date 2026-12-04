@@ -1,4 +1,4 @@
-<?php # /inc/nemhandel.inc.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /inc/nemhandel.inc.php v:1.3.2 d:2026-11-11 i:evs
 // Opslag i Nemhandelsregistret (Erhvervsstyrelsen): kan en modtager få e-fakturaer via Nemhandel? Bruger den offentlige
 // opslagsside (registration.nemhandel.dk, "kræver ikke login") - registret har ingen offentlig maskine-API til opslag
 // (PoRS2-API'et er til administration og kræver klientcertifikat). Svaret caches i 7 dage, og en ændret side giver

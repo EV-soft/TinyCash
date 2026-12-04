@@ -1,4 +1,4 @@
-<?php # /inc/payment_ref.inc.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /inc/payment_ref.inc.php v:1.3.2 d:2026-11-14 i:evs
 // Betalingsreference på fakturaen, så banken kan sende den med indbetalingen og afstemningen kan finde fakturaen:
 // FIK +71 (DK), KID (NO), OCR (SE), viitenumero (FI), gestructureerde mededeling (BE) eller RF (ISO 11649, hele EU). Referencen dannes af fakturanummeret,
 // så den altid kan regnes ud igen og ikke skal gemmes. Ordningen vælges i Firmaindstillinger, ellers fra landepakken.

@@ -1,4 +1,4 @@
-<?php # /project_edit.php v:1.4.0 d:2026-08-23 i:claude
+<?php # /project_edit.php v:1.4.2 d:2026-11-27 i:evs
 # v1.4.0: viser nu en fejlbesked hvis en dublet-projektkode blev afvist ved
 # gem (se [[project-bugs-review]] og project_actions.php).
 # htm_InputGroup->htm_Field
@@ -18,7 +18,7 @@ $err = $_GET['err'] ?? '';
 if ($id > 0) {
     $res  = DB::query($conn, "SELECT * FROM projects WHERE proj_id = $id");
     $item = DB::fetch_assoc($res);
-    if (!$item) redirect('project_view.php', '@Not found - it may already have been deleted.', 'error');      // RETTET: hvid side uden menu
+    if (!$item) redirect('project_view.php', '@Not found - it may already have been deleted.', 'error');
     $pageTitle = lang('@Edit Project');
 } else {
     $item = [
@@ -40,8 +40,7 @@ showMenu();
 flash_render();
 
 $cust_opts = ['' => '-- ' . lang('@Select Customer') . ' --'];
-// RETTET: kunder i papirkurven (customer_edit.php "Slet") stod i listen - et nyt projekt (og dets timefaktura) kunne
-// lægges på en slettet kunde, der ikke ses nogen steder. Kun aktive kunder - plus projektets egen, hvis den er slettet.
+// Aktive kunder - plus projektets egen, hvis den ligger i papirkurven.
 $pe_keep   = (int)($item['cust_id'] ?? 0);
 $cust_res  = DB::query($conn, "SELECT cust_id, cust_name FROM customers WHERE " . customers_active_filter($conn) . ($pe_keep > 0 ? " OR cust_id = $pe_keep" : '') . " ORDER BY cust_name ASC");
 if ($cust_res) {

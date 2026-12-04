@@ -16,12 +16,14 @@
     "company_id": {
         "label": "@Tax identification number (NIP)",
         "short": "NIP",
+        "example": "123-456-78-90",
         "regex": "^[0-9]{3}-?[0-9]{3}-?[0-9]{2}-?[0-9]{2}$",
         "registry": null,
         "checksum": "pl_nip"
     },
     "vat_id": {
         "prefix": "PL",
+        "example": "PL1234567890",
         "regex": "^PL[0-9]{10}$"
     },
     "zip": {

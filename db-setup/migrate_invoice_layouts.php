@@ -1,4 +1,4 @@
-<?php # /db-setup/migrate_invoice_layouts.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /db-setup/migrate_invoice_layouts.php v:1.3.2 d:2026-11-20 i:evs
 # Flere navngivne fakturalayouts: tabellerne invoice_layouts/invoice_layout_blocks,
 # customers.cust_layout_id og invoices.inv_layout_id - det hidtidige ene layout
 # (layout_settings) flyttes over som "Standard". Selve skemaet laves af
@@ -13,9 +13,8 @@ require_once __DIR__ . '/../inc/db_connect.inc.php';
 require_once __DIR__ . '/../inc/invoice_layouts.inc.php';
 header('Content-Type: text/plain; charset=utf-8');
 
-echo "Motor: $db_type\n\n";
+echo (sprintf(lang('@Engine: %s'), $db_type) . "\n\n");
 foreach (il_ensure_schema($conn, DB::is_sqlite()) as $line) echo $line . "\n";
 
-echo "\nFærdig. Layouts vælges og redigeres på fakturasiden (Design Mode), pr. kunde\n";
-echo "på customer_edit.php og pr. faktura på invoice_edit.php.\n";
+echo ("\n" . lang('@Done. Layouts are chosen and edited on the invoice page (Design Mode), per customer on customer_edit.php and per invoice on invoice_edit.php.') . "\n");
 ?>

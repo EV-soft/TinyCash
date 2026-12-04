@@ -1,4 +1,4 @@
-<?php # /inc/fixed_assets.inc.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /inc/fixed_assets.inc.php v:1.3.2 d:2026-11-24 i:evs
 # NYT (bruger-anmodet, "kan bogholderen ønske sig mere"): afskrivnings-
 # beregningen udtrukket fra fixed_asset_actions.php til to genbrugelige
 # funktioner, så fixed_asset_list.php kan vise "X aktiver, Y kr afskrivning
@@ -8,11 +8,8 @@
 # (reconcile_one_bank_line(), send_single_reminder(), mark_expense_paid(),
 # get_customer_statement_data()).
 
-// Antal HELE måneder mellem to datoer - en påbegyndt, endnu ikke fuldført måned afskrives ikke endnu, den tælles
-// med ved NÆSTE kørsel.
-// RETTET: et aktiv anskaffet den 29.-31. gled: "+1 month" fra 31/1 gav 3/3 (februar sprang over), så
-// last_depreciated_date kunne lande EFTER i dag og afskrivningen fulgte derefter den 3. i stedet for månedens
-// slutning - og DateTime::diff talte 31/1 -> 28/2 som 0 hele måneder.
+// Antal HELE måneder mellem to datoer - en påbegyndt måned afskrives først ved NÆSTE kørsel. fa_add_months holder
+// månedens sidste dag (31/1 + 1 måned = 28/2, ikke 3/3).
 function fa_add_months(string $date, int $n): string {
     $t = strtotime($date);
     $y = (int)date('Y', $t);  $m = (int)date('n', $t) + $n;  $d = (int)date('j', $t);
@@ -45,16 +42,20 @@ function fa_calculate_due_depreciation(array $asset, string $today): ?array {
     $monthly_dep = round($depreciable_base / ((int)$asset['useful_life_years'] * 12), 2);
     if ($monthly_dep <= 0) return null;
 
+    // Månederne tælles altid fra anskaffelsesdatoen - talt fra seneste kørsel gled datoen: anskaffet 30/1 gav 28/2 og
+    // derfra 31/3, 30/4 ... (månedens sidste dag), så hver afskrivning kom et par dage for sent
     $start_from = $asset['last_depreciated_date'] ?: $asset['acquisition_date'];
-    $months     = fa_whole_months_between($start_from, $today);
+    $acq        = substr((string)$asset['acquisition_date'], 0, 10);
+    $done       = $asset['last_depreciated_date'] ? fa_whole_months_between($acq, (string)$asset['last_depreciated_date']) : 0;
+    $total      = fa_whole_months_between($acq, $today);
+    $months     = $total - $done;
     if ($months <= 0) return null;
 
     $amount = round($monthly_dep * $months, 2);
-    // RETTET: blev månedsraten rundet NED (fx 1.000 / 84 mdr = 11,90), manglede der et par øre ved levetidens
-    // udløb, som så blev bogført som en ekstra afskrivning måneden EFTER levetiden. Når levetiden er nået, tages
-    // hele resten med i denne kørsel - og fa_build_full_schedule() afslutter på samme måde.
+    // Når levetiden er nået, tages hele resten med (en nedrundet månedsrate efterlader ellers et par øre til måneden
+    // efter) - fa_build_full_schedule() afslutter på samme måde.
     $life_end = fa_add_months($asset['acquisition_date'], (int)$asset['useful_life_years'] * 12);
-    if (fa_add_months($start_from, $months) >= $life_end) $amount = PHP_FLOAT_MAX;
+    if (fa_add_months($acq, $total) >= $life_end) $amount = PHP_FLOAT_MAX;
 
     // Aldrig afskriv ud over den afskrivningsbare basis (anskaffelsessum
     // minus scrapværdi) - sidste rate afkortes til reelt at ramme præcis
@@ -64,9 +65,10 @@ function fa_calculate_due_depreciation(array $asset, string $today): ?array {
     if ($amount > $remaining) $amount = $remaining;
     if ($amount <= 0.01) return null;
 
-    $new_last_date = fa_add_months($start_from, $months);
+    $new_last_date = fa_add_months($acq, $total);
 
-    return ['amount' => $amount, 'months' => $months, 'start_from' => $start_from, 'new_last_date' => $new_last_date];
+    // (måned nr. k i denne kørsel slutter fa_add_months($acq, $done + k) - ikke regnet fra $start_from)
+    return ['amount' => $amount, 'months' => $months, 'start_from' => $start_from, 'new_last_date' => $new_last_date, 'acq' => $acq, 'done' => $done];
 }
 
 /**

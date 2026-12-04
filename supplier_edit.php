@@ -1,4 +1,4 @@
-<?php # /supplier_edit.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /supplier_edit.php v:1.3.4 d:2026-12-02 i:evs
 # NY FUNKTION: Leverandørmodul - opret/redigér en leverandør. Samme
 # strukturmønster som customer_edit.php (kunde-siden), inkl. server-side
 # e-mail-validering (§bugs-batch-22-review's fund på kundesiden gentaget
@@ -20,7 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $cvr     = DB::escape($conn, $_POST['cvr'] ?? '');
     $phone   = DB::escape($conn, $_POST['phone'] ?? '');
     $email   = DB::escape($conn, trim((string)($_POST['email'] ?? '')));      // (valideret trimmet, men gemt med mellemrummene)
-    $days    = max(0, (int)($_POST['payment_days'] ?? 8));      // RETTET: negative dage gav et forfald før udgiftens dato
+    $days    = max(0, (int)($_POST['payment_days'] ?? 8));
     $notes   = DB::escape($conn, $_POST['notes'] ?? '');
     $active  = isset($_POST['is_active']) ? 1 : 0;
 
@@ -85,7 +85,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'address' => $_POST['address'] ?? '', 'cvr' => $_POST['cvr'] ?? '',
             'phone' => $_POST['phone'] ?? '', 'email' => $raw_email,
             'payment_days' => $days, 'notes' => $_POST['notes'] ?? '', 'is_active' => $active,
-        ] + ($has_country_cols ? ['country' => trim($sup_country_sql, "'"), 'vat_id' => (string)$sup_vat_id] : []);
+        ] + ($has_country_cols ? ['country' => trim($sup_country_sql, "'"), 'vat_id' => (string)$sup_vat_id] : [])
+          // (en ændret bankkonto hos en leverandør er den klassiske betalingssvindel - den manglede i revisionssporet)
+          + ($has_bank_cols ? ['supplier_reg_no' => $reg_no_raw, 'supplier_account_no' => $acct_no_raw] : []);
         if ($supplier_id == 0) {
             $supplier_id = DB::insert_id($conn);
             log_action($conn, 'CREATE_SUPPLIER', 'suppliers', $supplier_id, null, $after_row);
@@ -109,6 +111,8 @@ if (isset($err) && $err !== '' && $_SERVER['REQUEST_METHOD'] === 'POST' && isset
         'payment_days' => (int)($_POST['payment_days'] ?? 8), 'notes' => $_POST['notes'] ?? '',
         'is_active' => isset($_POST['is_active']) ? 1 : 0,
         'country' => $_POST['country'] ?? '', 'vat_id' => $_POST['vat_id'] ?? '',
+        // (bankfelterne manglede - efter en fejl stod de tomme, og næste gem slettede leverandørens reg./kontonummer)
+        'supplier_reg_no' => $_POST['supplier_reg_no'] ?? '', 'supplier_account_no' => $_POST['supplier_account_no'] ?? '',
     ];
 } elseif ($supplier_id > 0) {
     $res = DB::query($conn, "SELECT * FROM suppliers WHERE supplier_id = $supplier_id");
@@ -141,7 +145,7 @@ htm_Card_(capt: '@Supplier Information', wdth: 550, form: 'edit_supplier_form');
     echo "<div style='display:flex; width:100%; gap:6px; align-items:flex-end;'>";
         echo '<div style="width:33%; display:flex; gap:4px; align-items:flex-end;">';
         echo '<div style="flex:1;">';
-        htm_Field(icon: 'fa-id-card', labl: '@' . tc_country_pack('company_id.short', 'CVR'), name: 'cvr', valu: $sup['cvr'], extr: 'align-left onblur="checkCvrDuplicate(this.value, \'supplier\', '.$supplier_id.')"', wdth: '100%');
+        htm_Field(icon: 'fa-id-card', labl: '@' . tc_country_pack('company_id.short', 'CVR'), name: 'cvr', valu: $sup['cvr'], plho: tc_id_example('company_id'), extr: 'align-left onblur="checkCvrDuplicate(this.value, \'supplier\', '.$supplier_id.')"', wdth: '100%');
         echo '</div>';
         // NYT - se customer_edit.php's samme tilføjelse for den fulde begrundelse (cvr_proxy.php/cvrapi.dk).
         // "tc-info-fill" (htm_page.lib.php): mørkere tekst/ikon i dark-temaet, hvor var(--color-info) er lysegrå
@@ -182,8 +186,8 @@ htm_Card_(capt: '@Supplier Information', wdth: 550, form: 'edit_supplier_form');
     $show_bank_fields = db_has_column($conn, 'suppliers', 'supplier_reg_no');
     if ($show_bank_fields) {
         echo "<div style='display:flex; width:100%;'>";
-        htm_Field(icon: 'fa-building-columns', labl: '@Bank Reg. No.', name: 'supplier_reg_no', valu: $sup['supplier_reg_no'] ?? '', extr: 'align-left', wdth: '30%', hint: '@Optional - used for the bank payment CSV export.');
-        htm_Field(icon: 'fa-money-check', labl: '@Bank Account No.', name: 'supplier_account_no', valu: $sup['supplier_account_no'] ?? '', extr: 'align-left', wdth: '70%', hint: '@Optional - used for the bank payment CSV export.');
+        htm_Field(icon: 'fa-building-columns', labl: '@Bank Reg. No.', name: 'supplier_reg_no', valu: $sup['supplier_reg_no'] ?? '', extr: 'align-left', wdth: '30%', plho: tc_bank_example('reg'), hint: '@Optional - used for the bank payment CSV export.');
+        htm_Field(icon: 'fa-money-check', labl: '@Bank Account No.', name: 'supplier_account_no', valu: $sup['supplier_account_no'] ?? '', extr: 'align-left', wdth: '70%', plho: tc_bank_example('account'), hint: '@Optional - used for the bank payment CSV export.');
         echo "</div>";
     }
 
@@ -238,9 +242,11 @@ function checkCvrDuplicate(cvrRaw, type, excludeId) {
         .then(function(r) { return r.json(); })
         .then(function(data) {
             if (data.duplicate && data.matches && data.matches.length > 0) {
+                // (navnene sættes som tekst - kun "<" blev erstattet, så fx "&amp;" i et navn blev vist som "&")
                 var names = data.matches.map(function(m) { return m.name; }).join(', ');
-                box.innerHTML = '<i class="fa-solid fa-triangle-exclamation" style="color:var(--color-warning);"></i> '
-                    + <?php echo json_encode(sprintf(lang('@This %s is already registered on:'), tc_company_id_label())); ?> + ' <strong>' + names.replace(/</g, '&lt;') + '</strong>.';
+                box.innerHTML = '<i class="fa-solid fa-triangle-exclamation" style="color:var(--text-warning);"></i> ';
+                box.appendChild(document.createTextNode(<?php echo json_encode(sprintf(lang('@This %s is already registered on:'), tc_company_id_label())); ?> + ' '));
+                var st = document.createElement('strong');  st.textContent = names;  box.appendChild(st);  box.appendChild(document.createTextNode('.'));
                 box.style.display = 'block';
             } else {
                 box.style.display = 'none';

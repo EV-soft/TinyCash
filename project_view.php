@@ -1,18 +1,6 @@
-<?php # /project_view.php v:1.4.1 d:2026-09-15 i:evs
-# v1.4.1 (bruger-anmodet, "kan bogholderen ønske sig mere"): viser nu et
-# ufaktureret-tid-banner i Indtægter/Fakturaer-sektionen, samme kriterium og
-# "Opret faktura fra timer"-knap som time_list.php's eget cross-projekt-
-# sammendrag - denne side viste FØR intet om uafregnet, fakturerbart
-# tidsforbrug på netop dette projekt.
-# v1.4.0: 5 fund ved en projekt-gennemgang - se [[project-bugs-review]]. (1)
-# ALVORLIGT: øverste oversigtstabels invoice-sum manglede momsmultiplikationen
-# helt ("SUM(quantity*price_each)", uden "*(100+rate)/100.0") - viste derfor
-# en ANDEN (for lav) indtægt/balance end selve projektets detaljevisning
-# lige nedenfor på samme side, som allerede har den korrekte momsberegning.
-# Bekræftet direkte: en faktura på 1.000 kr + 25% moms viste 1.000,00 kr i
-# oversigten men 1.250,00 kr i detaljerne. Rettet til samme formel begge steder.
-# ALVORLIGT FUND (tidligere, uændret): fakturatotal ekskluderede momsen helt på SQLite: "(1 + rate/100)" udregner rate/100 som heltalsdivision FØR additionen, hvilket giver 0 for enhver momssats under 100 - "1+0=1" betød momsen aldrig blev lagt til. Rettet til "(100+rate)/100", hvor divisionen sker sidst på hele udtrykket.
-# (Andre indtægter via expenses+exp_type; notefelter pr. sektion)
+<?php # /project_view.php v:1.4.4 d:2026-12-02 i:evs
+# Projektoversigt: indtægter (fakturaer inkl. moms, andre indtægter), omkostninger, ufaktureret tid med "Opret
+# faktura fra timer" og noter pr. sektion.
 require_once 'inc/auth.inc.php';
 require_once 'inc/db_connect.inc.php';
 require_once 'inc/menu.inc.php';
@@ -44,23 +32,14 @@ flash_render();
 // =========================================================
 // ØVERST: Oversigtstabel
 // =========================================================
-// RETTET (§bugs-batch-22-review): total_inv summerede FØR fakturalinjer for
-// ALLE fakturaer knyttet til projektet, uanset status - inkl. stadig-
-// ubogførte KLADDER, som frit kan redigeres/slettes og ikke er en reel
-// forpligtelse endnu. Samme anti-mønster som report_income.php selv blev
-// omskrevet væk fra tidligere i denne session (se dens egen header-
-// kommentar) - "omsætning" skal ikke tælle noget der endnu ikke reelt er
-// sendt/bogført. Krediterede fakturaers linjer nulstilles allerede korrekt
-// af deres kreditnotas egne (negative) linjer, som arver samme proj_id (se
-// invoice_credit.php) - kun kladder skal ekskluderes her.
+// Kladder tæller ikke med i omsætningen. Krediterede fakturaer nulstilles af kreditnotaens negative linjer (de arver
+// proj_id).
 $pv_disc = invoice_discount_sql($conn, 'il.');
 $res_all = DB::query($conn, "
     SELECT p.proj_id, p.proj_no, p.is_active, p.proj_start, p.proj_stop,
            c.cust_name,
-           (SELECT COALESCE(SUM(e2.amount),0) FROM expenses e2
-            WHERE e2.proj_id = p.proj_id AND e2.is_cancelled = 0 AND e2.voucher_no IS NOT NULL AND e2.exp_type = 'expense') AS total_exp,
-           (SELECT COALESCE(SUM(e3.amount),0) FROM expenses e3
-            WHERE e3.proj_id = p.proj_id AND e3.is_cancelled = 0 AND e3.voucher_no IS NOT NULL AND e3.exp_type = 'income')  AS total_other_inc,
+           (SELECT COALESCE(SUM(CASE WHEN pa.acc_type = 'expense' THEN pl.amount ELSE 0 END), 0) FROM " . project_ledger_sql('p.proj_id') . ") AS ledger_cost,
+           (SELECT COALESCE(SUM(CASE WHEN pa.acc_type = 'income' THEN -pl.amount ELSE 0 END), 0) FROM " . project_ledger_sql('p.proj_id') . ") AS ledger_inc,
            (SELECT COALESCE(SUM(il.quantity * il.price_each $pv_disc * (100 + il.line_vat_rate) / 100.0 * COALESCE(NULLIF(iv.exch_rate, 0), 1)),0)
             FROM invoice_lines il JOIN invoices iv ON il.inv_id = iv.inv_id
             WHERE COALESCE(NULLIF(il.proj_id, 0), iv.proj_id) = p.proj_id AND LOWER(iv.inv_status) != 'draft') AS total_inv      -- (linjens projekt, ellers fakturaens)
@@ -69,8 +48,17 @@ $res_all = DB::query($conn, "
     ORDER BY p.is_active DESC, p.proj_no ASC
 ");
 
+// Bogførte udgifter og andre indtægter pr. projekt - en delt udgift med hver linjes projekt (expense_parts_sql())
+$pv_exp = [];
+$pv_res = DB::query($conn, "SELECT ep.part_proj, ep.exp_type, SUM(ep.part_amount) AS amt FROM (" . expense_parts_sql($conn) . ") ep
+    WHERE ep.part_proj IS NOT NULL AND ep.is_cancelled = 0 AND ep.voucher_no IS NOT NULL AND ep.exp_type IN ('expense', 'income')
+    GROUP BY ep.part_proj, ep.exp_type");
+while ($pv_res && ($r = DB::fetch_assoc($pv_res))) $pv_exp[(int)$r['part_proj']][$r['exp_type']] = (float)$r['amt'];
+
 $tbl_rows = [];
 while ($p = DB::fetch_assoc($res_all)) {
+    $p['total_exp']       = $pv_exp[(int)$p['proj_id']]['expense'] ?? 0.0;
+    $p['total_other_inc'] = $pv_exp[(int)$p['proj_id']]['income'] ?? 0.0;
     $active_badge = htm_Badge($p['is_active'] ? '@Active' : '@Inactive',
                               $p['is_active'] ? 'success' : 'secondary', false);
     $actions = htm_ActionButtons([
@@ -82,8 +70,10 @@ while ($p = DB::fetch_assoc($res_all)) {
         ['icon' => 'fa-file-invoice-dollar', 'type' => 'info', 'link' => 'project_statement.php?id='.$p['proj_id'], 'hint' => '@Account Card'],
     ], false);
 
-    $total_inc = (float)$p['total_inv'] + (float)$p['total_other_inc'];
-    $balance   = $total_inc - (float)$p['total_exp'];
+    // (+ Diverse posteringer og afskrivninger med projektkode - project_ledger_sql())
+    $total_inc = (float)$p['total_inv'] + (float)$p['total_other_inc'] + (float)$p['ledger_inc'];
+    $total_out = (float)$p['total_exp'] + (float)$p['ledger_cost'];
+    $balance   = $total_inc - $total_out;
     $bal_col   = $balance >= 0 ? 'var(--color-success)' : 'var(--color-danger)';
 
     $tbl_rows[] = [
@@ -92,7 +82,7 @@ while ($p = DB::fetch_assoc($res_all)) {
         $active_badge,
         $p['proj_start'] ? date(CONF_DATE_FORMAT, strtotime($p['proj_start'])) : '—',
         $p['proj_stop']  ? date(CONF_DATE_FORMAT, strtotime($p['proj_stop']))  : '—',
-        fmt_dk((float)$p['total_exp']) . ' ' . $cur,
+        fmt_dk($total_out) . ' ' . $cur,
         fmt_dk($total_inc) . ' ' . $cur,
         '<span style="font-weight:bold; color:'.$bal_col.';">' . fmt_dk($balance) . ' ' . $cur . '</span>',
         $actions,
@@ -125,11 +115,11 @@ if (!$proj) { echo htm_Alert(lang('@Project not found'), 'error'); htm_Footer();
 
 // Udgifter
 $exp_res = DB::query($conn, "
-    SELECT e.exp_id, e.exp_date, e.supplier, e.description, e.amount, a.acc_name
-    FROM expenses e
-    LEFT JOIN accounts a ON e.account_id = a.acc_id
-    WHERE e.proj_id = $id AND e.is_cancelled = 0 AND e.voucher_no IS NOT NULL AND e.exp_type = 'expense'
-    ORDER BY e.exp_date DESC
+    SELECT ep.exp_id, ep.exp_date, ep.supplier, COALESCE(ep.part_desc, ep.description) AS description, ep.part_amount AS amount, a.acc_name
+    FROM (" . expense_parts_sql($conn) . ") ep
+    LEFT JOIN accounts a ON ep.part_acc = a.acc_id
+    WHERE ep.part_proj = $id AND ep.is_cancelled = 0 AND ep.voucher_no IS NOT NULL AND ep.exp_type = 'expense'      -- (en delt udgift: kun projektets linjer)
+    ORDER BY ep.exp_date DESC
 ");
 $exp_rows = []; $exp_total = 0;
 while ($e = DB::fetch_assoc($exp_res)) {
@@ -146,11 +136,11 @@ while ($e = DB::fetch_assoc($exp_res)) {
 
 // Andre indtægter (exp_type = 'income')
 $inc_res = DB::query($conn, "
-    SELECT e.exp_id, e.exp_date, e.supplier, e.description, e.amount, a.acc_name
-    FROM expenses e
-    LEFT JOIN accounts a ON e.account_id = a.acc_id
-    WHERE e.proj_id = $id AND e.is_cancelled = 0 AND e.voucher_no IS NOT NULL AND e.exp_type = 'income'
-    ORDER BY e.exp_date DESC
+    SELECT ep.exp_id, ep.exp_date, ep.supplier, COALESCE(ep.part_desc, ep.description) AS description, ep.part_amount AS amount, a.acc_name
+    FROM (" . expense_parts_sql($conn) . ") ep
+    LEFT JOIN accounts a ON ep.part_acc = a.acc_id
+    WHERE ep.part_proj = $id AND ep.is_cancelled = 0 AND ep.voucher_no IS NOT NULL AND ep.exp_type = 'income'
+    ORDER BY ep.exp_date DESC
 ");
 $inc_rows = []; $inc_total = 0;
 while ($e = DB::fetch_assoc($inc_res)) {
@@ -175,8 +165,7 @@ $unbilled_row = @DB::fetch_assoc(DB::query($conn,
 $unbilled_cnt   = (int)($unbilled_row['cnt'] ?? 0);
 $unbilled_total = (float)($unbilled_row['total'] ?? 0);
 
-// RETTET: projektets tal regnede en faktura i fremmed valuta med dens EUR-beløb som var det kroner (kursen
-// manglede), og ubogførte udgiftskladder talte med i omkostningerne. Nu omregnet og kun bogførte udgifter.
+// Fakturaer i fremmed valuta omregnes med kursen; kun bogførte udgifter tæller.
 // Fakturaer
 $inv_res = DB::query($conn, "
     SELECT i.inv_id, i.invoice_no, i.inv_date, i.inv_status, i.inv_due_date, i.credit_ref" . (il_column_exists($conn, 'invoices', 'credit_note_no') ? ", i.credit_note_no" : "") . ",
@@ -187,20 +176,17 @@ $inv_res = DB::query($conn, "
 $inv_rows = []; $inv_total = 0;
 while ($i = DB::fetch_assoc($inv_res)) {
     // Case-ufølsom: status kan være 'draft' (backend) eller 'DRAFT' (ældre data).
-    $status_map = ['draft'=>'secondary','sent'=>'primary','paid'=>'success','void'=>'danger','credited'=>'warning'];
+    $status_map = ['draft'=>'secondary','sent'=>'primary','paid'=>'success','credit'=>'danger','credited'=>'warning'];
     $st = strtolower($i['inv_status'] ?? '');
-    // RETTET: kladder skal stadig VISES i listen herunder (så brugeren kan se/redigere dem), men må ikke tælles
-    // med i $inv_total, som fødes ind i selve projektets samlede balance ($total_income/$balance nedenfor) - se
-    // den øverste sql-forespørgsels samme rettelse for baggrunden.
+    // Kladder vises i listen, men tæller ikke i projektets balance.
     if ($st !== 'draft') { $inv_total += (float)$i['total']; }
-    // RETTET: en kreditnota (arver projektet, har intet invoice_no) stod som "#" og linkede til redigering af en
-    // bogført kreditnota - nu "KN-NNNNNN" og et link til visningen
+    // En kreditnota (arver projektet, intet invoice_no) vises som "KN-NNNNNN" og linker til visningen.
     $pv_is_cn = !empty($i['credit_ref']);
     $inv_rows[] = [
         $pv_is_cn ? 'KN-' . str_pad((string)($i['credit_note_no'] ?? ''), 6, '0', STR_PAD_LEFT) : '#' . $i['invoice_no'],
         date(CONF_DATE_FORMAT, strtotime($i['inv_date'])),
         !empty($i['inv_due_date']) ? date(CONF_DATE_FORMAT, strtotime($i['inv_due_date'])) : '-',
-        htm_Badge('@'.ucfirst($st), $status_map[$st] ?? 'secondary', false),
+        htm_Badge(tc_invoice_status_label($st), $status_map[$st] ?? 'secondary', false),      // (en kreditnota stod som bogføringsordet "Kredit")
         fmt_dk((float)$i['total']) . ' ' . $cur,
         htm_ActionButtons([$pv_is_cn || $st !== 'draft'
             ? ['icon'=>'fa-eye','type'=>'secondary','link'=>'invoice_view.php?id='.$i['inv_id'],'hint'=>'@View Invoice']
@@ -208,8 +194,27 @@ while ($i = DB::fetch_assoc($inv_res)) {
     ];
 }
 
-$total_income = $inv_total + $inc_total;
-$balance      = $total_income - $exp_total;
+// Diverse posteringer og afskrivninger med projektkode (project_ledger_sql()) - én række pr. bilag og konto
+$led_res = DB::query($conn, "SELECT pj.jou_id, pj.jou_date, pj.voucher_no, pj.jou_text, pj.trans_type, pa.acc_id, pa.acc_name, pa.acc_type, SUM(pl.amount) AS amount
+    FROM " . project_ledger_sql((string)$id) . "
+    GROUP BY pj.jou_id, pj.jou_date, pj.voucher_no, pj.jou_text, pj.trans_type, pa.acc_id, pa.acc_name, pa.acc_type
+    ORDER BY pj.jou_date DESC, pj.jou_id DESC");
+$led_rows = []; $led_cost = 0.0; $led_inc = 0.0;
+while ($led_res && ($l = DB::fetch_assoc($led_res))) {
+    $amt = (float)$l['amount'];
+    if ($l['acc_type'] === 'expense') $led_cost += $amt; else $led_inc -= $amt;
+    $led_rows[] = [
+        date(CONF_DATE_FORMAT, strtotime($l['jou_date'])),
+        htmlspecialchars((string)($l['voucher_no'] ?? '')),
+        htmlspecialchars(journal_text_for_viewer($l['jou_text'], $l['trans_type'] ?? null)),
+        htmlspecialchars($l['acc_id'] . ' - ' . $l['acc_name']),
+        // (som omkostning/indtægt: en omkostning positiv på en udgiftskonto, en indtægt positiv på en indtægtskonto)
+        fmt_dk($l['acc_type'] === 'expense' ? $amt : -$amt) . ' ' . $cur,
+    ];
+}
+
+$total_income = $inv_total + $inc_total + $led_inc;
+$balance      = $total_income - $exp_total - $led_cost;
 $bal_type     = $balance >= 0 ? 'success' : 'danger';
 
 // --- Projekthoved-kort START ---
@@ -218,9 +223,6 @@ $edit_btn = htm_Button('fa-edit', '@Edit Project', 'secondary', 'project_edit.ph
 // til det nye projekt-kontokort direkte fra selve projektets egen side, ikke
 // kun fra oversigtstabellen (se denne fils øverste del).
 $edit_btn .= ' ' . htm_Button('fa-file-invoice-dollar', '@Account Card', 'info', 'project_statement.php?id='.$id, '', 'data-hint="'.lang('@View the chronological account card for this project').'"', '', false);
-// RETTET (§bugs-batch-13-review): htm_Card_() escaper nu selv sit $capt-
-// argument centralt (se dens egen kommentar) - den htmlspecialchars() der
-// tidligere stod her ville nu blive anvendt DOBBELT (fx "&" -> "&amp;amp;").
 htm_Card_($proj['proj_no'] . ' — ' . ($proj['cust_name'] ?? ''), 1200, tool: $edit_btn);      // (htm_Card_ escaper selv titlen - en ekstra escaping viste "&" som "&amp;")
 
 echo '<div style="display:flex; gap:30px; flex-wrap:wrap; font-size:0.95em; color:var(--text-muted); margin-bottom:10px;">';
@@ -244,7 +246,7 @@ function render_note_field($name, $value, $label) {
     $has = !empty(trim($value ?? ''));
     echo '<details style="margin-top:8px; margin-bottom:4px;">';
     echo '<summary style="cursor:pointer; color:var(--text-muted); user-select:none; list-style:none; display:flex; align-items:center; gap:6px;">';
-    echo '<i class="fa fa-sticky-note" style="color:var(--color-warning);"></i> ';
+    echo '<i class="fa fa-sticky-note" style="color:var(--text-warning);"></i> ';
     echo '<span>' . lang($label) . ($has ? ' ✎' : '') . '</span>';
     echo '</summary>';
     echo '<textarea name="'.$name.'" form="notes_form" style="width:100%; min-height:60px; margin-top:6px; padding:8px; border:1px solid var(--border-color); border-radius:4px; background:var(--bg-card); color:var(--text-main); font-size:0.9em; resize:vertical; box-sizing:border-box;">'.
@@ -255,8 +257,8 @@ function render_note_field($name, $value, $label) {
 
 // Funktion til at generere HTML-knapperne til tool-parameteren
 function render_section_tools() {
-    return '<button type="button" onclick="toggleAllSections(true)" title="' . lang('@Expand All') . '" style="background:none; border:none; cursor:pointer; color:var(--text-muted); font-size:1em; padding:0;"><i class="fa fa-angle-double-down"></i></button>'
-         . '<button type="button" onclick="toggleAllSections(false)" title="' . lang('@Collapse All') . '" style="background:none; border:none; cursor:pointer; color:var(--text-muted); font-size:1em; padding:0;"><i class="fa fa-angle-double-up"></i></button>';
+    return '<button type="button" onclick="toggleAllSections(true)" data-hint="' . lang('@Expand All') . '" style="background:none; border:none; cursor:pointer; color:var(--text-muted); font-size:1em; padding:0;"><i class="fa fa-angle-double-down"></i></button>'
+         . '<button type="button" onclick="toggleAllSections(false)" data-hint="' . lang('@Collapse All') . '" style="background:none; border:none; cursor:pointer; color:var(--text-muted); font-size:1em; padding:0;"><i class="fa fa-angle-double-up"></i></button>';
 }
 
 // --- Sektion: Udgifter ---
@@ -270,9 +272,7 @@ if (empty($exp_rows)) {
         . lang('@Total') . ': ' . fmt_dk($exp_total) . ' ' . $cur . '</div>';
 }
 echo '<div style="margin-top:10px;">';
-// RETTET: knappen sendte ikke projektet med, selvom man allerede står inde på netop dette projekts side - brugeren
-// skulle selv huske at vælge det samme projekt igen på den nye udgiftsside, ellers bliver udgiften reelt ikke
-// sporet på projektet, som hele formålet med at klikke herfra ellers er.
+// Knappen sender projektet med (?proj_id).
 htm_Button('fa-plus', '@Register Expense', 'primary', 'expense_edit.php?id=0&proj_id='.$id, '', 'data-hint="'.lang('@Register a new expense for this project').'"');
 echo '</div>';
 render_note_field('note_expenses', $proj['note_expenses'] ?? '', '@Notes on expenses');
@@ -317,7 +317,7 @@ if (empty($income_rows)) {
 }
 if ($unbilled_cnt > 0) {
     echo '<div style="margin-top:10px; padding:12px 15px; background:var(--bg-panel); border-radius:8px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">';
-    echo '<div><i class="fa-solid fa-clock" style="color:var(--color-warning);"></i> '
+    echo '<div><i class="fa-solid fa-clock" style="color:var(--text-warning);"></i> '
         . sprintf(lang('@%d unbilled, billable hour entries for this project, totaling %s.'), $unbilled_cnt, fmt_dk($unbilled_total) . ' ' . $cur)
         . '</div>';
     htm_Button(icon: 'fa-file-invoice', labl: '@Create Invoice from Hours', type: 'success',
@@ -326,22 +326,31 @@ if ($unbilled_cnt > 0) {
     echo '</div>';
 }
 echo '<div style="margin-top:10px; display:flex; gap:8px;">';
-// RETTET (se [[project-bugs-review]]): samme fund som ved "Registrér udgift"
-// ovenfor - projektet blev ikke sendt med til hverken den nye faktura eller
-// den nye indtægt.
+// Projektet sendes med til den nye faktura og indtægt (?proj_id).
 htm_Button('fa-plus', '@Create Invoice', 'primary', 'invoice_edit.php?id=0&proj_id='.$id, '', 'data-hint="'.lang('@Create a new invoice for this project').'"');
 htm_Button('fa-plus', '@Register Income', 'success', 'expense_edit.php?id=0&type=income&proj_id='.$id, '', 'data-hint="'.lang('@Register a new income entry for this project').'"');
 echo '</div>';
 render_note_field('note_income', $proj['note_income'] ?? '', '@Notes on income');
 htm_SectionEnd();
 
+// --- Sektion: Diverse posteringer og afskrivninger med projektkode ---
+if ($led_rows) {
+    htm_SectionStart('fa-book', '@Journal entries and depreciation', false, show_toggle: true);
+    htm_Note(lang('@Manual journal entries and depreciation with this project code - amounts without VAT, as an expense or as income.'), 'font-size:0.9em;');
+    htm_Table(['@Date', '@Voucher', '@Description', '@Account', '@Amount'], $led_rows, 'led_tbl', 0, '', true,
+        ['width:10%', 'width:10%', 'width:35%', 'width:25%', 'width:20%; text-align:right']);
+    echo '<div style="text-align:right; font-weight:bold; padding:8px 0;">'
+        . lang('@Expenses') . ': ' . fmt_dk($led_cost) . ' ' . $cur . ' &nbsp;·&nbsp; ' . lang('@Income') . ': ' . fmt_dk($led_inc) . ' ' . $cur . '</div>';
+    htm_SectionEnd();
+}
+
 // --- Sektion: Økonomi-sammendrag ---
 htm_SectionStart('fa-chart-bar', '@Financial Summary', false, show_toggle: true);
 echo '<div style="display:grid; grid-template-columns: repeat(4,1fr); gap:20px; text-align:center;">';
 foreach ([
     ['@Invoiced',      $inv_total,    'primary'],
-    ['@Other Income',  $inc_total,    'info'],
-    ['@Total Expenses',$exp_total,    'danger'],
+    ['@Other Income',  $inc_total + $led_inc,    'info'],
+    ['@Total Expenses',$exp_total + $led_cost,   'danger'],
     ['@Balance',       $balance,      $bal_type],
 ] as [$lbl, $val, $type]) {
     echo '<div style="background:var(--bg-panel); padding:20px; border-radius:8px;">';

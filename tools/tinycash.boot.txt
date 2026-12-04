@@ -107,18 +107,13 @@ TURNING THIS INTO A FULL PRODUCTION SYSTEM (OPTIONAL)
     the calendar year) before using Year-End Close or the Annual
     Report.
 
-  Unlocking optional modules (suppliers, fixed assets, quotes,
-  time tracking)
-    This package deliberately ships only the BASELINE schema - the
-    newer optional modules (Suppliers, Fixed Assets, Quotes, Time
-    Tracking) need their database structure added separately. Log
-    in as admin and go to System -> Maintenance -> Database
-    migration (run_migrate.php): it lists every known migration
-    with a live "missing/present" status and its own "run" link -
-    run the ones for whichever modules you actually want (there is
-    no single "run everything" button by design, each migration is
-    independent). Skip this entirely if you only need the core
-    invoicing/bookkeeping features already active out of the box.
+  Database migrations
+    The demo database ships with every migration already run, so
+    all modules (suppliers, fixed assets, quotes, time tracking,
+    payroll, accruals ...) work out of the box. After a later
+    program update, log in as admin and open System -> Maintenance
+    -> Database migration (run_migrate.php): it lists any migration
+    still missing, each with its own "run" link.
 
   Switching to a MySQL database
     In env.ini's [mysql_config] section, fill in DB_HOST/DB_USER/
@@ -294,18 +289,13 @@ GØR DET TIL ET FULDGYLDIGT PROGRAM (VALGFRIT)
     regnskabsår, ikke kun kalenderår) inden du bruger Årsafslutning
     eller Årsrapporten.
 
-  Lås op for valgfrie moduler (leverandører, anlægsaktiver, tilbud,
-  timeregistrering)
-    Denne pakke leverer bevidst kun GRUNDSKEMAET - de nyere valgfrie
-    moduler (Leverandører, Anlægsaktiver, Tilbud, Timeregistrering)
-    kræver deres database-struktur tilføjet separat. Log ind som
-    admin og gå til System -> Vedligeholdelse -> Database migration
-    (run_migrate.php): den lister alle kendte migrationer med en
-    live "mangler/til stede"-status og sit eget "kør"-link - kør
-    dem for de moduler du faktisk ønsker at bruge (der findes
-    bevidst ingen "kør alt"-knap, hver migration er selvstændig).
-    Spring dette helt over, hvis du kun har brug for de kerne-
-    funktioner til fakturering/bogføring der allerede er aktive.
+  Databasemigrationer
+    Demo-databasen leveres med alle migrationer kørt, så alle
+    moduler (leverandører, anlægsaktiver, tilbud, timeregistrering,
+    løn, periodiseringer ...) virker med det samme. Efter en senere
+    programopdatering: log ind som admin og åbn System ->
+    Vedligeholdelse -> Database migration (run_migrate.php) - den
+    viser de migrationer der mangler, hver med sit eget "kør"-link.
 
   Skift til en MySQL-database
     Udfyld [mysql_config]-sektionen med DB_HOST/DB_USER/DB_PASS/

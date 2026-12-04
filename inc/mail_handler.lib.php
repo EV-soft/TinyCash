@@ -1,4 +1,4 @@
-<?php # /inc/mail_handler.lib.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /inc/mail_handler.lib.php v:1.3.2 d:2026-11-17 i:evs
 # Cleaned - Dompdf Removed
 # v1.3.0: SMTPSecure var hardkodet til STARTTLS uanset MAIL_PORT (fejlede for
 # port 465/implicit SSL) + manglede en eksplicit $mail->Timeout (faldt
@@ -29,6 +29,12 @@ function tc_mail_doc_label(string $da_label, string $key): string {
 function sendTinyMail($toEmail, $toName, $subject, $body, $attachment = null, $invoice_no = '', $doc_label = 'Faktura') {
     // (filnavnet holdes ASCII - æ/ø/å og andre tegn gav et forvansket navn i flere mailprogrammer)
     $doc_label = preg_replace('/[^A-Za-z0-9_-]+/', '_', strtr((string)$doc_label, ['æ' => 'ae', 'ø' => 'oe', 'å' => 'aa', 'Æ' => 'Ae', 'Ø' => 'Oe', 'Å' => 'Aa', 'ä' => 'ae', 'ö' => 'oe', 'ü' => 'ue', 'ß' => 'ss', 'Ä' => 'Ae', 'Ö' => 'Oe', 'Ü' => 'Ue', 'é' => 'e', 'è' => 'e', 'ó' => 'o', 'á' => 'a', 'ą' => 'a', 'ę' => 'e', 'ł' => 'l', 'ś' => 's', 'ż' => 'z', 'ź' => 'z', 'ć' => 'c', 'ń' => 'n', 'š' => 's', 'ž' => 'z', 'č' => 'c', 'ė' => 'e', 'ū' => 'u', 'ī' => 'i', 'ā' => 'a', 'ē' => 'e', 'õ' => 'o'])) ?: 'Dokument';
+    if (MAIL_HOST === '' || MAIL_FROM === '') {      // (mail er ikke sat op i inc/data/env.ini [mail_config])
+        $err = 'Mail is not set up - fill in the [mail_config] section of inc/data/env.ini (MAIL_HOST, MAIL_USER, MAIL_PASS).';
+        if (function_exists('lang')) $err = lang('@' . $err);
+        _mail_log_entry($toEmail, $subject, false, $err);
+        return ['success' => false, 'error' => $err];
+    }
     $mail = new PHPMailer(true);
     try {
         $mail->isSMTP();
@@ -48,10 +54,14 @@ function sendTinyMail($toEmail, $toName, $subject, $body, $attachment = null, $i
         // fund som blev rettet i inc/auto_backup.inc.php.
         $mail->Timeout    = 15;
 
-        $mail->setFrom(MAIL_FROM, MAIL_FROM_NAME);
+        // Afsendernavnet: env.ini's MAIL_FROM_NAME, ellers firmanavnet (regnskabets eget) - før stod kundens faktura
+        // fra "TinyCash" eller kun en bar adresse, når navnet ikke var udfyldt
+        $from_name = trim((string)MAIL_FROM_NAME);
+        if ($from_name === '' && function_exists('setting')) $from_name = trim((string)setting('company_name', ''));
+        $mail->setFrom(MAIL_FROM, $from_name);
         $mail->addAddress($toEmail, $toName);
         $mail->addReplyTo(MAIL_REPLY_TO);
-        $mail->addBCC(MAIL_USER); 
+        if (MAIL_USER !== '' && filter_var(MAIL_USER, FILTER_VALIDATE_EMAIL)) $mail->addBCC(MAIL_USER); 
 
         // Modtager den færdige fysiske PDF fra browser-uploaden
         if ($attachment && file_exists($attachment)) {

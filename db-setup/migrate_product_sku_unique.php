@@ -1,4 +1,4 @@
-<?php # /db-setup/migrate_product_sku_unique.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /db-setup/migrate_product_sku_unique.php v:1.3.1 d:2026-11-20 i:evs
 // Skift til projektroden så auth.inc.php's CWD-relative includes ('inc/...')
 // virker når scriptet køres direkte fra db-setup/ (ellers 500).
 chdir(dirname(__DIR__));
@@ -20,14 +20,14 @@ header('Content-Type: text/plain; charset=utf-8');
 //     indeks (modsat to tomme strenge, som ville kollidere), så produkter
 //     uden SKU stadig frit kan eksistere side om side.
 //  2) opretter et rigtigt UNIQUE-indeks på prod_sku.
-echo "Motor: $db_type\n";
+echo (sprintf(lang('@Engine: %s'), $db_type) . "\n");
 
 // --- Trin 1: normalisér tomme SKU'er til NULL ---
 $norm_sql = "UPDATE products SET prod_sku = NULL WHERE prod_sku = ''";
 if (DB::query($conn, $norm_sql)) {
-    echo "[OK] Tomme SKU'er normaliseret til NULL.\n";
+    echo ('[OK] ' . lang('@Empty SKUs normalised to NULL.') . "\n");
 } else {
-    echo "[FEJL] Kunne ikke normalisere tomme SKU'er: " . DB::error($conn) . "\n";
+    echo ('[' . lang('@ERROR') . '] ' . lang('@Could not normalise empty SKUs:') . ' ') . DB::error($conn) . "\n";
 }
 
 // --- Trin 2: findes indekset allerede? ---
@@ -43,11 +43,11 @@ if (DB::is_sqlite()) {
 }
 
 if ($has_index) {
-    echo "[SPRUNGET OVER] Indekset '$index_name' findes allerede på products.\n";
+    echo ('[' . lang('@SKIPPED') . '] ' . sprintf(lang("@The index '%s' already exists on %s."), $index_name, 'products') . "\n");
 } else {
     $idx_sql = "CREATE UNIQUE INDEX $index_name ON products(prod_sku)";
     if (DB::query($conn, $idx_sql)) {
-        echo "[OK] Unikt indeks '$index_name' oprettet på products.prod_sku.\n";
+        echo ('[OK] ' . sprintf(lang("@Unique index '%s' created on products.prod_sku."), $index_name) . "\n");
     } else {
         // Mest sandsynlige årsag: der findes allerede to eller flere produkter
         // med samme (ikke-tomme) SKU fra FØR dette tjek fandtes overhovedet -
@@ -55,19 +55,19 @@ if ($has_index) {
         // hvilke SKU'er der kolliderer, så en administrator kan rette dem
         // manuelt (fx omdøbe den ene), i stedet for bare at vise en kryptisk
         // SQL-fejl uden nogen vej videre.
-        echo "[FEJL] Kunne ikke oprette indekset: " . DB::error($conn) . "\n";
-        echo "\nMulig årsag: der findes allerede flere produkter med samme SKU. Kolliderende SKU'er:\n";
+        echo ('[' . lang('@ERROR') . '] ' . sprintf(lang('@Could not create %s:'), 'indekset') . ' ') . DB::error($conn) . "\n";
+        echo ("\n" . lang('@Possible cause: several products already have the same SKU. Colliding SKUs:') . "\n");
         $dup_res = DB::query($conn, "SELECT prod_sku, COUNT(*) AS antal FROM products
                                       WHERE prod_sku IS NOT NULL GROUP BY prod_sku HAVING COUNT(*) > 1");
         if ($dup_res && DB::num_rows($dup_res) > 0) {
             while ($d = DB::fetch_assoc($dup_res)) {
-                echo "  - '{$d['prod_sku']}' (" . $d['antal'] . " produkter)\n";
+                echo "  - '{$d['prod_sku']}' (" . sprintf(lang('@%s products'), $d['antal']) . ")\n";
             }
-            echo "\nRet disse SKU'er via produktredigering, og kør denne migration igen.\n";
+            echo ("\n" . lang('@Fix these SKUs by editing the products, and run this migration again.') . "\n");
         } else {
-            echo "  (ingen fundet - tjek den rå fejlbesked ovenfor)\n";
+            echo ('  ' . lang('@(none found - check the raw error message above)') . "\n");
         }
     }
 }
 
-echo "\nDu kan nu slette setup/-mappen, når du er færdig med opsætningen.\n";
+echo ("\n" . lang('@You can now delete the setup/ folder when you have finished the setup.') . "\n");

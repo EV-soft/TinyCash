@@ -1,25 +1,6 @@
-<?php # /invoice_mark_paid.php v:1.0.0 d:2026-09-15 i:evs
-# NY FUNKTION (bruger-anmodet, "kan bogholderen ønske sig mere"): der var
-# INGEN måde at markere en faktura som betalt, andet end via
-# bankafstemning (reconcile_list.php) - bekræftet ved en fuld gennemsøgning:
-# reconcile_action.php er det ENESTE sted i hele kodebasen der nogensinde
-# indsætter i invoice_payments. En kunde der betaler kontant, via MobilePay
-# uden for banken, eller på en måde der først dukker op på et senere
-# bankudtog, kunne derfor ALDRIG markeres betalt før det rigtige
-# bankudtog blev importeret - fakturaen stod som "sendt" på ubestemt tid.
-#
-# Genbruger BEVIDST den allerede grundigt afprøvede reconcile_one_bank_line()
-# (reconcile_action.php) i stedet for at genopfinde posterings-/delvis-
-# betalings-/kapløbslogikken et andet sted - opretter en "syntetisk"
-# bank_statement_temp-række (import_source='manual', så den altid kan
-# skelnes fra en rigtig bankimport i historikken) og afstemmer den
-# øjeblikkeligt mod fakturaen via nøjagtig samme funktion som
-# reconcile_list.php selv bruger. Samme konto (conf_acc_bank) som en
-# almindelig bankafstemning - dette er bevidst IKKE en "vælg hvilken konto"-
-# funktion, kun en genvej til at registrere en betaling der reelt skete,
-# uden at vente på at den dukker op i en bankimport. FX-lukning
-# ($close_fx_invoice) understøttes bevidst ikke her - kun almindeligt
-# beløbsmatch, samme som reconcile_list.php's egen standardvej.
+<?php # /invoice_mark_paid.php v:1.0.4 d:2026-12-02 i:evs
+# Registrér en betaling uden om bankimporten (kontant, MobilePay ...): en syntetisk banklinje (import_source =
+# 'manual') afstemmes straks mod fakturaen med reconcile_one_bank_line() - samme posterings- og delbetalingslogik.
 ob_start();
 require_once 'inc/auth.inc.php';
 require_once 'inc/db_connect.inc.php';
@@ -40,8 +21,6 @@ if (strtolower($inv['inv_status']) !== 'sent' && !(strtolower($inv['inv_status']
     redirect("invoice_view.php?id=$inv_id", '@This invoice cannot be manually marked as paid in its current status.', 'error');
 }
 
-$totals = invoice_dkk_totals($conn, $inv_id);
-$paid_row = DB::fetch_assoc(DB::query($conn, "SELECT COALESCE(SUM(amount),0) AS paid FROM invoice_payments WHERE inv_id = $inv_id"));
 $remaining = invoice_open_dkk($conn, $inv_id);      // (total + delvis kreditnota - betalinger)
 
 $err = '';
@@ -55,7 +34,7 @@ while ($mp_res && ($mr = DB::fetch_assoc($mp_res))) $mp_bank_accounts[(int)$mr['
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['confirm_payment'])) {
     $pay_date = $_POST['pay_date'] ?? date('Y-m-d');
-    $pay_amount = parse_dk_number($_POST['pay_amount'] ?? '0');
+    $pay_amount = round(parse_dk_money($_POST['pay_amount'] ?? '0'), 2);      // (til øre - "100,005" stod med 3 decimaler i hovedbogen på SQLite)
     $pay_note = trim($_POST['pay_note'] ?? '');
     // Kontant- og MobilePay-betalinger går ikke ind på bankkontoen - kontoen vælges (bank/kasse); tom = standard-bankkontoen
     $pay_acc = (int)($_POST['pay_acc'] ?? 0);
@@ -63,11 +42,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['confirm_payment'])) {
 
     if (!tc_is_date($pay_date)) {
         $err = lang('@Please enter a valid date.');
-    } elseif ($pay_amount <= 0 || tc_num($_POST['pay_amount'] ?? '', 0.01) === null) {      // ("1.250 kr" blev registreret som 1,25)
+    } elseif ($pay_amount <= 0 || tc_money($_POST['pay_amount'] ?? '', 0.01) === null) {      // ("1.250 kr" blev registreret som 1,25)
         $err = lang('@Please enter a valid amount.');
-    // RETTET: ethvert beløb og enhver dato blev taget imod - en tastefejl (12.500 i stedet for 1.250) markerede
-    // fakturaen betalt og efterlod kunden med et tilgodehavende på 11.250, og en betaling kunne dateres før
-    // fakturaen eller ud i fremtiden. En reel overbetaling kommer ind via bankafstemningen.
+    // Beløbet må ikke overstige det skyldige (en overbetaling kommer via bankafstemningen), og datoen ligger mellem
+    // fakturadatoen og i dag.
     } elseif ($pay_amount > $remaining + 0.01) {
         $err = sprintf(lang('@The amount is more than what is due (%s). Register an overpayment through the bank reconciliation.'), fmt_dk($remaining));
     } elseif ($pay_date < substr((string)$inv['inv_date'], 0, 10) || $pay_date > date('Y-m-d')) {
@@ -82,6 +60,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['confirm_payment'])) {
         $result = reconcile_one_bank_line($conn, $s, $tmp_id, $inv_id, 0, 0.0, 0, 0, false);
 
         if (!empty($result['ok'])) {
+            // Noten stod kun på den syntetiske banklinje - betalingshistorikken på fakturaen viste den ikke
+            if ($pay_note !== '') {
+                $mp_pid = (int)(DB::fetch_row(DB::query($conn, "SELECT MAX(payment_id) FROM invoice_payments WHERE inv_id = $inv_id"))[0] ?? 0);
+                if ($mp_pid > 0) DB::prepare_and_execute($conn, "UPDATE invoice_payments SET note = ? WHERE payment_id = ? AND (note IS NULL OR note = '')", [$pay_note, $mp_pid]);
+            }
             redirect("invoice_view.php?id=$inv_id", '@Payment registered successfully.');
         } else {
             $err = $result['message'] ?? lang('@Error registering payment.');

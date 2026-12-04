@@ -1,4 +1,4 @@
-<?php # /inc/health.inc.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /inc/health.inc.php v:1.3.2 d:2026-11-21 i:evs
 // Systemsundhed: de kontroller der ellers ligger spredt på hver sin side, samlet til forsidens boks for administratoren -
 // så et halvt bilag, en afstemningsdifference, en manglende migration eller friske fejl i loggen ses med det samme i
 // stedet for først når nogen tilfældigvis åbner den rigtige side. Hver kontrol bruger samme beregning som sin egen side.
@@ -41,7 +41,8 @@ function health_recent_errors(int $hours = 24): int {
 // Alle kontroller: [['status' => ok|warn|error, 'text' => ..., 'link' => side], ...]. Gemmes 10 minutter i sessionen
 // (forsiden skal ikke regne hele debitorsaldoen ved hver visning); $refresh regner forfra.
 function tc_health($conn, bool $refresh = false): array {
-    $key = 'tc_health_' . ($_SESSION['account_id'] ?? '');
+    // (sproget med i nøglen - teksterne er oversat, og efter et sprogskift stod de ellers på det gamle sprog i 10 minutter)
+    $key = 'tc_health_' . ($_SESSION['account_id'] ?? '') . '_' . ($_SESSION['lang'] ?? '');
     if (!$refresh && isset($_SESSION[$key]) && $_SESSION[$key]['at'] > time() - 600) return $_SESSION[$key]['items'];
     $items = [];
     $add = function (string $status, string $text, string $link) use (&$items) { $items[] = compact('status', 'text', 'link'); };
@@ -62,12 +63,13 @@ function tc_health($conn, bool $refresh = false): array {
     // 3. Debitor- og kreditorafstemning
     $s = subledger_figures($conn);
     if (abs($s['deb_diff']) >= 0.005) $add('error', sprintf(lang('@Debtors: the open invoices and account %d differ by %s.'), $s['acc_deb'], fmt_dk($s['deb_diff']) . ' ' . $cur), 'subledger_reconciliation.php');
-    elseif ($s['cre_ok'] && abs($s['cre_diff']) >= 0.005) $add('warn', sprintf(lang('@Creditors: the unpaid expenses and account %d differ by %s.'), $s['acc_cre'], fmt_dk($s['cre_diff']) . ' ' . $cur), 'subledger_reconciliation.php');
-    else $add('ok', lang('@Debtors and creditors match the general ledger.'), 'subledger_reconciliation.php');
+    // (ikke elseif: en kreditordifference blev skjult, så længe der også var en debitordifference)
+    if ($s['cre_ok'] && abs($s['cre_diff']) >= 0.005) $add('warn', sprintf(lang('@Creditors: the unpaid expenses and account %d differ by %s.'), $s['acc_cre'], fmt_dk($s['cre_diff']) . ' ' . $cur), 'subledger_reconciliation.php');
+    if (abs($s['deb_diff']) < 0.005 && !($s['cre_ok'] && abs($s['cre_diff']) >= 0.005)) $add('ok', lang('@Debtors and creditors match the general ledger.'), 'subledger_reconciliation.php');
 
     // 4. Migrationer der ikke er kørt
     $pend = migrations_pending($conn);
-    if ($pend) $add('warn', sprintf(lang('@%d database migration(s) not yet applied: %s'), count($pend), implode(', ', array_map(fn($m) => $m['label'], array_slice($pend, 0, 3))) . (count($pend) > 3 ? ' ...' : '')), 'run_migrate.php');
+    if ($pend) $add('warn', sprintf(lang('@%d database migration(s) not yet applied: %s'), count($pend), implode(', ', array_map(fn($m) => lang('@' . $m['label']), array_slice($pend, 0, 3))) . (count($pend) > 3 ? ' ...' : '')), 'run_migrate.php');
     else $add('ok', lang('@All database migrations are applied.'), 'run_migrate.php');
 
     // 5. Friske fejl i fejlloggen

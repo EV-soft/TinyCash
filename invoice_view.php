@@ -1,4 +1,4 @@
-<?php # /invoice_view.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /invoice_view.php v:1.3.3 d:2026-11-30 i:evs
 # bruger-rapporteret: æøå vist forkert i modtagerfeltet - manglede <meta charset>
 # v1.2.4: siden bygger sin egen <head> i stedet for at gå gennem htm_Header()
 # (nødvendigt pga. print-/PDF-layoutet) - og havde derfor ALDRIG en <meta
@@ -24,11 +24,10 @@ require_once 'inc/invoice_pdf_archive.inc.php';
 require_once 'inc/invoice_layouts.inc.php';
 require_once 'inc/doc_design.inc.php';
 require_once 'inc/invoice_post.inc.php';     // invoice_is_written_off() (kreditnota-knappen)
+require_once 'inc/customer_statement.inc.php';      // cs_payment_is_writeoff() (betalingshistorikken)
 
 $inv_id = (int)($_GET['id'] ?? 0);
-// RETTET: ?status=sent alene viste "Fakturaen er sendt til ..." - også ved genindlæsning, fra historikken eller et
-// bogmærke, uden at noget blev sendt. Bekræftelsen kræver nu at send_invoice_action.php lige har sendt netop denne
-// faktura, og den vises én gang.
+// "Fakturaen er sendt" vises kun én gang, lige efter send_invoice_action.php har sendt netop denne faktura.
 $is_sent_view = isset($_GET['status']) && $_GET['status'] === 'sent'
     && (int)($_SESSION['tc_sent_invoice'] ?? 0) === (int)($_GET['id'] ?? -1);
 if ($is_sent_view) unset($_SESSION['tc_sent_invoice']);
@@ -43,7 +42,7 @@ $cust_vat_select = db_has_column($conn, 'customers', 'cust_vat_id') ? ', c.cust_
 $sql = "SELECT i.*, c.cust_name, c.cust_email, c.cust_address, c.cust_cvr $cust_lang_select $cust_vat_select FROM invoices i JOIN customers c ON i.cust_id = c.cust_id WHERE i.inv_id = $inv_id";
 $res = DB::query($conn, $sql);
 $inv = DB::fetch_assoc($res);
-if (!$inv) redirect('sales_hub.php', '@Not found - it may already have been deleted.', 'error');      // RETTET: hvid side uden menu
+if (!$inv) redirect('sales_hub.php', '@Not found - it may already have been deleted.', 'error');
 require_once __DIR__ . '/inc/doc_paper.inc.php';
 if ($has_cust_lang_col) $inv['cust_language'] = doc_customer_lang($conn, (int)$inv['cust_id']);      // (en udenlandsk kunde uden valgt sprog: engelsk)
 
@@ -92,11 +91,7 @@ function echoFooterBlock($id, $title, $content) {
     echo '<strong>'.lang($title).'</strong><br>'.$content.'</div>';
 }
 
-// RETTET: disse fire felter faldt før tilbage til OPDIGTEDE, plausibelt-udseende værdier ("Company Name ApS",
-// "Street Address 1", "8000 Aarhus", CVR "12345678") - hvis firmaprofilen ikke var udfyldt i Firmaindstillinger,
-// ville en RIGTIG faktura sendt til en RIGTIG kunde vise et falsk firmanavn og et falsk CVR-nummer, uden nogen
-// advarsel nogen steder. Viser nu et tydeligt, umuligt-at-forveksle-med-ægte "[mangler]"-mærke i stedet - synligt
-// for brugeren selv (feltet er contenteditable og kan rettes direkte her), men aldrig en plausibel løgn.
+// Mangler firmaprofilen, viser doc_company() et tydeligt "[mangler]" - aldrig et plausibelt, opdigtet navn eller CVR.
 require_once __DIR__ . '/inc/doc_paper.inc.php';
 ['name' => $coName, 'addr' => $coAddr, 'city' => $coCity, 'cvr' => $coCVR, 'incomplete' => $profile_incomplete] = doc_company($settings);
 $cur    = $inv['currency'] ?? 'DKK';
@@ -172,9 +167,8 @@ echo '<!DOCTYPE html><html><head>
     /* Knap-rækken: ÉN linje der flyder ud til højre (bruger-anmodet), med vandret scroll hvis der bliver for mange
        knapper. E-mailbeskeden ligger nedenunder, ikke i knap-rækken. */
     .inv-toolbar { width:210mm; margin:5px auto; }
-    /* RETTET: nowrap + justify-content:flex-end skubbede et overløb ud over VENSTRE kant, hvor det hverken kunne ses
-       eller rulles frem - med 10 knapper blev de første klippet af. Rækken står stadig på én linje til højre, når der
-       er plads, og brydes ellers om til en linje mere (alle knapper synlige). */
+    /* flex-wrap: rækken står til højre på én linje, når der er plads, og brydes ellers om (nowrap klippede knapper af
+       ud over venstre kant). */
     .inv-btn-row { display:flex; gap:10px; align-items:center; justify-content:flex-end; flex-wrap:wrap; row-gap:8px; padding-bottom:4px; }
     .inv-mail-below { margin-top:10px; text-align:left; }
     .inv-mail-below fieldset { width:100% !important; }
@@ -198,6 +192,8 @@ echo '<!DOCTYPE html><html><head>
     .il-note { color:var(--text-muted); }
     .il-tools { margin-left:auto; display:flex; gap:6px; flex-wrap:wrap; }
     .il-bar button[disabled] { opacity:.45; cursor:default !important; }
+    .il-bar.il-inline { width:auto; margin:0; }      /* (i feltet "Layout") */
+    .il-inline .il-tools { margin-left:0; }
 
     /* Koordinat-label */
     #doc-coord { position:fixed !important; display:none; background:#333; color:#fff; padding:4px 8px; border-radius:4px; pointer-events:none; z-index:999999; font-size:12px; white-space:nowrap; }
@@ -247,16 +243,18 @@ if (!$is_sent_view && ($flash_htm = flash_render(echo: false)) !== '') echo '<di
 echo '<div class="inv-toolbar no-print">';
 // E-mailbeskedens standardtekst beregnes her; selve feltet vises under knapperne længere nede.
 if (!$is_sent_view) {
-    // RETTET: hårdkodet engelsk forslag - nu oversat, på kundens fakturasprog (som selve fakturaen), og for en
-    // kreditnota en kreditnotatekst (se send_invoice_action.php)
+    // Forslaget er oversat til kundens fakturasprog; en kreditnota får en kreditnotatekst (se send_invoice_action.php).
     doc_lang_push((string)($inv['cust_language'] ?? ''));
     $mb_default = sprintf(lang(!empty($inv['credit_ref']) ? "@Hi %s,\n\nPlease find your credit note attached.\n\nBest regards," : "@Hi %s,\n\nPlease find your invoice attached.\n\nBest regards,"), $inv['cust_name']);
     doc_lang_pop();
     $standard_hilsen = (empty($inv['credit_ref']) && tc_custom_mail_body($settings) !== '') ? tc_custom_mail_body($settings) : $mb_default;
 }
+// Knapperne i feltet "Blanket" (htm_Field 'raw') - Designtilstand står i feltet "Layout" nedenfor, når layouts er slået til
+ob_start();
+$inv_status_notes = [];      // (e-faktura- og Nemhandel-status på egen linje under knapperne - ikke mellem dem)
 echo '<div class="inv-btn-row">';
 if (!$is_sent_view) {
-    htm_Button(icon:'fa-pencil-ruler', labl:'@Design Mode',  type:'secondary', attr:'onclick="docToggleDesign()" id="designBtn" data-hint="'.lang('@Reposition invoice elements freely').'"');
+    if (!$il_on) htm_Button(icon:'fa-pencil-ruler', labl:'@Design Mode',  type:'secondary', attr:'onclick="docToggleDesign()" id="designBtn" data-hint="'.lang('@Reposition invoice elements freely').'"');
     if (!$il_preview)      // (en forhåndsvisning af et andet layout må ikke blive den PDF kunden får)
     htm_Button(icon:'fa-envelope',     labl:'@Send via Mail', type:'info',      attr:'onclick="generateAndSendInvoice('.$inv_id.')" id="mailBtn" data-hint="'.lang('@Email this invoice to the customer').'"');
     // OIOUBL er Danmarks e-fakturaformat: kun når landepakken har det; grå uden landets valuta som bogføringsvaluta
@@ -277,14 +275,14 @@ if (!$is_sent_view) {
     if ($einvoice_name !== '') {
         $einvoice_path = __DIR__ . '/storage/einvoices/' . tc_account_storage_subdir() . $einvoice_name . '.xml';
         if (file_exists($einvoice_path)) {
-            echo '<span style="font-size:0.8em; color:var(--text-muted); align-self:center; margin-left:4px;">'
+            $inv_status_notes[] = '<span style="font-size:0.8em; color:var(--text-muted);">'
                 . '<i class="fa-solid fa-check"></i> ' . sprintf(lang('@Last exported as e-invoice: %s'), date(CONF_DATE_FORMAT . ' H:i', filemtime($einvoice_path)))
                 . '</span>';
         }
     }
     // Automatisk opslag i Nemhandelsregistret ved fakturering: kan kunden modtage fakturaen elektronisk?
     require_once __DIR__ . '/inc/nemhandel.inc.php';
-    echo htm_nemhandel_status((int)$inv['cust_id'], 'align-self:center; margin-left:6px;');
+    $inv_status_notes[] = htm_nemhandel_status((int)$inv['cust_id'], '');
 }
 // NYT: "Dupliker faktura" - altid tilgængelig uanset status (også en betalt/krediteret faktura er en gyldig kilde
 // til gentagelse), i modsætning til Send/OIOUBL-knapperne ovenfor som kun giver mening før fakturaen er sendt.
@@ -292,12 +290,8 @@ if (!$is_sent_view && empty($inv['credit_ref'])) {      // (en kreditnota kopier
     htm_Button(icon:'fa-truck', labl:'@Delivery Note', type:'secondary', link:'delivery_note_view.php?inv='.$inv_id, attr:'data-hint="'.lang('@The delivery note for the goods - items and quantities without prices').'"');
     htm_Button(icon:'fa-copy', labl:'@Duplicate Invoice', type:'secondary', attr:'onclick="' . htm_confirm_js('@Create a new draft invoice with the same customer and lines?', "tcPost('invoice_duplicate.php?id=$inv_id')") . '" data-hint="'.lang('@Create a new draft with the same customer, lines and settings - useful for repeat billing').'"');
 }
-// NYT: der var INGEN måde at markere en faktura som betalt uden om bankafstemning - en kunde der betaler
-// kontant/MobilePay uden for banken kunne aldrig markeres betalt. Kun relevant for en bogført,
-// endnu-ikke-fuldt-betalt faktura ('sent').
-// RETTET: kreditnota-siden (invoice_credit.php) kunne kun nås fra salgsoversigten - fakturaen selv, hvor man står
-// når fejlen opdages, havde ingen knap. Samme betingelse som salgsoversigten: bogført, ikke selv en kreditnota,
-// ikke allerede krediteret (én kreditnota pr. faktura).
+// Kreditnota direkte fra fakturaen - samme betingelse som salgsoversigten: bogført, ikke selv en kreditnota, ikke
+// allerede krediteret og ikke afskrevet.
 if (!$is_sent_view && empty($inv['credit_ref']) && !in_array(strtolower($inv['inv_status'] ?? ''), ['draft', 'credited', 'credit'], true)
     && !DB::fetch_assoc(DB::query($conn, "SELECT inv_id FROM invoices WHERE credit_ref = " . (int)$inv_id . " LIMIT 1"))
     && !invoice_is_written_off($conn, (int)$inv_id)) {
@@ -326,18 +320,22 @@ if (($_SESSION['user_role'] ?? '') === 'admin') {
 }
 htm_Button(icon:'fa-door-open', labl:'@Leave the page', type:'danger',  attr:'onclick="window.location.href=\'sales_hub.php\'" data-hint="'.lang('@Return to the sales hub').'"');
 echo '</div>'; // .inv-btn-row
+$inv_status_notes = array_filter($inv_status_notes);
+if ($inv_status_notes) echo '<div style="display:flex; flex-wrap:wrap; gap:14px; justify-content:flex-end; margin-top:4px; font-weight:normal;">' . implode('', $inv_status_notes) . '</div>';
+htm_Field(icon: 'fa-file-lines', labl: '@Paper form', name: 'doc_form', valu: ob_get_clean(), type: 'raw', wdth: '100%');
 // E-mailbeskeden nedenunder knapperne (bruger-anmodet). Teksten læses af "Send via mail" via feltets navn.
 if (!$is_sent_view && isset($standard_hilsen)) {
     echo '<div class="inv-mail-below no-print">';
     htm_Field(icon:'fa-envelope-open-text', labl:'@Email Message', name:'mail_body', valu:$standard_hilsen, type:'textarea', wdth:'100%', hint:'@Write a personal message to the customer here...', extr:'rows="3" style="font-size:12px; line-height:1.3;"');
     echo '</div>';
 }
-echo '</div>'; // .inv-toolbar
 
 // ── Layout-linje: vælg, opret, omdøb, standard, slet - og brug til denne kladde ─
 if ($il_on && !$is_sent_view) {
-    echo '<div class="no-print il-bar">';
-    echo '<label for="ilSel"><i class="fa-solid fa-table-cells-large"></i> ' . lang('@Layout') . ':</label> ';
+    ob_start();      // (i feltet "Layout" sammen med Designtilstand - uden egen "Layout:"-tekst)
+    echo '<div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">';
+    htm_Button(icon:'fa-pencil-ruler', labl:'@Design Mode',  type:'secondary', attr:'onclick="docToggleDesign()" id="designBtn" data-hint="'.lang('@Reposition invoice elements freely').'"');
+    echo '<div class="no-print il-bar il-inline">';
     echo '<select id="ilSel" onchange="docLayoutShow(this.value)" data-hint="' . htmlspecialchars(lang('@Show the invoice with another layout - Design Mode moves the blocks of the layout shown here')) . '">';
     foreach ($il_list as $lid => $l) {
         $txt = $l['name'] . ((int)$l['is_default'] === 1 ? ' ★' : '') . ($lid === $il_own ? ' - ' . lang('@this invoice') : '');
@@ -358,8 +356,12 @@ if ($il_on && !$is_sent_view) {
     $il_is_default = (int)($il_list[$il_id]['is_default'] ?? 0) === 1;
     htm_Button(icon:'fa-star',          labl:'@Make default', styl:'padding:4px 10px; font-size:12px;', type:'secondary', attr:($il_is_default ? 'disabled ' : '').'onclick="docLayoutDefault()" data-hint="'.lang('@Used by customers and invoices that have no layout of their own').'"');
     htm_Button(icon:'fa-trash',         labl:'@Delete', styl:'padding:4px 10px; font-size:12px;',       type:'danger',    attr:($il_is_default ? 'disabled ' : '').'onclick="docLayoutDelete()" data-hint="'.lang('@Customers and drafts that use it get the default layout - a layout used by a posted invoice cannot be deleted').'"');
-    echo '</span></div>';
+    echo '</span></div></div>';
+    echo '<div style="margin-top:8px;">';      // (i samme værktøjslinje som "Blanket" og e-mailteksten - samme bredde)
+    htm_Field(icon: 'fa-table-cells-large', labl: '@Layout', name: 'doc_layout', valu: ob_get_clean(), type: 'raw', wdth: '100%');
+    echo '</div>';
 }
+echo '</div>'; // .inv-toolbar
 
 // ── Faktura-papir ─────────────────────────────────────────────────────────────
 // NYT: selve faktura-papiret (fanget til PDF af html2pdf.js nedenfor og det kunden reelt ser) skal kunne vises på
@@ -384,26 +386,14 @@ echo '<div class="design-zone zone-totals" style="top:calc(230mm - 15mm); height
 echo '<div class="design-zone zone-footer" style="top:calc(270mm - 15mm); height:22mm;">Footer</div>';
 echo '<div class="design-envelope"></div>';
 
-// Stempel
-// RETTET: inv_status er altid småt i databasen ('draft'/'sent'/'paid'/'void'), men de faktiske oversættelsesnøgler
-// er med stort forbogstav (@Draft/@Sent/@Paid/@Void) - lang('@draft') matchede derfor ALDRIG noget, og selve
-// faktura-stemplet (det mest synlige sted af alle) har aldrig kunnet oversættes, uanset sprogvalg. De faktiske
-// nøgler, der reelt kan opstå her, angives derfor bevidst som almindelige strengliteraler herunder, udelukkende så
-// skanneren selv finder og registrerer dem: '@Draft', '@Sent', '@Paid', '@Void', '@Credited'
+// Stempel. inv_status er småt i databasen, nøglerne har stort forbogstav - de mulige nøgler står her som literaler,
+// så skanneren finder dem: '@Draft', '@Sent', '@Paid', '@Void', '@Credited'
 $status_class = 'status-' . ($inv['inv_status'] ?? 'draft');
 // En afskrevet faktura (tab på debitor) har status 'paid' - den stod med stemplet BETALT, selv om kunden aldrig betalte
-require_once __DIR__ . '/inc/customer_statement.inc.php';      // cs_is_writeoff_note()
-$inv_written_off = false;
-if (strtolower((string)$inv['inv_status']) === 'paid') {
-    $wo_res = DB::query($conn, "SELECT note FROM invoice_payments WHERE inv_id = $inv_id");
-    while ($wo_res && ($wo = DB::fetch_assoc($wo_res))) if (cs_is_writeoff_note((string)($wo['note'] ?? ''))) $inv_written_off = true;
-}
+$inv_written_off = strtolower((string)$inv['inv_status']) === 'paid' && invoice_is_written_off($conn, (int)$inv_id);
 echoBlock('block-stamp', '<div class="status-stamp '.$status_class.'">' . ($inv_written_off ? lang('@Written off') : tc_invoice_status_label($inv['inv_status'])) . '</div>');
 
-// Logo
-// RETTET: logo-uploadet på company_settings.php kan gemme med flere forskellige billedendelser (samme "gem med
-// original endelse"-tilgang som expense_edit.php's bilagsupload, ingen billedkonvertering nødvendig) - tjekker nu
-// dem alle, ikke kun.png.
+// Logo - pr. regnskab og med alle tilladte billedendelser (tc_logo_path()).
 $logo_path = tc_logo_path();      // pr. regnskab - se tc_logo_dir()
 $logo_html = $logo_path
     ? '<img src="'.htmlspecialchars($logo_path).'" style="max-height:60px; display:block;">'
@@ -454,10 +444,7 @@ echoBlock('block-cust-ref',
     $custref_empty
 );
 
-// Faktura-nr, dato, forfald
-// RETTET: en kreditnota har intet invoice_no (kun sit eget, separate credit_note_no - se next_credit_note_no,
-// inc/db_connect.inc.php) - viste derfor fejlagtigt "@DRAFT", selvom kreditnotaen er en fuldt bogført,
-// uforanderlig transaktion i samme øjeblik den oprettes, aldrig en reel kladde.
+// Faktura-nr, dato, forfald - en kreditnota viser sit eget credit_note_no.
 $is_credit_note = !empty($inv['credit_ref']);
 if ($is_credit_note) {
     $f_no_label = lang('@Credit Note No');
@@ -524,13 +511,21 @@ if (count($vat_by_rate) <= 1) {
     $only = array_key_first($vat_by_rate);
     $total_html .= '<tr><td>'.lang('@VAT').($only !== null ? ' '.fmt_pct((float)$only).' %' : '').':</td><td align="right">'.fmt_dk($vat).'</td></tr>';
 } else {
+    // Momslinjerne pr. sats skal give momstotalen (den bogførte, afrundet samlet): hver afrundet for sig kunne de give en
+    // øre mere eller mindre (25,025 + 1,206 = 25,03 + 1,21 = 26,24 mod 26,23). Forskellen lægges på den største sats.
+    $vr_shown = array_map(fn($v) => round($v[1], 2), $vat_by_rate);
+    $vr_diff  = round($vat - array_sum($vr_shown), 2);
+    if (abs($vr_diff) >= 0.005 && abs($vr_diff) <= 0.05) {
+        $vr_big = array_key_first($vat_by_rate);
+        foreach ($vat_by_rate as $vr => $vv) if (abs($vv[0]) > abs($vat_by_rate[$vr_big][0])) $vr_big = $vr;
+        $vr_shown[$vr_big] = round($vr_shown[$vr_big] + $vr_diff, 2);
+    }
     foreach ($vat_by_rate as $vr => [$vr_base, $vr_vat]) {
-        $total_html .= '<tr><td>'.sprintf(lang('@VAT %s %% of %s'), fmt_pct((float)$vr), fmt_dk(round($vr_base, 2))).':</td><td align="right">'.fmt_dk(round($vr_vat, 2)).'</td></tr>';
+        $total_html .= '<tr><td>'.sprintf(lang('@VAT %s %% of %s'), fmt_pct((float)$vr), fmt_dk(round($vr_base, 2))).':</td><td align="right">'.fmt_dk($vr_shown[$vr]).'</td></tr>';
     }
 }
 $total_html .= '<tr style="font-size:1.2em;font-weight:bold;border-top:2px solid var(--border-dark);"><td>'.lang('@Total').':</td><td align="right">'.fmt_dk($sub+$vat).' '.$cur.'</td></tr>';
-// RETTET: en faktura i fremmed valuta viste kun momsen i fakturaens valuta - når der faktureres dansk moms
-// i fremmed valuta, skal momsbeløbet også angives i kroner (momsbekendtgørelsen), og kursen bør fremgå
+// Faktureres dansk moms i fremmed valuta, skal momsbeløbet også stå i kroner med kursen (momsbekendtgørelsen).
 $iv_rate = (float)($inv['exch_rate'] ?? 0);
 $iv_base = strtoupper((string)($global_settings['currency'] ?? 'DKK'));
 if ($iv_rate > 0 && strtoupper((string)$cur) !== $iv_base && abs($vat) >= 0.005) {
@@ -582,19 +577,17 @@ echoBlock('block-notes',
 // Footer-blokke
 // (betalingsreferencen kun på en bogført faktura - ikke en kladde uden nummer eller en kreditnota)
 $pay_ref = (!$is_credit_note && !$inv_is_draft && !empty($inv['invoice_no'])) ? tc_payment_ref($inv['invoice_no']) : null;
-echoFooterBlock('foot-pay',     '@Payment', doc_pay_html($settings, $pay_ref));
+require_once __DIR__ . '/inc/shop.inc.php';
+$iv_pay_url = (!$is_credit_note && !$inv_is_draft) ? shop_pay_link($conn, (int)$inv_id) : null;      // (betaling gennem webbutikken)
+echoFooterBlock('foot-pay',     '@Payment', doc_pay_html($settings, $pay_ref)
+    . ($iv_pay_url ? '<br><strong>' . lang('@Pay online:') . '</strong> <a href="' . htmlspecialchars($iv_pay_url) . '" style="word-break:break-all;">' . htmlspecialchars($iv_pay_url) . '</a>' : ''));
 echoFooterBlock('foot-contact', '@Contact', ($settings['company_phone'] ?? '').'<br>'.($settings['company_email'] ?? ''));
-// RETTET: faldt tilbage til et opdigtet MobilePay-nummer ('00000') og en falsk, plausibelt-udseende hjemmeside
-// ('www.company.com') - MobilePay/hjemmeside er reelt OPTIONELLE kontaktkanaler (ikke alle virksomheder har
-// begge), samme princip som telefon/email lige ovenfor allerede følger korrekt (viser blot tomt, ingen
-// fup-fallback) - viser nu kun de linjer der faktisk er udfyldt, ingen opdigtet erstatning for de manglende.
+// Kun de udfyldte kontaktkanaler vises - ingen opdigtet erstatning.
 $online_lines = [];
 if (!empty($settings['company_mobilepay'])) $online_lines[] = lang('@MobilePay') . ': ' . htmlspecialchars($settings['company_mobilepay']);
 if (!empty($settings['company_web']))       $online_lines[] = htmlspecialchars($settings['company_web']);
 echoFooterBlock('foot-online',  '@Online',  implode('<br>', $online_lines));
-// RETTET: samme falske CVR-fallback som $coCVR ovenfor, blot et ANDET falsk tal ('00000000' i stedet for
-// '12345678') - to indbyrdes uenige opdigtede CVR-numre samme faktura, afhængig af hvilken blok man kiggede på.
-// Genbruger nu $coName/$coCVR (allerede rettet ovenfor til ærlige "[mangler]"-mærker).
+// Samme $coName/$coCVR som fakturahovedet ("[mangler]" hvis tomme).
 echoFooterBlock('foot-legal',   '@Legal',   '<strong>'.htmlspecialchars($coName).'</strong><br>'.tc_company_id_short().': '.htmlspecialchars($coCVR) . (tc_register_text() !== '' ? '<br>' . htmlspecialchars(tc_register_text()) : ''));
 
 // NYT: invoice_footer fandtes allerede som en udfyldt værdi i settings-tabellen ("Tak fordi du handler i
@@ -617,16 +610,10 @@ if ($inv_paper_lang_override) {
 }
 echo doc_flow_js('invoice-page', 'block-lines');      // (mange varelinjer skubber totaler og fod ned)
 
-// Betalingshistorik (delvis betaling, 2026-08-20) - kun i den almindelige admin-visning, ikke i den "rene"
-// ?status=sent-visning der bruges til at generere PDF'en til kunden. Viser hver enkelt indbetaling registreret via
-// bankafstemningen (reconcile_action.php), samt restbeløb hvis fakturaen endnu ikke er fuldt betalt.
-// RETTET: nøjagtig samme fejlklasse som lige fundet og rettet i reconcile_action.php - "$inv_total = $sub + $vat"
-// er fakturaens EGEN valuta (fx EUR, den kunden ser i selve fakturahovedet ovenfor - korrekt DÉR), men blev her
-// sammenlignet direkte mod $total_paid, som ALTID er i DKK (de reelle bankbeløb fra invoice_payments). En
-// udenlandsk faktura viste derfor en helt forkert "restbeløb"/betalingshistorik i admin-visningen - kunne vise
-// penge til gode der reelt ikke var der, eller omvendt.
+// Betalingshistorik - kun i den almindelige admin-visning, ikke i ?status=sent-visningen, der danner kundens PDF.
+// Betalingerne er i bogføringsvaluta, så restbeløbet sammenlignes med fakturaens total i bogføringsvaluta.
 if (!$is_sent_view && strtolower($inv['inv_status'] ?? '') !== 'draft') {
-    $pay_res = DB::query($conn, "SELECT payment_date, amount, note FROM invoice_payments WHERE inv_id = $inv_id ORDER BY payment_date ASC, payment_id ASC");
+    $pay_res = DB::query($conn, "SELECT payment_date, amount, note" . cs_writeoff_col($conn) . " FROM invoice_payments WHERE inv_id = $inv_id ORDER BY payment_date ASC, payment_id ASC");
     $payments = [];
     $total_paid = 0;
     if ($pay_res) {
@@ -640,6 +627,15 @@ if (!$is_sent_view && strtolower($inv['inv_status'] ?? '') !== 'draft') {
     if (empty($inv['credit_ref'])) {
         $cn_res = DB::query($conn, "SELECT * FROM invoices WHERE credit_ref = $inv_id ORDER BY inv_date ASC, inv_id ASC");
         if ($cn_res) while ($cn = DB::fetch_assoc($cn_res)) { $cn['total'] = invoice_dkk_totals($conn, (int)$cn['inv_id'])['incl'];  $credit_notes[] = $cn; }
+        // Tilbagebetalinger til kunden er registreret på kreditnotaen - de hører med her (som invoice_open_dkk()); før stod
+        // fakturaen bagefter stadig med "kunden har penge til gode"
+        foreach ($credit_notes as $cn) {
+            $rf_res = DB::query($conn, "SELECT payment_date, amount, note FROM invoice_payments WHERE inv_id = " . (int)$cn['inv_id'] . " ORDER BY payment_date ASC, payment_id ASC");
+            while ($rf_res && ($p = DB::fetch_assoc($rf_res))) {
+                $p['note'] = lang('@Refund paid out') . (trim((string)($p['note'] ?? '')) !== '' ? ' - ' . $p['note'] : '');
+                $payments[] = $p;  $total_paid += (float)$p['amount'];
+            }
+        }
     }
     // Bogførte rykkergebyrer - en del af det kunden skylder på fakturaen
     $inv_fees = [];
@@ -657,7 +653,7 @@ if (!$is_sent_view && strtolower($inv['inv_status'] ?? '') !== 'draft') {
         echo '<table style="width:100%; border-collapse:collapse; font-size:0.9em;">';
         foreach ($payments as $p) {
             // En afskrivning gemmes som en "betaling" - den stod som en indbetaling i grønt; nu med sin tekst
-            $p_wo = cs_is_writeoff_note((string)($p['note'] ?? ''));
+            $p_wo = cs_payment_is_writeoff($p);
             echo '<tr style="border-bottom:1px solid var(--border-color);">'
                . '<td style="padding:6px 0;">' . date(CONF_DATE_FORMAT, strtotime($p['payment_date']))
                . (trim((string)($p['note'] ?? '')) !== '' ? ' &nbsp;<span style="color:var(--text-muted); font-size:0.9em;">' . htmlspecialchars((string)$p['note']) . '</span>' : '') . '</td>'
@@ -668,7 +664,7 @@ if (!$is_sent_view && strtolower($inv['inv_status'] ?? '') !== 'draft') {
             echo '<tr style="border-bottom:1px solid var(--border-color);">'
                . '<td style="padding:6px 0;">' . date(CONF_DATE_FORMAT, strtotime($fr['fee_date'])) . ' &nbsp;<span style="color:var(--text-muted); font-size:0.9em;">'
                . htmlspecialchars(sprintf(lang('@Reminder fee, reminder no. %d, invoice #%s'), (int)$fr['reminder_no'], str_pad((string)$inv['invoice_no'], 6, '0', STR_PAD_LEFT))) . '</span></td>'
-               . '<td style="padding:6px 0; text-align:right; color:var(--color-warning);">+' . fmt_dk((float)$fr['amount']) . ' ' . $paid_cur . '</td></tr>';
+               . '<td style="padding:6px 0; text-align:right; color:var(--text-warning);">+' . fmt_dk((float)$fr['amount']) . ' ' . $paid_cur . '</td></tr>';
         }
         foreach ($credit_notes as $cn) {
             $cn_label = lang('@Credit Note') . ' ' . (!empty($cn['credit_note_no']) ? 'KN-' . str_pad($cn['credit_note_no'], 6, '0', STR_PAD_LEFT) : '');
@@ -682,7 +678,7 @@ if (!$is_sent_view && strtolower($inv['inv_status'] ?? '') !== 'draft') {
         // Restbeløbet afgør teksten, ikke status: en krediteret faktura kan skylde et gebyr, og en betalt faktura der
         // krediteres bagefter, giver kunden penge til gode (før stod begge som "Krediteret" / "Fuldt betalt")
         if ($remaining > 0.01) {
-            echo '<span>' . lang('@Remaining balance') . ':</span><span style="color:var(--color-warning);">' . fmt_dk($remaining) . ' ' . $paid_cur . '</span>';
+            echo '<span>' . lang('@Remaining balance') . ':</span><span style="color:var(--text-warning);">' . fmt_dk($remaining) . ' ' . $paid_cur . '</span>';
         } elseif ($remaining < -0.01) {
             echo '<span>' . lang('@The customer has a credit balance (to be refunded)') . ':</span><span style="color:var(--color-info);">' . fmt_dk(-$remaining) . ' ' . $paid_cur . '</span>';
         } elseif (strtolower($inv['inv_status'] ?? '') === 'credited') {
@@ -708,11 +704,7 @@ echo doc_design_js(['paper' => 'invoice-page', 'layout' => $il_id, 'doc' => 'inv
     't' => ['title' => lang('@Invoice layout')]]);
 ?>
 <script>
-// RETTET (§bugs-batch-22-review): save_layout.php og send_invoice_action.php
-// kræver nu begge en gyldig CSRF-token (se inc/auth.inc.php) - denne side
-// bygger sin egen <head> fra bunden og går ikke gennem htm_Header(), så
-// tokenen skal indlejres eksplicit her for at de to fetch()-kald nedenfor
-// (saveToDB/generateAndSendInvoice) stadig kan virke.
+// Siden bygger sin egen <head> (ikke htm_Header()) - CSRF-nøglen indlejres her til fetch()-kaldene nedenfor.
 const CSRF_TOKEN = <?php echo json_encode(csrf_token()); ?>;
 // Kun "brug til denne kladde" er fakturaens egen - resten af layout-/designhandlingerne er i doc_design_js()
 function ilAssign(useDefault) {

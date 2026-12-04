@@ -1,4 +1,4 @@
-<?php # /db-setup/migration_projects.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /db-setup/migration_projects.php v:1.3.1 d:2026-11-21 i:evs
 /**
  * Migration: Projekt-modul
  *
@@ -41,14 +41,14 @@ if (DB::is_sqlite()) {
     $projects_table_exists = ($res && DB::num_rows($res) > 0);
 }
 if (!$projects_table_exists) {
-    echo "❌ Tabellen 'projects' findes ikke endnu. Kør db-setup/create_all_tables.php først (opretter hele grundskemaet, inkl. projects).\n";
+    echo ('❌ [' . lang('@ERROR') . '] ' . lang("@The table 'projects' does not exist yet. Run db-setup/create_all_tables.php first (creates the whole base schema, incl. projects).") . "\n");
     exit;
 }
 
 $upgrade_key = 'add_projects_module_v1_3';
 $check2 = DB::query($conn, "SELECT id FROM system_migrations WHERE migration_key = '$upgrade_key'");
 if (DB::num_rows($check2) > 0) {
-    echo "Migration '$upgrade_key' er allerede anvendt. Springer over.\n";
+    echo (sprintf(lang("@Migration '%s' has already been applied. Skipping."), $upgrade_key) . "\n");
     exit;
 }
 
@@ -120,13 +120,13 @@ try {
     if (!empty($errors)) throw new Exception(implode("\n", $errors));
 
     DB::commit($conn);
-    echo "✅ Migration '$upgrade_key' gennemført uden fejl.\n";
-    echo "   - expenses.exp_type tilføjet (DEFAULT 'expense')\n";
-    echo "   - projects.note_expenses, note_income, note_general tilføjet\n";
+    echo ('✅ ' . sprintf(lang("@Migration '%s' completed without errors."), $upgrade_key) . "\n");
+    echo ('   - ' . lang("@expenses.exp_type added (DEFAULT 'expense')") . "\n");
+    echo ('   - ' . lang('@projects.note_expenses, note_income, note_general added') . "\n");
 
 } catch (Exception $e) {
     DB::rollback($conn);
-    echo "❌ Migration fejlede — alle ændringer er rullet tilbage.\n";
+    echo ('❌ [' . lang('@ERROR') . '] ' . lang('@Migration failed — all changes have been rolled back.') . "\n");
     echo $e->getMessage() . "\n";
 }
 ?>

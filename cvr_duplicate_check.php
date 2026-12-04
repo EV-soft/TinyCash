@@ -1,4 +1,4 @@
-<?php # /cvr_duplicate_check.php v:1.0.0 d:2026-09-15 i:evs
+<?php # /cvr_duplicate_check.php v:1.0.1 d:2026-11-14 i:evs
 # NY (bruger-anmodet, "kan bogholderen ønske sig mere"): lille JSON-endepunkt
 # der advarer - blokerer IKKE - hvis et CVR-nummer allerede er registreret på
 # en ANDEN kunde eller leverandør. To poster for samme firma splitter

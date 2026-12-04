@@ -16,12 +16,14 @@
     "company_id": {
         "label": "@Company code (įmonės kodas)",
         "short": "Į. k.",
+        "example": "123456789",
         "regex": "^[0-9]{9}$",
         "registry": null,
         "checksum": "lt_mod11"
     },
     "vat_id": {
         "prefix": "LT",
+        "example": "LT123456789",
         "regex": "^LT([0-9]{9}|[0-9]{12})$",
         "derive": false
     },

@@ -1,4 +1,4 @@
-<?php # /db-setup/migrate_auto_backup_indexes.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /db-setup/migrate_auto_backup_indexes.php v:1.3.2 d:2026-11-28 i:evs
 // Skift til projektroden så auth.inc.php's CWD-relative includes ('inc/...')
 // virker når scriptet køres direkte fra db-setup/ (ellers 500).
 chdir(dirname(__DIR__));
@@ -9,20 +9,9 @@ if (!isset($_SESSION['user_role']) || $_SESSION['user_role'] !== 'admin') {
 require_once __DIR__ . '/../inc/db_connect.inc.php';
 header('Content-Type: text/plain; charset=utf-8');
 
-// RETTET (bruger-rapporteret: langsom sidevisning ved sideskift på en
-// installation): inc/auto_backup.inc.php's auto_backup_check() kører på
-// HVER sidevisning (via htm_Footer()) og udfører - når 7+ dage er gået -
-// op til 3 COUNT(*)-forespørgsler mod audit_log/expenses/journal for at
-// afgøre om noget er ændret siden sidste backup (invoices/transactions har
-// ingen created_at-kolonne og rammes derfor slet ikke af disse forespørgsler
-// - kun de tre nedenfor er reelt relevante). Ingen af de tre havde noget
-// indeks på den filtrerede kolonne, så hver forespørgsel var en fuld
-// tabel-scanning - værre jo mere bogføringshistorik installationen har.
-// Selve gentagelses-fejlen (manglende tidsstempel-gemning ved fejlende
-// backup) er rettet direkte i inc/auto_backup.inc.php - dette indeks er et
-// ekstra lag, så selv det legitime tjek hver 7. dag er hurtigt, og så andre
-// nuværende/fremtidige forespørgsler mod de samme kolonner også får gavn.
-echo "Motor: $db_type\n";
+// Indeks på de kolonner auto_backup_check() tæller på (audit_log/expenses/journal) - ellers en fuld tabelscanning
+// ved hvert tjek, værre jo mere historik.
+echo (sprintf(lang('@Engine: %s'), $db_type) . "\n");
 
 $indexes = [
     ['name' => 'idx_audit_log_date',  'table' => 'audit_log', 'column' => 'log_date'],
@@ -46,15 +35,15 @@ foreach ($indexes as $idx) {
     }
 
     if ($has_index) {
-        echo "[SPRUNGET OVER] Indekset '$name' findes allerede på $table.\n";
+        echo ('[' . lang('@SKIPPED') . '] ' . sprintf(lang("@The index '%s' already exists on %s."), $name, $table) . "\n");
         continue;
     }
 
     if (DB::query($conn, "CREATE INDEX $name ON $table($col)")) {
-        echo "[OK] Indeks '$name' oprettet på $table.$col.\n";
+        echo ('[OK] ' . sprintf(lang("@Index '%s' created on %s.%s."), $name, $table, $col) . "\n");
     } else {
-        echo "[FEJL] Kunne ikke oprette indekset '$name': " . DB::error($conn) . "\n";
+        echo ('[' . lang('@ERROR') . '] ' . sprintf(lang("@Could not create the index '%s':"), $name) . ' ') . DB::error($conn) . "\n";
     }
 }
 
-echo "\nFærdig.\n";
+echo ("\n" . lang('@Done.') . "\n");

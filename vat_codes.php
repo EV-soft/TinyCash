@@ -1,4 +1,4 @@
-<?php # /vat_codes.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /vat_codes.php v:1.3.5 d:2026-12-02 i:evs
 # Oversigt over momskoder/-satser + formular til at tilføje en ny (selve
 # gem/opdater-logikken ligger i vat_save.php, som nu også flasher en evt.
 # fejlbesked hertil i stedet for et råt die(), se dens header).
@@ -19,18 +19,17 @@ if (isset($_GET['delete'])) {
     // Hent momskodens data FØR sletning, til revisionssporet.
     $old_res = DB::query($conn, "SELECT vat_id, vat_name, vat_rate, vat_account FROM vat_codes WHERE vat_id = '$id'");
     $old_row = $old_res ? DB::fetch_assoc($old_res) : null;
-    // RETTET: en momskode der stadig bruges af konti kunne slettes - kontiene pegede så på en kode der ikke fandtes,
-    // og momsrapportens grundlag for den kode stod uden navn/sats. Den skal fjernes fra kontiene først.
+    // En momskode, som konti bruger, kan ikke slettes - den skal fjernes fra kontiene først.
     $used = DB::fetch_row(DB::query($conn, "SELECT COUNT(*) FROM accounts WHERE vat_code = '$id'"));
     if ($used && (int)$used[0] > 0) {
         flash(sprintf(lang('@The VAT code is used by %d account(s) and cannot be deleted.'), (int)$used[0]), 'error');
         redirect("vat_codes.php");
     }
     if (!$old_row) redirect('vat_codes.php', '@Not found - it may already have been deleted.', 'error');
-    if (DB::query($conn, "DELETE FROM vat_codes WHERE vat_id = '$id'")) {
-        log_action($conn, 'DELETE_VAT_CODE', 'vat_codes', 0, $old_row, null);
-    }
-    redirect('vat_codes.php', '@VAT code deleted.');      // RETTET: en slettet momskode gav ingen bekræftelse
+    // (meldte "slettet", også når DELETE fejlede)
+    if (!DB::query($conn, "DELETE FROM vat_codes WHERE vat_id = '$id'")) redirect('vat_codes.php', lang('@Error saving to database:') . ' ' . htmlspecialchars((string)DB::error($conn)), 'error');
+    log_action($conn, 'DELETE_VAT_CODE', 'vat_codes', 0, $old_row, null);
+    redirect('vat_codes.php', '@VAT code deleted.');
 }
 
 htm_Header('@VAT Codes');
@@ -43,18 +42,12 @@ flash_render();
 echo "<div style='max-width:800px; margin:0 auto;'>";
 
     // Oversigt
-    // RETTET: erstattet den håndrullede <table> med htm_Table. Tilføjede samtidig htmlspecialchars på
-    // vat_id/vat_name (manglede FØR helt - lav risiko her da siden er admin-only, men billigt at rette når
-    // linjerne alligevel skulle omskrives).
     htm_Card_('@VAT Codes', '600');
     $vc_has_type = db_has_column($conn, 'vat_codes', 'vat_type');
     $vat_type_labels = tc_vat_type_labels();
     $vat_rows = [];
     $res = DB::query($conn, "SELECT * FROM vat_codes ORDER BY vat_id ASC");
     while ($row = DB::fetch_assoc($res)) {
-        // RETTET: den faktiske kolonne hedder vat_account, ikke vat_acc_id
-        // (som denne linje hidtil læste) - visningen viste derfor altid "-"
-        // uanset hvad der reelt var gemt.
         $acc_id = $row['vat_account'] ?? '-';
 
         // Erstattet det hårdkodede, danske "Slet?" onclick-confirm (uden om
@@ -73,7 +66,7 @@ echo "<div style='max-width:800px; margin:0 auto;'>";
         $vat_rows[] = [
             '<b>'.htmlspecialchars($row['vat_id']).'</b>',
             htmlspecialchars($row['vat_name']),
-            '<div style="text-align:center;">'.$row['vat_rate'].'%</div>',
+            '<div style="text-align:center;">'.fmt_pct($row['vat_rate']).'%</div>',
             '<div style="text-align:right;">'.htmlspecialchars((string)$acc_id).'</div>',
         ];
         if ($vc_has_type) $vat_rows[count($vat_rows) - 1][] = htmlspecialchars($vat_type_labels[$row['vat_type'] ?? ''] ?? (string)($row['vat_type'] ?? ''));
@@ -90,12 +83,10 @@ echo "<div style='max-width:800px; margin:0 auto;'>";
         <?php csrf_field(); ?>
         <div style="display: grid; grid-template-columns: 1fr 2fr 1fr 1fr; gap: 10px; align-items: end;">
             <?php 
-                htm_Field('🔑', 'ID', 'vat_id', '', 'text', null, 'required placeholder="f.eks. S25"');
+                htm_Field('🔑', 'ID', 'vat_id', '', 'text', null, 'required', plho: sprintf(lang('@e.g. %s'), 'S25'));
                 htm_Field('📝', '@Name', 'vat_name', '', 'text', null, 'required');
                 htm_Field('📊', '%', 'vat_rate', (string)tc_vat_std_rate(), 'number');
-                // RETTET: feltet hed hidtil "vat_acc_id", men vat_save.php læser $_POST['vat_account'] og
-                // DB-kolonnen hedder samme - mismatchet betød at kontonummeret aldrig blev gemt (endte altid som
-                // NULL uanset hvad brugeren indtastede).
+                // Feltet hedder vat_account - som kolonnen og vat_save.php.
                 htm_Field('📑', '@Account', 'vat_account', '', 'number', null, 'required');
                 if ($vc_has_type) {
                     echo '<div style="grid-column: span 4;">';

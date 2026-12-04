@@ -1,4 +1,4 @@
-<?php # /program_backup.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /program_backup.php v:1.3.1 d:2026-11-13 i:evs
 # (Lang vejledning flyttet til hjælpesystemet, vist inline)
 ob_start();
 require_once 'inc/auth.inc.php';

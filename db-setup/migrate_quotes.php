@@ -1,4 +1,4 @@
-<?php # /db-setup/migrate_quotes.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /db-setup/migrate_quotes.php v:1.3.2 d:2026-11-28 i:evs
 // Skift til projektroden så auth.inc.php's CWD-relative includes ('inc/...')
 // virker når scriptet køres direkte fra db-setup/ (ellers 500).
 chdir(dirname(__DIR__));
@@ -9,42 +9,14 @@ if (!isset($_SESSION['user_role']) || $_SESSION['user_role'] !== 'admin') {
 require_once __DIR__ . '/../inc/db_connect.inc.php';
 header('Content-Type: text/plain; charset=utf-8');
 
-// NY FUNKTION: Tilbud/Ordrebekræftelse (bruger-anmodet, fra "hvilke
-// funktioner mangler TinyCash"-gennemgangen). To NYE, selvstændige tabeller
-// (quotes/quote_lines) - IKKE en udvidelse af invoices/invoice_lines, fordi
-// et tilbud/en ordrebekræftelse bevidst er et FØR-bogholderi-dokument: intet
-// heraf må nogensinde røre journal/ledger, momsopgørelsen eller den
-// aldersfordelte restanceliste, før det reelt er blevet til en rigtig
-// faktura. At blande det ind i invoices-tabellen ville kræve ekstra
-// WHERE-filtrering i hver eneste eksisterende rapport, der allerede
-// forudsætter at enhver invoices-række er en rigtig faktura (aging_report,
-// vat_report, report_income, sales_hub) - en reel risiko for at et tilbud
-// ved en fejl kunne lække ind i et regnskabstal. Adskilte tabeller gør denne
-// klasse fejl umulig i stedet for blot usandsynlig.
-//
-// "Tilbud" og "Ordrebekræftelse" er bevidst SAMME underliggende dokument,
-// ikke to separate moduler - kun titlen på selve udskriften (quote_view.php)
-// skifter afhængig af status ('sent' = Tilbud, 'accepted'/'converted' =
-// Ordrebekræftelse), præcis som e-conomic/Billy/Dinero også gør det i
-// praksis. Godkendes tilbuddet, konverteres det til en helt almindelig
-// KLADDE-faktura (samme "generér en kladde, aldrig bogført direkte"-princip
-// som recurring_invoices, se inc/recurring_invoices.inc.php) - hele den
-// eksisterende, allerede grundigt testede bogførings-pipeline (invoice_
-// edit.php -> invoice_post_action.php) genbruges uændret derfra.
-echo "Motor: $db_type\n\n";
-
-function mq_table_exists($conn, $name) {
-    if (DB::is_sqlite()) {
-        $res = DB::query($conn, "SELECT name FROM sqlite_master WHERE type='table' AND name='$name'");
-        return ($res && $res->fetch());
-    }
-    $res = DB::query($conn, "SHOW TABLES LIKE '$name'");
-    return ($res && DB::num_rows($res) > 0);
-}
+// Tilbud/ordrebekræftelse i egne tabeller (quotes/quote_lines) - et tilbud må aldrig lække ind i regnskabstal, og
+// alle rapporter går ud fra, at en invoices-række er en rigtig faktura. Samme dokument hedder Tilbud eller
+// Ordrebekræftelse efter status; et godkendt tilbud bliver en almindelig fakturakladde.
+echo (sprintf(lang('@Engine: %s'), $db_type) . "\n\n");
 
 // --- 1. Tabellen 'quotes' ---
-if (mq_table_exists($conn, 'quotes')) {
-    echo "[SPRUNGET OVER] Tabellen 'quotes' findes allerede.\n";
+if (db_has_table($conn, 'quotes')) {
+    echo ('[' . lang('@SKIPPED') . '] ' . sprintf(lang("@The table '%s' already exists."), 'quotes') . "\n");
 } else {
     $sql = DB::is_sqlite()
         ? "CREATE TABLE quotes (
@@ -82,15 +54,15 @@ if (mq_table_exists($conn, 'quotes')) {
               created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
           ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
     if (DB::query($conn, $sql)) {
-        echo "[OK] Tabellen 'quotes' oprettet.\n";
+        echo ('[OK] ' . sprintf(lang("@The table '%s' was created."), 'quotes') . "\n");
     } else {
-        echo "[FEJL] " . DB::error($conn) . "\n";
+        echo ('[' . lang('@ERROR') . '] ') . DB::error($conn) . "\n";
     }
 }
 
 // --- 2. Tabellen 'quote_lines' ---
-if (mq_table_exists($conn, 'quote_lines')) {
-    echo "[SPRUNGET OVER] Tabellen 'quote_lines' findes allerede.\n";
+if (db_has_table($conn, 'quote_lines')) {
+    echo ('[' . lang('@SKIPPED') . '] ' . sprintf(lang("@The table '%s' already exists."), 'quote_lines') . "\n");
 } else {
     $sql = DB::is_sqlite()
         ? "CREATE TABLE quote_lines (
@@ -114,9 +86,9 @@ if (mq_table_exists($conn, 'quote_lines')) {
               proj_id INT
           ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
     if (DB::query($conn, $sql)) {
-        echo "[OK] Tabellen 'quote_lines' oprettet.\n";
+        echo ('[OK] ' . sprintf(lang("@The table '%s' was created."), 'quote_lines') . "\n");
     } else {
-        echo "[FEJL] " . DB::error($conn) . "\n";
+        echo ('[' . lang('@ERROR') . '] ') . DB::error($conn) . "\n";
     }
 }
 
@@ -124,21 +96,19 @@ if (mq_table_exists($conn, 'quote_lines')) {
 //     tilbud/ordrebekræftelser, adskilt fra invoice_no_counter, så de to
 //     nummerserier aldrig blander sig. Samme mønster som next_invoice_no()/
 //     next_voucher_no() i inc/db_connect.inc.php. ---
-if (mq_table_exists($conn, 'quote_no_counter')) {
-    echo "[SPRUNGET OVER] Tabellen 'quote_no_counter' findes allerede.\n";
+if (db_has_table($conn, 'quote_no_counter')) {
+    echo ('[' . lang('@SKIPPED') . '] ' . sprintf(lang("@The table '%s' already exists."), 'quote_no_counter') . "\n");
 } else {
     $sql = DB::is_sqlite()
         ? "CREATE TABLE quote_no_counter (id INTEGER PRIMARY KEY, next_no INTEGER NOT NULL)"
         : "CREATE TABLE quote_no_counter (id INT PRIMARY KEY, next_no INT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
     if (DB::query($conn, $sql)) {
         DB::insert($conn, 'quote_no_counter', ['id' => 1, 'next_no' => 1]);
-        echo "[OK] Tabellen 'quote_no_counter' oprettet og sat til at starte ved 1.\n";
+        echo ('[OK] ' . lang("@The table 'quote_no_counter' was created and set to start at 1.") . "\n");
     } else {
-        echo "[FEJL] " . DB::error($conn) . "\n";
+        echo ('[' . lang('@ERROR') . '] ') . DB::error($conn) . "\n";
     }
 }
 
-echo "\nFærdig. Du kan nu oprette tilbud under Salg -> Tilbud.\n";
-echo "Et tilbud påvirker ALDRIG hovedbogen, momsopgørelsen eller restancelisten -\n";
-echo "kun når det konverteres til en rigtig faktura (efter kundens accept)\n";
-echo "opstår der en almindelig fakturakladde, som bogføres helt normalt derfra.\n";
+echo ("\n" . lang('@Done. You can now create quotes under Sales -> Quotes.') . "\n");
+echo (lang('@A quote NEVER affects the general ledger, the VAT return or the aged receivables list - only when it is converted into a real invoice (after the customer accepts) is an ordinary draft invoice created, which is posted as normal from there.') . "\n");

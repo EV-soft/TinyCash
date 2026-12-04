@@ -1,4 +1,4 @@
-<?php # /quote_actions.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /quote_actions.php v:1.3.3 d:2026-12-02 i:evs
 # NY FUNKTION: Tilbud/Ordrebekræftelse (bruger-anmodet) - statusskift.
 # Tilstandsmaskine: draft -> sent -> accepted/rejected -> (accepted) converted.
 # "reopen" giver en fortrydelsesvej tilbage til draft fra sent/rejected (IKKE
@@ -34,8 +34,7 @@ if ($action === 'mark_sent') {
     exit;
 }
 
-// RETTET: et tilbud kunne accepteres (og derefter konverteres til faktura med tilbuddets priser), selvom dets
-// gyldighed var udløbet - virksomheden er ikke bundet af et udløbet tilbud. Genåbn det og forlæng gyldigheden.
+// Et udløbet tilbud kan ikke accepteres - det genåbnes og forlænges først.
 if ($action === 'mark_accepted' && !empty($q['valid_until']) && $q['valid_until'] < date('Y-m-d')) {
     redirect('quote_list.php', '@The quote has expired and cannot be accepted - reopen it and extend the validity date first.', 'error');
 }
@@ -70,7 +69,7 @@ if ($action === 'reopen') {
 }
 
 if ($action === 'convert') {
-    if (!tc_customer_ok($conn, (int)$q['cust_id'])) redirect('quote_list.php', '@The customer is in the trash bin - restore the customer first.', 'error');      // RETTET: dannede et dokument til en kunde i papirkurven
+    if (!tc_customer_ok($conn, (int)$q['cust_id'])) redirect('quote_list.php', '@The customer is in the trash bin - restore the customer first.', 'error');
     // Atomisk claim FØRST - kun ét konverteringsforsøg må reelt oprette en
     // faktura, uanset dobbeltklik/to samtidige faner (samme TOCTOU-princip
     // som resten af appens statusskift).
@@ -83,8 +82,8 @@ if ($action === 'convert') {
 
         $s = get_settings($conn);
         $module_projects = !empty($s['module_projects']) && $s['module_projects'] == '1';
-        $proj_sql = ($module_projects && !empty($q['proj_id'])) ? (int)$q['proj_id'] : 'NULL';
-        // RETTET: altid 8 dage - nu kundens betalingsfrist (kundekortet), som dublet og faste fakturaer bruger
+        $proj_sql = $module_projects ? tc_new_doc_proj_sql($conn, $q['proj_id'] ?? 0) : 'NULL';      // (kun et aktivt projekt følger med)
+        // Kundens betalingsfrist (kundekortet), som dublet og faste fakturaer bruger.
         $qc_days  = DB::fetch_assoc(DB::query($conn, "SELECT cust_payment_days FROM customers WHERE cust_id = " . (int)$q['cust_id']));
         $due_days = max(0, (int)($qc_days['cust_payment_days'] ?? 8));
         $inv_date = date('Y-m-d');
@@ -92,10 +91,7 @@ if ($action === 'convert') {
         $cust_ref = DB::escape($conn, $q['cust_reference'] ?? '');
         $note     = DB::escape($conn, $q['quote_note'] ?? '');
         $deliv    = DB::escape($conn, $q['delivery_address'] ?? '');
-        // RETTET: hardkodede 'DKK' herunder ignorerede virksomhedens faktisk konfigurerede basisvaluta
-        // (Firmaindstillinger -> Valuta, det samme felt quote_view.php selv læser til at VISE tilbuddets beløb
-        // med) - en faktura oprettet herfra ville altså kunne blive tagget forkert som DKK, selvom tilbuddet blev
-        // vist og godkendt i en anden valuta. Samme fejlklasse som denne sessions
+        // Firmaets bogføringsvaluta (som quote_view.php viser tilbuddet i).
         $inv_currency = DB::escape($conn, $s['currency'] ?? 'DKK');
 
         // Samme princip som recurring_invoices/inc/recurring_invoices.inc.php:
@@ -115,11 +111,13 @@ if ($action === 'convert') {
         while ($l = DB::fetch_assoc($lines_res)) {
             if ($oss_cc !== null) $l['line_vat_rate'] = oss_map_rate($oss_cc, (float)$l['line_vat_rate']);
             $txt = DB::escape($conn, $l['line_text']);
-            $lproj_sql = !empty($l['proj_id']) ? (int)$l['proj_id'] : $proj_sql;
-            DB::query($conn, "INSERT INTO invoice_lines
+            // (linjerne fik deres projekt, også når projektmodulet var slået fra og hovedet derfor intet havde)
+            $lproj_sql = ($module_projects && !empty($l['proj_id'])) ? tc_new_doc_proj_sql($conn, $l['proj_id']) : $proj_sql;
+            // (en afvist linje blev ikke opdaget - kladden blev gemt uden den, og tilbuddet stod som konverteret)
+            if (!DB::query($conn, "INSERT INTO invoice_lines
                 (inv_id, line_text, quantity, price_each, line_vat_rate, prod_id, proj_id)
                 VALUES ($new_inv_id, '$txt', " . (float)$l['quantity'] . ", " . (float)$l['price_each'] . ", "
-                . (float)$l['line_vat_rate'] . ", " . (int)$l['prod_id'] . ", $lproj_sql)");
+                . (float)$l['line_vat_rate'] . ", " . (int)$l['prod_id'] . ", $lproj_sql)")) throw new Exception('insert_failed');
         }
 
         DB::query($conn, "UPDATE quotes SET converted_invoice_id = $new_inv_id WHERE quote_id = $id");

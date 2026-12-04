@@ -1,4 +1,4 @@
-<?php # /inc/auto_backup_integration.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /inc/auto_backup_integration.php v:1.3.2 d:2026-11-24 i:evs
 # gendannelsesvejledningen nævner nu det indbyggede offline-dekrypteringsværktøj før openssl-kommandoen, bruger-anmodet
 // ════════════════════════════════════════════════════════════════════════════
 // INTEGRATION — to steder skal ændres i eksisterende filer:
@@ -9,9 +9,6 @@
 // if (function_exists('auto_backup_check') && isset($GLOBALS['conn'])) { auto_backup_check($GLOBALS['conn']); }
 // Og øverst i htm_Footer eller i htm_Header: require_once __DIR__. '/auto_backup.inc.php';
 // ── 2. backup.php → kald render_auto_backup_settings($conn) ─────────────────
-// RETTET: kaldtes FØR fra company_settings.php - flyttet til backup.php's egen "🤖 Automatisk Backup"-sektion,
-// samlet med resten af alt der hedder backup i stedet for spredt ud på en side om firmanavn/moms/valuta. Se
-// nedenfor for selve kaldet.
 
 // ════════════════════════════════════════════════════════════════════════════
 // BACKUP-SEKTION til backup.php
@@ -49,7 +46,7 @@ function render_auto_backup_settings($conn) {
     }
     // Ryd den gamle master-kodeord-værdi ud af databasen (efter den er sat i env.ini).
     if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['remove_db_password'])) {
-        DB::query($conn, "DELETE FROM settings WHERE setting_key = 'auto_backup_password'");
+        setting_delete($conn, 'auto_backup_password');
         htm_Alert(lang('@Master password removed from the database.'), 'success');
         $pass_in_db = false;
     }
@@ -90,19 +87,17 @@ function render_auto_backup_settings($conn) {
         echo '<div style="color:var(--color-danger); margin-top:6px;"><i class="fa fa-exclamation-triangle"></i> ' . $last_error . '</div>';
     }
     if (!function_exists('openssl_encrypt')) {
-        echo '<div style="color:var(--color-warning); margin-top:6px;"><i class="fa fa-lock"></i> ' . lang('@Warning: openssl not available — backups will be sent unencrypted') . '</div>';
+        echo '<div style="color:var(--text-warning); margin-top:6px;"><i class="fa fa-lock"></i> ' . lang('@Warning: openssl not available — backups will be sent unencrypted') . '</div>';
     }
     echo '</div>';
 
     // ── Master-kodeord: styres i inc/data/env.ini, aldrig i databasen ───────
-    // RETTET: env.ini flyttet til inc/data/env.ini (konsolidering af installationsspecifikke data) -
-    // tekststrengene herunder opdateret, hvilket bevidst danner NYE lang-nøgler (se languages.json).
     echo '<div style="margin-bottom:15px; padding:12px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-panel); font-size:13px;">';
     echo '<div style="font-weight:bold; margin-bottom:6px;"><i class="fa fa-key"></i> ' . lang('@Master password (encryption)') . '</div>';
     if ($pass_in_env) {
         echo '<div style="color:var(--color-success);">✓ ' . lang('@Configured in inc/data/env.ini — never stored in the database and never emailed.') . '</div>';
     } elseif ($pass_in_db) {
-        echo '<div style="color:var(--color-warning);"><i class="fa fa-exclamation-triangle"></i> ' . lang('@Your master password is still stored in the database, where it leaks into unencrypted data backups. Move it to inc/data/env.ini using the snippet below, then remove the database copy.') . '</div>';
+        echo '<div style="color:var(--text-warning);"><i class="fa fa-exclamation-triangle"></i> ' . lang('@Your master password is still stored in the database, where it leaks into unencrypted data backups. Move it to inc/data/env.ini using the snippet below, then remove the database copy.') . '</div>';
     } else {
         echo '<div style="color:var(--text-muted);">' . lang('@Not set — backups are sent UNENCRYPTED until you add a master password to inc/data/env.ini.') . '</div>';
     }
@@ -115,7 +110,7 @@ function render_auto_backup_settings($conn) {
             echo '<button type="submit" name="remove_db_password" value="1" style="background:var(--color-danger); color:white; border:none; padding:7px 14px; border-radius:4px; cursor:pointer; font-size:13px;"><i class="fa fa-trash"></i> ' . lang('@Remove master password from database') . '</button>';
             echo '</form>';
         } else {
-            echo '<div style="margin-top:8px; font-size:12px; color:var(--color-warning);">' . lang('@Set BACKUP_PASSWORD in inc/data/env.ini first, then reload — a Remove button will appear to delete the database copy.') . '</div>';
+            echo '<div style="margin-top:8px; font-size:12px; color:var(--text-warning);">' . lang('@Set BACKUP_PASSWORD in inc/data/env.ini first, then reload — a Remove button will appear to delete the database copy.') . '</div>';
         }
     }
     echo '</div>';
@@ -155,7 +150,7 @@ function render_auto_backup_settings($conn) {
     echo 'openssl enc -d -aes-256-cbc -pbkdf2 -md sha256 -in tinycash_backup.zip.enc -out backup.zip -pass pass:MASTER_PASSWORD<br><br>';
     echo lang('@Step 2 — Extract the ZIP and replace tinycash.sqlite on the server.');
     echo '</div><br>';
-    echo '<span style="color:var(--color-warning);">'.lang('@The master password is never included in the backup email — supply the one you saved yourself.').'</span>';
+    echo '<span style="color:var(--text-warning);">'.lang('@The master password is never included in the backup email — supply the one you saved yourself.').'</span>';
     echo '</div></details>';
 
     htm_Card_end();

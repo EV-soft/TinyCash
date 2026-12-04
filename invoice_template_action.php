@@ -1,4 +1,4 @@
-<?php # /invoice_template_action.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /invoice_template_action.php v:1.3.3 d:2026-11-28 i:evs
 # NY FUNKTION (bruger-anmodet, "kan bogholderen ønske sig mere", runde 32):
 # lille JSON-endepunkt der lader invoice_edit.php gemme det nuværende sæt
 # fakturalinjer som en navngivet, genbrugelig skabelon, liste eksisterende
@@ -52,9 +52,7 @@ if ($action === 'save') {
     $current_user_id = (int)($_SESSION['user_id'] ?? 0);
     // Skabelon og linjer gemmes samlet - fejlede en linje, stod en halv skabelon tilbage (og svaret sagde success)
     DB::begin_transaction($conn);
-    // RETTET: created_at var datetime('now') - findes kun i SQLite, så det fejlede på MySQL (og linjerne
-    // blev da gemt under template_id 0, mens svaret alligevel sagde success). Tidspunktet laves nu i PHP
-    // (samme format på begge motorer), og en fejlet INSERT stopper med en fejlmelding.
+    // Tidspunktet laves i PHP (datetime('now') findes kun i SQLite); en fejlet INSERT stopper med en fejlmelding.
     $ok_tpl = DB::query($conn, "INSERT INTO invoice_line_templates (name, created_by, created_at) VALUES ('" . DB::escape($conn, $name) . "', $current_user_id, '" . date('Y-m-d H:i:s') . "')");
     $tid = $ok_tpl ? (int)DB::insert_id($conn) : 0;
     if ($tid <= 0) {
@@ -66,8 +64,7 @@ if ($action === 'save') {
     foreach ($lines as $l) {
         $txt = DB::escape($conn, trim($l['line_text'] ?? ''));
         if ($txt === '') continue;
-        // RETTET: tallene kom som (float) af JS'ens parseFloat("1.500,00".replace(',', '.')) = 1,5 - en pris med
-        // tusindtalspunktum blev gemt som 1,50 kr. Feltværdien sendes nu rå og læses med parse_dk_number().
+        // Feltværdierne sendes rå og læses med parse_dk_number() ("1.500,00").
         $qty = parse_dk_number($l['quantity'] ?? 0);
         $prc = parse_dk_number($l['price_each'] ?? 0);
         $vat = tc_pct($l['line_vat_rate'] ?? 0) ?? 0.0;
@@ -75,7 +72,7 @@ if ($action === 'save') {
         // (en vare der ikke findes - slettet i en anden fane - gav en linje der pegede på ingenting, når skabelonen blev indsat)
         if ($pid > 0 && !DB::fetch_assoc(DB::query($conn, "SELECT prod_id FROM products WHERE prod_id = $pid"))) $pid = 0;
         $pid_sql = $pid > 0 ? $pid : 'NULL';
-        // RETTET: linjerabatten blev ikke gemt i skabelonen - linjen fik fuld pris, når skabelonen blev indsat
+        // Linjerabatten gemmes med i skabelonen.
         $has_disc = db_has_column($conn, 'invoice_line_template_items', 'discount_pct');
         $disc = tc_pct($l['discount_pct'] ?? 0) ?? 0.0;
         if (!DB::query($conn, "INSERT INTO invoice_line_template_items (template_id, line_text, quantity, price_each, line_vat_rate, prod_id" . ($has_disc ? ', discount_pct' : '') . ") VALUES ($tid, '$txt', $qty, $prc, $vat, $pid_sql" . ($has_disc ? ", $disc" : '') . ")")) {
@@ -92,8 +89,16 @@ if ($action === 'save') {
 
 if ($action === 'delete') {
     $tid = (int)($_POST['template_id'] ?? 0);
-    DB::query($conn, "DELETE FROM invoice_line_template_items WHERE template_id = $tid");
-    DB::query($conn, "DELETE FROM invoice_line_templates WHERE template_id = $tid");
+    // Samlet: fejlede den anden sletning, stod en tom skabelon tilbage, og svaret sagde success
+    DB::begin_transaction($conn);
+    if (!DB::query($conn, "DELETE FROM invoice_line_template_items WHERE template_id = $tid")
+        || !DB::query($conn, "DELETE FROM invoice_line_templates WHERE template_id = $tid")) {
+        $tpl_err = DB::error($conn);  DB::rollback($conn);
+        http_response_code(500);
+        echo json_encode(['success' => false, 'error' => lang('@Error saving to database:') . ' ' . $tpl_err]);
+        exit;
+    }
+    DB::commit($conn);
     echo json_encode(['success' => true]);
     exit;
 }

@@ -1,26 +1,6 @@
-<?php # /fixed_asset_edit.php v:1.3.1 d:2026-09-15 i:evs
-# NY FUNKTION: Anlægsaktiver/afskrivninger (bruger-anmodet). Opret/redigér et
-# anlægsaktiv. Anskaffelsen bogføres DIREKTE her ved oprettelse (DEBET
-# aktivkonto, KREDIT bank) - IKKE via expense_edit.php, som kun tillader
-# konti af typen 'expense' (et anlægsaktiv er en investering, ikke en udgift).
-# Samme uforanderlighedsprincip som resten af posteringsflowet: er aktivet
-# først bogført (voucher_no sat), kan de finansielle felter (anskaffelsessum/
-# -dato, levetid, scrapværdi, konti) ikke ændres - kun beskrivende felter
-# (navn, beskrivelse, projekt). Rettelser sker via afhændelse + en ny
-# oprettelse, ligesom en fejlregistreret udgift håndteres.
-# v1.3.1: SEVERE FIND (§bugs-batch-28-review) - Save-knappen brugte
-# htm_Button()'s sædvanlige "onclick=...submit()" mønster, MEN POST-
-# håndteringen nedenfor krævede desuden isset($_POST['action_save']) - et
-# mønster lånt fra expense_edit.php, hvor "action_save" derimod er en RIGTIG
-# submit-knaps eget name/value, altid inkluderet ved et klik. Et program-
-# matisk .submit()-kald (JS'ens native HTMLFormElement.submit()) sender
-# ALDRIG den klikkede knaps name/value med - kun en ægte klik-udløst
-# indsendelse gør. Resultatet: et rigtigt museklik på "Gem" gjorde reelt
-# INGENTING - ingen fejlmeddelelse, intet nyt aktiv, formularen nulstillede
-# bare stille til tom igen. Bekræftet direkte (curl uden action_save i
-# POST-kroppen gav 0 nye rækker; med action_save=1 tilføjet virkede det).
-# Rettet ved at fjerne isset()-kravet - siden har kun ét formular/POST-flow,
-# så tjekket var aldrig nødvendigt for at skelne mellem flere knapper.
+<?php # /fixed_asset_edit.php v:1.3.5 d:2026-12-02 i:evs
+# Opret/ret et anlægsaktiv. Anskaffelsen bogføres her (DEBET aktivkonto, KREDIT bank) - et anlæg er en investering,
+# ikke en udgift. Efter bogføringen kan kun navn, beskrivelse og projekt rettes; fejl rettes ved afhændelse + ny.
 ob_start();
 require_once 'inc/auth.inc.php';
 require_once 'inc/db_connect.inc.php';
@@ -68,7 +48,7 @@ $s = get_settings($conn);
 $module_projects = !empty($s['module_projects']) && $s['module_projects'] == '1';
 $proj_options = ['' => lang('@No project')];
 if ($module_projects) {
-    // RETTET: aktivets eget projekt beholdes, også når projektet er afsluttet (ellers blev koblingen fjernet ved gem)
+    // Aktivets eget projekt beholdes, også når projektet er afsluttet.
     $pres = DB::query($conn, "SELECT proj_id, proj_no FROM projects WHERE is_active = 1 OR proj_id = " . (int)($asset['proj_id'] ?? 0) . " ORDER BY proj_no ASC");
     if ($pres) { while ($p = DB::fetch_assoc($pres)) { $proj_options[$p['proj_id']] = htmlspecialchars($p['proj_no']); } }
 }
@@ -77,30 +57,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $name        = trim($_POST['asset_name'] ?? '');
     $description = trim($_POST['description'] ?? '');
     $proj_id     = (int)($_POST['proj_id'] ?? 0);
-    if (!tc_project_ok($conn, $proj_id, $proj_id)) $proj_id = 0;      // RETTET: et projekt-id der ikke findes, blev gemt (løs henvisning i projektregnskabet)
+    if (!tc_project_ok($conn, $proj_id, $proj_id)) $proj_id = 0;
 
     if ($name === '') {
         $err = lang('@Please enter a name for the asset.');
     } elseif ($is_posted) {
         // Kun beskrivende felter kan ændres på et allerede bogført aktiv -
         // samme mønster som expense_edit.php's finansielle lås.
-        DB::query($conn, "UPDATE fixed_assets SET
+        $fa_ok = DB::query($conn, "UPDATE fixed_assets SET
             asset_name = '" . DB::escape($conn, $name) . "',
             description = '" . DB::escape($conn, $description) . "',
             proj_id = " . ($proj_id > 0 ? $proj_id : 'NULL') . "
             WHERE asset_id = $id");
+        if ($fa_ok === false) redirect("fixed_asset_edit.php?id=$id", lang('@Could not save:') . ' ' . htmlspecialchars((string)DB::error($conn)), 'error');      // (stod før "gemt")
         redirect('fixed_asset_list.php', '@Asset saved successfully.');
     } else {
         $acq_date  = trim($_POST['acquisition_date'] ?? date('Y-m-d'));
-        $acq_cost  = parse_dk_number($_POST['acquisition_cost'] ?? 0);
-        // RETTET: anskaffelsen blev bogført uden købsmoms - afhændelsen (fixed_asset_dispose.php) kan udskille salgsmoms,
-        // men købet kunne ikke fradrage købsmomsen: enten blev hele beløbet inkl. moms aktiveret (og afskrevet), eller
-        // banken blev kun krediteret nettobeløbet, selvom der gik mere fra kontoen. Er beløbet inkl. 25 % moms, aktiveres
-        // nu nettobeløbet, momsen debiteres købsmomskontoen, og banken krediteres det fulde beløb.
+        $acq_cost  = parse_dk_money($_POST['acquisition_cost'] ?? 0);
+        // Er beløbet inkl. moms, aktiveres nettobeløbet, momsen debiteres købsmomskontoen, og banken krediteres det hele.
         $acq_gross     = $acq_cost;
         $acq_vat       = !empty($_POST['cost_incl_vat']) ? tc_vat_of_gross((float)$acq_gross) : 0.0;
         $acq_cost      = round($acq_gross - $acq_vat, 2);
-        $residual  = parse_dk_number($_POST['residual_value'] ?? 0);
+        $residual  = parse_dk_money($_POST['residual_value'] ?? 0);
         $life      = max(1, (int)($_POST['useful_life_years'] ?? 5));
         $asset_acc = (int)($_POST['asset_account_id'] ?? 0);
         $dep_acc   = (int)($_POST['depreciation_account_id'] ?? 0);
@@ -112,18 +90,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!field_visible_to_user($conn, 'fixed_asset_edit.depreciation_account_id') && !isset($exp_accounts[$dep_acc]))
             $dep_acc = isset($exp_accounts[(int)$asset['depreciation_account_id']]) ? (int)$asset['depreciation_account_id'] : (int)array_key_first($exp_accounts);
 
-        // RETTET: anskaffelsesdatoen blev ikke kontrolleret (i modsætning til afhændelsesdatoen i fixed_asset_dispose.php)
-        // - en tom eller ugyldig dato blev bogført direkte som journaldato for anskaffelsen og afskrivningsgrundlaget
+        // Anskaffelsesdatoen bliver journaldato og afskrivningsgrundlag - den skal være gyldig.
         if (!tc_is_date($acq_date)) {
             $err = lang('@Please enter a valid date.');
+        } elseif ($acq_date > date('Y-m-d')) {      // (købsmomsen blev trukket i en periode der ikke er nået - som afhændelsen)
+            $err = lang('@The date cannot be in the future - use the date on the receipt.');
         // ("1.500 kr" blev læst som 1,50 og "abc" i levetid som 1 år - begge bogført og afskrevet uden en fejl)
-        } elseif (tc_num($_POST['acquisition_cost'] ?? '', 0.01) === null
-                  || (trim((string)($_POST['residual_value'] ?? '')) !== '' && tc_num($_POST['residual_value'], 0) === null)
+        } elseif (tc_money($_POST['acquisition_cost'] ?? '', 0.01) === null
+                  || (trim((string)($_POST['residual_value'] ?? '')) !== '' && tc_money($_POST['residual_value'], 0) === null)
                   || !preg_match('/^\s*[1-9][0-9]?\s*$/', (string)($_POST['useful_life_years'] ?? ''))) {
             $err = lang('@Please enter a valid amount.');
         } elseif ($acq_cost <= 0) {
             $err = lang('@Please enter a valid acquisition cost.');
-        } elseif ($residual < 0) {      // RETTET: en negativ restværdi afskrev mere end anskaffelsessummen (negativ bogført værdi)
+        } elseif ($residual < 0) {      // (en negativ restværdi ville afskrive mere end anskaffelsessummen)
             $err = lang('@The residual value cannot be negative - enter 0 if the asset has no value at the end.');
         } elseif ($residual >= $acq_cost) {
             $err = lang('@Residual value must be lower than the acquisition cost.');
@@ -148,16 +127,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                      $asset_acc, $dep_acc, $voucher_no, $proj_sql, " . (int)($_SESSION['user_id'] ?? 0) . ")");
                 $new_asset_id = DB::insert_id($conn);
 
+                if ((int)$new_asset_id <= 0) throw new Exception((string)DB::error($conn));      // (et afvist aktiv gav før et bilag uden aktiv)
                 $acc_bank = (int)($s['conf_acc_bank'] ?? 5000);
-                $jou_text = DB::escape($conn, lang('@Acquisition of fixed asset:') . ' ' . $name);
-                // RETTET (§currency-setting-is-cosmetic-label): journal.currency
-                // blev aldrig sat (faldt tilbage til skemaets DEFAULT 'DKK').
-                $jou_currency = DB::escape($conn, $s['currency'] ?? 'DKK');
-                // NYT (BEK 811/2026-gennemgang, [[digital-standard-bookkeeping-registration-goal]]).
-                $cb = journal_created_by_sql($conn);
-                DB::query($conn, "INSERT INTO journal (jou_date, jou_text, trans_type, voucher_no, proj_id, currency{$cb['col']})
-                    VALUES ('" . DB::escape($conn, $acq_date) . "', '$jou_text', 'fixed_asset_acquisition', $voucher_no, $proj_sql, '$jou_currency'{$cb['val']})");
-                $jou_id = DB::insert_id($conn);
+                [$jou_id] = journal_insert($conn, $acq_date, lang('@Acquisition of fixed asset:') . ' ' . $name, 'fixed_asset_acquisition', (int)$voucher_no,
+                    $proj_sql === 'NULL' ? null : (int)$proj_sql, $s['currency'] ?? null);
 
                 ledger_post($conn, $jou_id, $asset_acc, $acq_cost);   // DEBET aktivkonto (aktivet oprettes)
                 if ($acq_vat != 0) ledger_post($conn, $jou_id, (int)($s['conf_acc_purchase_vat'] ?? 6910), $acq_vat);      // DEBET købsmoms
@@ -170,7 +143,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 redirect('fixed_asset_list.php', '@Asset registered and posted successfully.');
             } catch (Exception $e) {
                 DB::rollback($conn);
-                $err = lang('@Error:') . ' ' . $e->getMessage();
+                $err = lang('@Error:') . ' ' . htmlspecialchars($e->getMessage());      // (en databasefejl kan citere aktivets navn)
             }
         }
 
@@ -199,7 +172,7 @@ if ($is_posted) {
     htm_Banner('<i class="fa fa-lock"></i> ' . lang('@This asset is already posted. Amount, dates, life and accounts cannot be changed - only the name/description below. Use Dispose to remove it from the books instead.'), 'info');
 }
 
-htm_Field(icon: 'fa-tag', labl: '@Asset Name', name: 'asset_name', valu: $asset['asset_name'], extr: 'required leg:left', wdth: '100%');
+htm_Field(icon: 'fa-tag', labl: '@Asset Name', name: 'asset_name', valu: $asset['asset_name'], extr: 'required maxlength="255" leg:left', wdth: '100%');
 htm_Field(icon: 'fa-align-left', labl: '@Description', name: 'description', valu: $asset['description'], type: 'textarea', extr: 'leg:left', wdth: '100%');
 
 echo '<div style="display:flex; width:100%; gap:10px;">';
@@ -234,11 +207,11 @@ if ($is_posted) {
 } else {
     render_hideable_field($fv_overrides, 'fixed_asset_edit.asset_account_id', $fv_is_admin, $fv_uLev, function() use ($asset, $asset_accounts) {
         htm_Field(icon: 'fa-university', labl: '@Asset Account', name: 'asset_account_id', valu: $asset['asset_account_id'], type: 'sele', opti: $asset_accounts, wdth: '50%',
-            hint: '@The balance sheet account this asset\'s book value is posted to (acc_type = asset).');
+            hint: '@The balance sheet account where the asset\'s value is kept, e.g. fixtures and equipment.');
     }, true);
     render_hideable_field($fv_overrides, 'fixed_asset_edit.depreciation_account_id', $fv_is_admin, $fv_uLev, function() use ($asset, $exp_accounts) {
         htm_Field(icon: 'fa-chart-line', labl: '@Depreciation Account', name: 'depreciation_account_id', valu: $asset['depreciation_account_id'], type: 'sele', opti: $exp_accounts, wdth: '50%',
-            hint: '@The P&L expense account depreciation is posted to (acc_type = expense). Also used for any gain/loss on disposal.');
+            hint: '@The expense account in the profit and loss statement that the depreciation is posted to. A gain or loss when the asset is sold or scrapped is also posted here.');
     }, true);
 }
 echo '</div>';

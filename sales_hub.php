@@ -1,4 +1,4 @@
-<?php # /sales_hub.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /sales_hub.php v:1.3.3 d:2026-11-30 i:evs
 # Salg & kunder: samlet oversigt med to lister side om side.
 # Kundeliste: navn/email, med knapper til Redigér og Kontoudtog (customer_statement.php).
 # Fakturaliste: nr./dato/kunde/beløb (inkl. moms, viser restbeløb ved delvis
@@ -97,13 +97,7 @@ echo '<script>
 })();
 
 // ── Faktura-handlinger ────────────────────────────────────────────────────────
-// RETTET (§bugs-batch-19-review): intet forhindrede et utålmodigt gentaget
-// klik på "Bogfør" (eller en langsom forbindelse + et andet klik i mellem-
-// tiden) i at affyre flere samtidige bogføringsforsøg for samme faktura, før
-// siden nåede at genindlæse og vise den nye "sendt"-status. Server-siden
-// (invoice_post_action.php) har nu sit eget, uafhængige kapløbsværn - denne
-// simple in-flight-spærring her er blot et ekstra, hurtigere lag, der
-// forhindrer selve dobbeltklikket i at sende det andet kald overhovedet.
+// Spærring mens et bogføringskald er undervejs - server-siden (invoice_post_action.php) har sit eget kapløbsværn.
 var _postInvInFlight = {};
 function postInv(id) {
     if (_postInvInFlight[id]) return;
@@ -192,13 +186,13 @@ echo '<div style="flex:2; min-width:400px;">';
     $sh_disc = invoice_discount_sql($conn, 'il.');
     $top_cust_res = DB::query($conn, "
         SELECT c.cust_id, c.cust_name,
-               SUM(il.quantity * il.price_each $sh_disc * COALESCE(NULLIF(i.exch_rate, 0), 1)) AS revenue      -- RETTET: omsætning er UDEN moms (var inkl. - 25 % for højt mod resultatopgørelse og bestsellerliste)
+               SUM(il.quantity * il.price_each $sh_disc * COALESCE(NULLIF(i.exch_rate, 0), 1)) AS revenue      -- (omsætning uden moms, som resultatopgørelsen)
         FROM invoice_lines il
         JOIN invoices i ON il.inv_id = i.inv_id
         JOIN customers c ON i.cust_id = c.cust_id
         WHERE LOWER(i.inv_status) != 'draft'
         GROUP BY c.cust_id, c.cust_name
-        HAVING SUM(il.quantity * il.price_each) != 0
+        HAVING ROUND(SUM(il.quantity * il.price_each $sh_disc * COALESCE(NULLIF(i.exch_rate, 0), 1)), 2) != 0      -- (samme beløb som vist)
         ORDER BY revenue DESC
         LIMIT 10");
     $top_cust_rows = [];
@@ -225,8 +219,7 @@ echo '<div style="flex:2; min-width:400px;">';
     $resc = DB::query($conn, "SELECT c.cust_id, c.cust_name, c.cust_email,
         (SELECT MAX(i.inv_date) FROM invoices i WHERE i.cust_id = c.cust_id AND LOWER(i.inv_status) != 'draft') AS last_inv_date
         FROM customers c WHERE " . customers_active_filter($conn, 'c.') . " ORDER BY c.cust_name");
-    // RETTET: "LIMIT 100" - kunde nr. 101 og frem (alfabetisk) blev aldrig vist i kundelisten, og tællerne
-    // "mangler e-mail" / "ingen faktura i 6 måneder" regnede kun på de første 100. Tabellen sideinddeler selv.
+    // Ingen LIMIT - tabellen sideinddeler selv, og tællerne regner på alle kunder.
     if ($resc) {
         $today = date('Y-m-d');
         while ($rowc = DB::fetch_assoc($resc)) {
@@ -235,16 +228,12 @@ echo '<div style="flex:2; min-width:400px;">';
                 ['icon' => 'fa-file-invoice-dollar',  'link' => 'customer_statement.php?id='.$rowc['cust_id'], 'hint' => '@Account Statement', 'type' => 'info'],
                 ['icon' => 'fa-list',                 'link' => 'sales_hub.php?cust='.$rowc['cust_id'].'#i_card', 'hint' => '@Show the invoices of this customer', 'type' => ((int)$rowc['cust_id'] === $current_cust ? 'success' : 'secondary')],
             ], false);
-            // RETTET: en manglende mailadresse blot viste et tomt felt her, uden nogen forklaring på at det stille
-            // blokerer flere andre funktioner (reminders.php/customer_statement_send.php/quote_followup.php
-            // springer alle en kunde uden mail over uden varsel). Fremhæver nu tomme mailfelter i rødt.
+            // En manglende mailadresse fremhæves - rykkere, kontoudtog og tilbudsopfølgning springer kunden over.
             $email_cell = !empty($rowc['cust_email'])
                 ? htmlspecialchars($rowc['cust_email'])
                 : '<span style="color:var(--color-danger); font-weight:bold;" data-hint="'.htmlspecialchars(lang('@No email registered - this customer will silently be skipped by payment reminders, account statement emails and quote follow-ups')).'"><i class="fa-solid fa-triangle-exclamation"></i> '.lang('@Missing').'</span>';
             if (empty($rowc['cust_email'])) $missing_email_cnt++;
-            // RETTET: cust_name/cust_email skrevet direkte ind i tabellen uden escaping - htm_Table antager at
-            // hver celle allerede er den HTML der skal vises (mange kald sender bevidst <a>/<span>), så uescaped
-            // fritekst som et kundenavn er en lagret XSS (fx et kundenavn "<script>...").
+            // htm_Table escaper ikke cellerne - fritekst escapes her.
             $name_cell = htmlspecialchars($rowc['cust_name']);
             // NYT: en kunde der har haft mindst én rigtig faktura, men intet i 180+ dage, flages som "inaktiv" -
             // nyttigt til at fange kunder der er ved at forsvinde, før det er for sent at genaktivere dem. En
@@ -254,7 +243,7 @@ echo '<div style="flex:2; min-width:400px;">';
                 $days_since = days_between($rowc['last_inv_date'], $today);
                 if ($days_since > 180) {
                     $dormant_cnt++;
-                    $name_cell .= ' <span style="color:var(--color-warning); font-size:0.85em;" data-hint="'.htmlspecialchars(sprintf(lang('@No invoice in %d days (last: %s)'), $days_since, date(CONF_DATE_FORMAT, strtotime($rowc['last_inv_date'])))).'"><i class="fa-solid fa-moon"></i></span>';
+                    $name_cell .= ' <span style="color:var(--text-warning); font-size:0.85em;" data-hint="'.htmlspecialchars(sprintf(lang('@No invoice in %d days (last: %s)'), $days_since, date(CONF_DATE_FORMAT, strtotime($rowc['last_inv_date'])))).'"><i class="fa-solid fa-moon"></i></span>';
                 }
             }
             $data_c[] = [$rowc['cust_id'], $name_cell, $email_cell, $btn];
@@ -280,10 +269,8 @@ echo '<div style="flex:3;">';
     $i_filter  = '<div style="display:flex; gap:3px; margin-bottom:10px; align-items:center;" data-hint="'.lang('@Filter: Hide all data rows that do not meet criteria').'">';
     $i_filter .= '<span class="filter-label">' . lang('@Filter:') . '</span>';
     foreach (['all', 'draft', 'sent', 'paid'] as $f) {
-        // RETTET: $f er altid småt ('draft'/'sent'/'paid'), men de faktiske oversættelsesnøgler er med stort
-        // forbogstav (@Draft/@Sent/@Paid) - lang('@draft') matchede derfor aldrig noget, og filterknapperne viste
-        // altid det engelske ord uanset sprogvalg. NB: lang('@'.ucfirst($f)) kan frase-skanneren ikke selv opdage
-        // - de faktiske nøgler nævnes derfor bevidst som strengliteraler herunder: '@Draft', '@Sent', '@Paid'
+        // $f er småt, nøglerne har stort forbogstav - de mulige nøgler står her som literaler, så skanneren finder dem:
+        // '@Draft', '@Sent', '@Paid'
         $l        = ($f === 'all') ? lang('@All') : tc_invoice_status_label($f);
         $isActive = (strtolower($current_status) === $f);
         $bg       = $isActive ? 'var(--theme-primary, #3498db)' : 'var(--theme-field-bg, #fff)';
@@ -309,32 +296,23 @@ echo '<div style="flex:3;">';
 
     $data_i = [];
     if (!defined('SALES_HUB_INV_LIMIT')) define('SALES_HUB_INV_LIMIT', 500);
-    // RETTET 2026-08-20: ALVORLIGT FUND - "SUM(l.quantity * l.price_each)" manglede momsen HELT (intet moms-udtryk
-    // overhovedet) - "Beløb"-kolonnen viste nettobeløbet, ikke det kunden reelt skylder, i modsætning til hver
-    // anden fakturasum-visning i systemet (invoice_view.php, reminders.php osv.). "(100+rate)/100" i stedet for
-    // "(1+rate/100)", som ville have udregnet momsen til 0 på SQLite.
-    // RETTET: samme fejlklasse som lige fundet i reconcile_action.php/invoice_view.php - total_amount blev regnet
-    // i fakturaens EGEN valuta (fx EUR), men sammenlignet direkte mod amount_paid, som ALTID er i DKK (rigtige
-    // bankbeløb). "Restbeløb" for en delvist betalt udenlandsk faktura viste derfor et meningsløst tal (EUR-total
-    // minus DKK-indbetaling).
-    $sh_disc2 = invoice_discount_sql($conn, 'l.');
+    // Beløb inkl. moms ("(100+rate)/100" - "(1+rate/100)" giver 0 på SQLite) og i bogføringsvaluta (exch_rate), så
+    // restbeløbet kan sammenlignes med indbetalingerne.
     // NYT (runde 33): credit_note_no findes kun efter db-setup/migrate_
     // credit_note_no.php er kørt - samme "stille degradering"-mønster som
     // andre nyere kolonner i denne kodebase.
     $has_cn_no_col = db_has_column($conn, 'invoices', 'credit_note_no');
     $sh_cn_no_select = $has_cn_no_col ? ", i.credit_note_no" : "";
     $query  = "SELECT i.inv_id, i.invoice_no, i.credit_ref$sh_cn_no_select, i.inv_date, c.cust_name, i.inv_status,
-                      SUM(l.quantity * l.price_each $sh_disc2 * (100 + l.line_vat_rate) / 100.0 * COALESCE(NULLIF(i.exch_rate, 0), 1)) as total_amount,
+                      " . invoice_incl_sql($conn) . " as total_amount,      -- (afrundet som det bogførte - en uafrundet linjesum kunne vise en øre for meget)
                       " . invoice_paid_sql() . " as amount_paid,
                       " . invoice_credited_sql($conn) . " as amount_credited,
                       " . invoice_open_sql($conn) . " as amount_open,
                       (SELECT COUNT(*) FROM invoices x WHERE x.credit_ref = i.inv_id) as n_credit_notes
                FROM invoices i
                LEFT JOIN customers c ON i.cust_id = c.cust_id
-               LEFT JOIN invoice_lines l ON i.inv_id = l.inv_id
                $where_clause
-               GROUP BY i.inv_id
-               ORDER BY i.inv_id DESC LIMIT " . SALES_HUB_INV_LIMIT;
+               ORDER BY i.inv_id DESC LIMIT " . SALES_HUB_INV_LIMIT;      // (beløbene er underforespørgsler - en join på linjerne + GROUP BY i.inv_id gav én række pr. linje og fejlede under ONLY_FULL_GROUP_BY)
     $resi = DB::query($conn, $query);
     if ($resi) {
         while ($rowi = DB::fetch_assoc($resi)) {
@@ -350,7 +328,7 @@ echo '<div style="flex:3;">';
             $remaining = (float)($rowi['amount_open'] ?? 0);
             if (empty($rowi['credit_ref']) && in_array(strtolower($rowi['inv_status']), ['sent', 'credited'], true) && $remaining > 0.01
                 && ($paid_so_far > 0.01 || $credited_so_far < -0.01 || abs($remaining - (float)($rowi['total_amount'] ?? 0)) > 0.01)) {
-                $amou .= '<br><small style="color:var(--color-warning); font-weight:normal;">' . lang('@Remaining:') . ' ' . fmt_dk($remaining) . '</small>';
+                $amou .= '<br><small style="color:var(--text-warning); font-weight:normal;">' . lang('@Remaining:') . ' ' . fmt_dk($remaining) . '</small>';
             }
             $row_actions = [
                 ['icon' => 'fa-eye', 'link' => 'invoice_view.php?id='.$rowi['inv_id'], 'hint' => lang('@Show and process'), 'type' => 'info'],
@@ -364,18 +342,11 @@ echo '<div style="flex:3;">';
                 $row_actions[] = ['icon' => 'fa-trash',  'onclick' => 'delInv('.$rowi['inv_id'].')',           'hint' => '@Delete',                       'type' => 'danger'];
             } elseif (!in_array(strtolower($rowi['inv_status']), ['credited', 'credit'], true) && (int)($rowi['n_credit_notes'] ?? 0) === 0
                       && !(strtolower($rowi['inv_status']) === 'paid' && invoice_is_written_off($conn, (int)$rowi['inv_id']))) {     // (en afskrevet faktura kan ikke krediteres - som i invoice_view.php)     // (én kreditnota pr. faktura - også en delvis)
-                // RETTET: knappen blev vist for ALLE ikke-kladde-fakturaer, inkl. allerede krediterede fakturaer
-                // og kreditnota-rækkerne selv - samme "vis aldrig en knap der bare bliver afvist"-princip som
-                // Slet-knappen ovenfor allerede følger, nu udvidet til denne.
-                $row_actions[] = ['icon' => 'fa-undo',   'link'    => 'invoice_credit.php?credit_ref='.$rowi['inv_id'],      /* RETTET: pegede på invoice_edit.php?id=0&credit_ref=, som ikke kender credit_ref - åbnede en tom ny faktura, og kreditnota-siden kunne slet ikke nås */ 'hint' => '@Credit this invoice (Auto-create)', 'type' => 'warning'];
+                // Kreditér-knappen kun for en bogført, ikke krediteret faktura (ikke en kreditnota).
+                $row_actions[] = ['icon' => 'fa-undo',   'link'    => 'invoice_credit.php?credit_ref='.$rowi['inv_id'], 'hint' => '@Credit this invoice (Auto-create)', 'type' => 'warning'];
             }
 
-            // RETTET: en kladde der har ligget i månedsvis så identisk ud som en fra i går - dashboardets
-            // "Kladdefakturaer"-tæller viser kun et råt antal, uden nogen alders-dimension. Fremhæver nu kladder
-            // ældre end 30 dage med en rød "(N dage)"-markering direkte i listen, hvor man rent faktisk beslutter
-            // om de skal ryddes op.
-            // RETTET: en kreditnota-række har intet invoice_no - viste før blot '---'. Bruger nu dens eget
-            // credit_note_no, hvis migrationen er kørt og nummeret er tildelt.
+            // En kladde ældre end 30 dage fremhæves med "(N dage)". En kreditnota vises med sit credit_note_no.
             if (!empty($rowi['credit_ref'])) {
                 $invoice_display_no = !empty($rowi['credit_note_no']) ? 'KN-'.str_pad($rowi['credit_note_no'], 6, "0", STR_PAD_LEFT) : '---';
             } else {
@@ -387,11 +358,9 @@ echo '<div style="flex:3;">';
                     $invoice_display_no .= ' <span style="color:var(--color-danger); font-weight:bold; font-size:0.85em;" data-hint="'.htmlspecialchars(sprintf(lang('@This draft was created %d days ago and may have been forgotten'), $draft_age_days)).'">(' . sprintf(lang('@%d days'), $draft_age_days) . ')</span>';
                 }
             }
-            // RETTET (§bugs-batch-13-review): samme uescapede cust_name som
-            // kundelisten ovenfor - lagret XSS via et fritekst-kundenavn.
             $data_i[] = [
                 $invoice_display_no,
-                (!empty($rowi['inv_date']) ? date(CONF_DATE_FORMAT, strtotime($rowi['inv_date'])) : ''),      // RETTET: vist rå (ISO) uanset datoformatet
+                (!empty($rowi['inv_date']) ? date(CONF_DATE_FORMAT, strtotime($rowi['inv_date'])) : ''),
                 htmlspecialchars($rowi['cust_name'] ?: '---'),
                 $amou,
                 mb_strtoupper(tc_invoice_status_label($rowi['inv_status'])),      // (nøglerne SENT/PAID med store bogstaver fandtes ikke - kun DRAFT)
@@ -399,8 +368,7 @@ echo '<div style="flex:3;">';
             ];
         }
     }
-    // RETTET: listen stoppede stille ved de 100 nyeste fakturaer - ældre fakturaer kunne ikke findes herfra,
-    // uden at noget sagde det. Nu 500, og en besked når grænsen er nået.
+    // Højst SALES_HUB_INV_LIMIT fakturaer - med en besked, når grænsen er nået.
     if (count($data_i) >= SALES_HUB_INV_LIMIT) {
         htm_Banner('<i class="fa fa-info-circle"></i> ' . sprintf(lang('@Showing the newest %d invoices - choose a customer or a status to see older ones.'), SALES_HUB_INV_LIMIT), 'info');
     }

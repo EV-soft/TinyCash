@@ -16,12 +16,14 @@
     "company_id": {
         "label": "@CVR Number",
         "short": "CVR",
+        "example": "12345678",
         "regex": "^[0-9]{8}$",
         "registry": "dk_cvr",
         "checksum": "dk_mod11"
     },
     "vat_id": {
         "prefix": "DK",
+        "example": "DK12345678",
         "regex": "^DK[0-9]{8}$"
     },
     "zip": {

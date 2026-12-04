@@ -16,6 +16,7 @@
     "company_id": {
         "label": "@Organisation Number",
         "short": "Org.nr",
+        "example": "123456-7890",
         "regex": "^[0-9]{6}-?[0-9]{4}$",
         "registry": null,
         "checksum": "se_luhn"
@@ -23,6 +24,7 @@
     "vat_id": {
         "prefix": "SE",
         "suffix": "01",
+        "example": "SE123456789001",
         "regex": "^SE[0-9]{10}01$"
     },
     "zip": {

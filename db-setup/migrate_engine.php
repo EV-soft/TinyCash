@@ -1,4 +1,4 @@
-<?php # /db-setup/migrate_engine.php v:1.3.1 d:2026-10-29 i:evs
+<?php # /db-setup/migrate_engine.php v:1.3.2 d:2026-10-31 i:evs
 # Konvertér det AKTIVE regnskab til den ANDEN databasemotor (SQLite <-> MySQL). Begge veje.
 # Se inc/engine_migrate.inc.php for selve kopieringen og dens begrænsninger.
 #

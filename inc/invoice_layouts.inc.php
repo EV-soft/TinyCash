@@ -1,24 +1,14 @@
-<?php # /inc/invoice_layouts.inc.php v:1.3.1 d:2026-09-15 i:evs
-# Flere navngivne fakturalayouts (bruger-anmodet): placeringen af fakturaens
-# design-blokke (logo, afsender, modtager, linjer, totaler, fod ...) gemmes pr.
-# layout i invoice_layout_blocks - i stedet for ét fælles sæt i layout_settings.
+<?php # /inc/invoice_layouts.inc.php v:1.3.3 d:2026-11-28 i:evs
+# Flere navngivne fakturalayouts: blokkenes placering gemmes pr. layout i invoice_layout_blocks.
 #
 # Hvilket layout en faktura bruger (il_for_invoice):
-#   1. fakturaens eget valg (invoices.inv_layout_id) - sat på invoice_edit.php,
-#      og stemplet ved bogføring (invoice_post_action.php), så en bogført
-#      faktura beholder sit udseende, selv om kundens eller standardens layout
-#      senere skiftes,
-#   2. ellers kundens layout (customers.cust_layout_id, customer_edit.php),
+#   1. fakturaens eget valg (invoices.inv_layout_id) - sat på invoice_edit.php og stemplet ved bogføring, så en
+#      bogført faktura beholder sit udseende, selv om kundens eller standardens layout senere skiftes,
+#   2. ellers kundens layout (customers.cust_layout_id),
 #   3. ellers standardlayoutet (invoice_layouts.is_default = 1).
-#
-# PDF'en følger automatisk med: den laves i browseren (html2pdf.js) ud fra
-# selve fakturasiden (invoice_view.php), som tegner det valgte layouts blokke.
-#
-# Ikke migreret endnu (il_ready() = false): alt virker som før, med det ene
-# fælles layout i layout_settings. Skemaet laves af il_ensure_schema() - kaldt
-# af db-setup/migrate_invoice_layouts.php (eksisterende installationer) og af
-# create_all_tables_for() (nye installationer), så de to veje ikke kan glide fra
-# hinanden.
+# PDF'en laves i browseren ud fra fakturasiden, så den følger automatisk med. Ikke migreret (il_ready() = false):
+# ét fælles layout i layout_settings. Skemaet laves af il_ensure_schema() - fra både migrationen og
+# create_all_tables_for(), så de to veje ikke kan glide fra hinanden.
 
 // De design-blokke der kan placeres (samme id'er som invoice_view.php's blokke)
 const IL_BLOCK_IDS = [
@@ -78,9 +68,9 @@ function il_ensure_schema($conn, bool $is_sqlite): array {
                    created_at DATETIME,
                    doc_type VARCHAR(10) NOT NULL DEFAULT 'invoice'
                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-        $out[] = $ok ? "[OK] Tabellen 'invoice_layouts' oprettet." : "[FEJL] invoice_layouts: " . DB::error($conn);
+        $out[] = $ok ? ('[OK] ' . sprintf(lang("@The table '%s' was created."), 'invoice_layouts')) : ('[' . lang('@ERROR') . '] invoice_layouts: ') . DB::error($conn);
     } else {
-        $out[] = "[SPRUNGET OVER] Tabellen 'invoice_layouts' findes allerede.";
+        $out[] = ('[' . lang('@SKIPPED') . '] ' . sprintf(lang("@The table '%s' already exists."), 'invoice_layouts'));
     }
     if (!il_table_exists($conn, 'invoice_layout_blocks', $is_sqlite)) {
         $ok = DB::query($conn, $is_sqlite
@@ -102,18 +92,18 @@ function il_ensure_schema($conn, bool $is_sqlite): array {
                    is_visible TINYINT DEFAULT 1,
                    PRIMARY KEY (layout_id, element_id)
                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-        $out[] = $ok ? "[OK] Tabellen 'invoice_layout_blocks' oprettet." : "[FEJL] invoice_layout_blocks: " . DB::error($conn);
+        $out[] = $ok ? ('[OK] ' . sprintf(lang("@The table '%s' was created."), 'invoice_layout_blocks')) : ('[' . lang('@ERROR') . '] invoice_layout_blocks: ') . DB::error($conn);
     } else {
-        $out[] = "[SPRUNGET OVER] Tabellen 'invoice_layout_blocks' findes allerede.";
+        $out[] = ('[' . lang('@SKIPPED') . '] ' . sprintf(lang("@The table '%s' already exists."), 'invoice_layout_blocks'));
     }
     // Tilbud/ordrebekræftelser har deres egne layouts (doc_type 'quote') - eksisterende layouts er fakturalayouts
     if (il_table_exists($conn, 'invoice_layouts', $is_sqlite)) {
         if (il_column_exists($conn, 'invoice_layouts', 'doc_type', $is_sqlite)) {
-            $out[] = "[SPRUNGET OVER] Kolonnen 'doc_type' findes allerede på invoice_layouts.";
+            $out[] = ('[' . lang('@SKIPPED') . '] ' . sprintf(lang("@The column '%s' already exists on %s."), 'doc_type', 'invoice_layouts'));
         } else {
             $ok = DB::query($conn, "ALTER TABLE invoice_layouts ADD COLUMN doc_type " . ($is_sqlite ? "TEXT DEFAULT 'invoice'" : "VARCHAR(10) NOT NULL DEFAULT 'invoice'"));
             if ($ok) DB::query($conn, "UPDATE invoice_layouts SET doc_type = 'invoice' WHERE doc_type IS NULL OR doc_type = ''");
-            $out[] = $ok ? "[OK] Kolonnen 'doc_type' tilføjet til invoice_layouts - tilbud kan nu få deres egne layouts." : "[FEJL] invoice_layouts.doc_type: " . DB::error($conn);
+            $out[] = $ok ? ('[OK] ' . lang("@The column 'doc_type' was added to invoice_layouts - quotes can now have their own layouts.")) : ('[' . lang('@ERROR') . '] invoice_layouts.doc_type: ') . DB::error($conn);
         }
     }
     // Grafik i et layout (linjer, rammer, flader) - se il_shapes()
@@ -134,17 +124,17 @@ function il_ensure_schema($conn, bool $is_sqlite): array {
                    stroke_color VARCHAR(11), fill_color VARCHAR(11), stroke_mm FLOAT, radius_mm FLOAT DEFAULT 0,
                    INDEX (layout_id)
                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-        $out[] = $ok ? "[OK] Tabellen 'invoice_layout_shapes' oprettet - layouts kan nu have linjer, rammer og flader." : "[FEJL] invoice_layout_shapes: " . DB::error($conn);
+        $out[] = $ok ? ('[OK] ' . lang("@The table 'invoice_layout_shapes' was created - layouts can now have lines, frames and areas.")) : ('[' . lang('@ERROR') . '] invoice_layout_shapes: ') . DB::error($conn);
     } else {
-        $out[] = "[SPRUNGET OVER] Tabellen 'invoice_layout_shapes' findes allerede.";
+        $out[] = ('[' . lang('@SKIPPED') . '] ' . sprintf(lang("@The table '%s' already exists."), 'invoice_layout_shapes'));
     }
     foreach ([['customers', 'cust_layout_id'], ['invoices', 'inv_layout_id']] as [$table, $col]) {
         if (!il_table_exists($conn, $table, $is_sqlite)) continue;
         if (il_column_exists($conn, $table, $col, $is_sqlite)) {
-            $out[] = "[SPRUNGET OVER] Kolonnen '$col' findes allerede på $table.";
+            $out[] = ('[' . lang('@SKIPPED') . '] ' . sprintf(lang("@The column '%s' already exists on %s."), $col, $table));
         } else {
             $ok = DB::query($conn, "ALTER TABLE $table ADD COLUMN $col " . ($is_sqlite ? 'INTEGER' : 'INT NULL'));
-            $out[] = $ok ? "[OK] Kolonnen '$col' tilføjet til $table." : "[FEJL] $table.$col: " . DB::error($conn);
+            $out[] = $ok ? ('[OK] ' . sprintf(lang("@The column '%s' was added to %s."), $col, $table)) : ('[' . lang('@ERROR') . '] ' . sprintf('%s.%s:', $table, $col) . ' ') . DB::error($conn);
         }
     }
     // Det hidtidige ene layout bliver "Standard" (kun når der endnu ingen layouts er)
@@ -161,18 +151,16 @@ function il_ensure_schema($conn, bool $is_sqlite): array {
                         'is_visible' => (int)($r['is_visible'] ?? 1)])) $moved++;
             }
         }
-        $out[] = $id > 0 ? "[OK] Layoutet 'Standard' oprettet som standard - $moved blokplacering(er) flyttet over fra layout_settings."
-                         : "[FEJL] Kunne ikke oprette layoutet 'Standard': " . DB::error($conn);
-        // RETTET: fakturaer der allerede er bogført, fik intet layout stemplet - de fulgte derfor kundens
-        // layout / standarden og skiftede udseende, når et af dem blev skiftet (og deres layout kunne slettes).
-        // De får nu "Standard" - det layout de blev sendt med.
+        $out[] = $id > 0 ? ('[OK] ' . sprintf(lang("@The layout 'Standard' was created as default - %s block position(s) moved over from layout_settings."), $moved))
+                         : ('[' . lang('@ERROR') . '] ' . lang("@Could not create the layout 'Standard':") . ' ') . DB::error($conn);
+        // Allerede bogførte fakturaer får "Standard" stemplet - det layout de blev sendt med - så de ikke skifter udseende.
         if ($id > 0 && il_table_exists($conn, 'invoices', $is_sqlite)) {
             DB::query($conn, "UPDATE invoices SET inv_layout_id = $id WHERE inv_layout_id IS NULL AND LOWER(COALESCE(inv_status, 'draft')) <> 'draft'");
             $n = DB::fetch_row(DB::query($conn, "SELECT COUNT(*) FROM invoices WHERE inv_layout_id = $id"));
-            $out[] = "[OK] " . (int)($n[0] ?? 0) . " bogført(e) faktura(er) beholder layoutet 'Standard'.";
+            $out[] = '[OK] ' . sprintf(lang("@%s posted invoice(s) keep the layout 'Standard'."), (int)($n[0] ?? 0));
         }
     } else {
-        $out[] = "[SPRUNGET OVER] Der findes allerede layouts - intet flyttet.";
+        $out[] = ('[' . lang('@SKIPPED') . '] ' . lang('@Layouts already exist - nothing moved.'));
     }
     return $out;
 }

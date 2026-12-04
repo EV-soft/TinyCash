@@ -1,4 +1,4 @@
-<?php # /report_income_export.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /report_income_export.php v:1.3.4 d:2026-11-30 i:evs
 # CSV-eksport af resultatopgørelsen (report_income.php) - samme forespørgsler
 # og ?year=-filter som selve rapporten, for at undgå at de to nogensinde kan
 # vise forskellige tal. Samme csv_safe()-mønster (CSV-injection-beskyttelse)
@@ -6,21 +6,15 @@
 require_once 'inc/auth.inc.php';
 require_once 'inc/db_connect.inc.php';
 
-function csv_safe($v) {
-    if (!is_string($v) || $v === '') return $v;
-    return (strpbrk($v[0], '=+-@') !== false) ? "'" . $v : $v;
-}
-
 $s = get_settings($conn);
 $currency = $s['currency'] ?? 'DKK';
 
-$year_filter = (isset($_GET['year']) && trim($_GET['year']) !== '') ? (int)$_GET['year'] : null;
+$year_filter = (isset($_GET['year']) && is_string($_GET['year']) && trim($_GET['year']) !== '') ? (int)$_GET['year'] : null;
+if ($year_filter !== null && ($year_filter < 1900 || $year_filter > 2200)) $year_filter = null;      // (som report_income.php)
 // Året er regnskabsåret der slutter i det år (et forskudt regnskabsår 1/7-30/6 blev før skåret over ved nytår)
 [$fy_start, $fy_end] = $year_filter ? tc_fiscal_year_of($conn, $year_filter) : ['', ''];
 $date_sql = $year_filter ? "j.jou_date BETWEEN '$fy_start' AND '$fy_end'" : '1=1';
-// RETTET (som report_income.php): årsafslutningens lukkepostering (dateret på årets sidste dag) nulstiller netop indtægts- og
-// udgiftskontiene - talte den med, viste et LUKKET år omsætning 0 og udgifter 0 (og "hele perioden" kun
-// det åbne år). Samme udelukkelse som trial_balance.php og inc/annual_report.lib.php.
+// Årsafslutningens lukkepostering udelukkes (som report_income.php).
 $date_sql .= " AND (j.trans_type IS NULL OR j.trans_type != 'year_end_close')";
 
 $acc_vat          = (int)($s['conf_acc_vat'] ?? 6900);
@@ -37,7 +31,7 @@ $res_costs = DB::query($conn, "
     FROM ledger l JOIN journal j ON l.jou_id = j.jou_id JOIN accounts a ON l.acc_id = a.acc_id
     WHERE a.acc_type = 'expense' AND $date_sql
     GROUP BY a.acc_id, a.acc_name
-    HAVING SUM(l.amount) != 0
+    HAVING ROUND(SUM(l.amount), 2) != 0
     ORDER BY a.acc_id ASC");
 
 $res_sales_vat = DB::query($conn, "

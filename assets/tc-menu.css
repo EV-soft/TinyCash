@@ -1,5 +1,8 @@
-/* /assets/tc-menu.css v:1.3.1 d:2026-09-15 i:evs */
+/* /assets/tc-menu.css v:1.3.2 d:2026-12-02 i:evs */
 /* Topmenu og sidepanel - indlæses af showMenu(). */
+    /* Menupunkterne har hints (data-hint): den globale regel i tinycash.css giver [data-hint] et spørgsmålstegn som markør -
+       i menuen er de links og knapper og beholder hånden */
+    #top-nav [data-hint], #tc-sidebar [data-hint] { cursor: pointer !important; }
     /* ── Topnav ── */
     .submenu { display:none; position:absolute; top:100%; left:0; background:var(--bg-submenu);
         min-width:240px; box-shadow:0 8px 16px rgba(0,0,0,0.4); z-index:9100; border-radius:4px;
@@ -10,6 +13,7 @@
         box-shadow:8px 0 16px rgba(0,0,0,0.4); }
     .dropdown-item { display:block; padding:12px 15px; color:white; text-decoration:none; font-size:14px; cursor:pointer; }
     .dropdown-item:hover { background:var(--bg-nav-hover); }
+    .dropdown-item.active { font-weight:600; box-shadow:inset 3px 0 0 var(--color-primary); background:rgba(52,152,219,0.15); }      /* (den aktuelle side / undermenuen den ligger i) */
     .nav-main-link { display:flex; flex-direction:column; align-items:center; text-decoration:none;
         color:white; padding:8px 12px; min-width:80px; cursor:pointer; }
     .lang-button { background:rgba(0,0,0,0.2); padding:8px 12px; border-radius:20px;
@@ -37,17 +41,11 @@
        floating-bar-overlap i hukommelsen. */
     #tc-sidebar { display:none; position:fixed; top:0; left:0; width:215px; height:100vh;
         box-sizing:border-box; background:var(--bg-nav); z-index:10001; overflow-y:auto; overflow-x:hidden;
-        flex-direction:column; box-shadow:4px 0 12px rgba(0,0,0,0.35); font-family:sans-serif; color:white; }
+        flex-direction:column; box-shadow:4px 0 12px rgba(0,0,0,0.35); font-family:sans-serif, "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji"; color:white; }
     body.sidebar-mode #tc-sidebar { display:flex; }
 
-    /* RETTET (bruger-rapporteret: "menuens indikator for undermenu skjules
-       bag warning") - sb-item-elementets højrestillede pil (margin-left:auto) endte
-       lige inde under #sb-backup-warning-strimlen, som optager de yderste
-       22px af sidepanelets bredde. box-sizing:border-box ovenfor sikrer at
-       denne padding-right IKKE gør selve sidepanelet bredere (215px i alt,
-       stadig) - den presser i stedet det almindelige indhold (menu-punkter,
-       pile, firmanavn m.m.) 22px længere ind, så det aldrig overlapper
-       strimlen. Klassen sættes kun i PHP når advarslen rent faktisk vises. */
+    /* Plads til #sb-backup-warning-strimlen (de yderste 22px) - ellers ligger undermenu-pilene under den. Klassen
+       sættes kun i PHP, når advarslen vises (box-sizing holder sidepanelet på 215px). */
     #tc-sidebar.has-backup-warning { padding-right:22px; }
 
     /* Backup-advarsel i sidepanel-visning (bruger-anmodet: "90-grader
@@ -60,17 +58,8 @@
        ombytning. $backup_alert_short (kun første sætning) bruges her, da
        den fulde advarselstekst ikke kan stå læsbart i en så smal bane - den
        fulde tekst er stadig tilgængelig som data-hint (tooltip). */
-    /* RETTET (bruger-rapporteret: "hvid forgrund på gul bg er vanskelig at
-       læse på varselsbanner") - var(--color-warning) er gul/orange i alle 3
-       temaer (#f1c40f/#f39c12), hvid tekst derpå giver alt for lav kontrast.
-       Sort tekst giver solid kontrast (samme "sort på gul"-princip som
-       almindelig advarselsskiltning) uafhængigt af hvilket tema der er
-       aktivt. */
-    /* RETTET (bruger-anmodet): cursor:default -> pointer - stribens tekst
-       ("Backup er X dage gammel") var ren tekst uden noget link, selvom
-       den er altid synlig lige så længe backuppen faktisk er gammel. Et
-       klik fører nu direkte til backup.php i stedet for at kræve at
-       brugeren selv finder derhen gennem System-menuen. */
+    /* Sort tekst på var(--color-warning) (gul/orange i alle temaer) - hvid er ulæselig. */
+    /* Klikbar: et link direkte til backup.php. */
     #sb-backup-warning { position:absolute; top:0; right:0; width:22px; height:100%;
         box-sizing:border-box; background:var(--color-warning); color:#000; z-index:2;
         writing-mode:sideways-lr; text-orientation:mixed;
@@ -105,11 +94,12 @@
         border-bottom:1px solid rgba(255,255,255,0.05); }
     #tc-sidebar .sb-sub a:hover { background:var(--bg-nav-hover); color:white; padding-left:18px; transition:padding 0.1s; }
     #tc-sidebar .sb-sub a.active { color:white; font-weight:600; background:rgba(52,152,219,0.15); }
-    #tc-sidebar .sb-sub hr { border:0; border-top:1px solid rgba(255,255,255,0.15); margin:4px 0; }
+    #tc-sidebar .sb-sub hr { border:0; border-top:2px solid rgba(255,255,255,0.75); margin:4px 0; }      /* (0,15 var næsten usynlig) */
     #tc-sidebar .sb-subsub-toggle { cursor:pointer; display:flex; align-items:center;
         padding:9px 12px 9px 14px; color:rgba(255,255,255,0.9); font-size:13px; gap:6px;
         border-bottom:1px solid rgba(255,255,255,0.05); }
     #tc-sidebar .sb-subsub-toggle:hover { background:var(--bg-nav-hover); }
+    #tc-sidebar .sb-subsub-toggle.active { color:white; font-weight:600; }
     #tc-sidebar .sb-subsub { display:none; background:rgba(0,0,0,0.2); }
     #tc-sidebar .sb-subsub.open { display:block; }
     #tc-sidebar .sb-subsub a { padding-left:24px; font-size:12px; }
@@ -122,3 +112,25 @@
     #tc-sidebar .sb-util-row button:hover { background:rgba(0,0,0,0.4); }
     #tc-sidebar .sb-logout { display:block; text-align:center; background:var(--color-danger);
         color:white; text-decoration:none; padding:7px; border-radius:4px; font-size:13px; font-weight:bold; }
+
+    /* Ingen kantlinje under det SIDSTE punkt i en undermenu (den stod som en overflødig skillestreg) - og heller ikke
+       under punktet lige før en skillestreg (<hr>), hvor kanten + stregen så ud som to streger */
+    .submenu > :last-child, .submenu > :last-child > .dropdown-item,
+    .sub-submenu > :last-child, .sub-submenu > :last-child > .dropdown-item,
+    .dropdown-item:has(+ hr), .has-sub:has(+ hr) > .dropdown-item { border-bottom: none !important; }
+    #tc-sidebar .sb-sub > :last-child, #tc-sidebar .sb-sub > .sb-subsub:last-child > :last-child,
+    #tc-sidebar .sb-subsub > :last-child,
+    #tc-sidebar .sb-sub a:has(+ hr), #tc-sidebar .sb-subsub-toggle:has(+ .sb-subsub + hr) { border-bottom: none; }
+    /* Skillestreg i topmenuens undermenuer - var 0,2 gennemsigtig og næsten usynlig mod den mørke baggrund */
+    hr.tc-menu-sep { border:0; border-top:2px solid rgba(255,255,255,0.75); margin:5px 0; }
+
+    /* Dobbeltknap: <bruger> Opsætning | Log ud (topmenu og sidemenu) */
+    .tc-userbtn { display:inline-flex; align-items:stretch; border-radius:4px; overflow:hidden; font-size:13px; }
+    .tc-userbtn a { color:white; text-decoration:none; padding:4px 10px; text-align:center; display:flex; flex-direction:column; justify-content:center; }
+    .tc-userbtn small { display:block; opacity:0.9; margin-bottom:1px; max-width:120px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .tc-userbtn .tc-ub-set { background:rgba(255,255,255,0.15); border-right:1px solid rgba(255,255,255,0.35); }
+    .tc-userbtn .tc-ub-set:hover { background:rgba(255,255,255,0.28); }
+    .tc-userbtn .tc-ub-out { background:var(--color-danger); }
+    .tc-userbtn .tc-ub-out:hover { filter:brightness(1.12); }
+    #tc-sidebar .tc-userbtn-sb { display:flex; width:100%; }
+    #tc-sidebar .tc-userbtn-sb a { flex:1; padding:6px 4px; }

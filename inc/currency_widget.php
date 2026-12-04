@@ -1,11 +1,9 @@
-<?php # /inc/currency_widget.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /inc/currency_widget.php v:1.3.2 d:2026-11-24 i:evs
 # Valutaomregner-popup — inkluderes i htm_Footer() eller på den ønskede side
 # Bruger frankfurter.app (ECB-data, ingen API-nøgle)
 ?>
 <style>
-/* RETTET (bruger-anmodet): border tilføjet, samme mønster som notesblok-/
-   søge-knappen fik (inc/notepad.inc.php/inc/htm_page.lib.php) - magen til
-   .floating-action-bar's egen border-top: 2px solid var(--color-primary). */
+/* Rammen matcher notesblok- og søgeknappen og .floating-action-bar's border-top (2px var(--color-primary)). */
 #currency-btn {
     position: fixed; bottom: 116px; right: 3px; z-index: 9998;
     background: var(--color-dark); color: white;
@@ -75,7 +73,7 @@
 #currency-modal .cm-swap:hover { background: var(--bg-panel); color: var(--color-primary); }
 </style>
 
-<button id="currency-btn" onclick="toggleCurrencyModal()" title="<?php echo lang('@Currency Converter'); ?>" data-hint="<?php echo lang('@Currency Converter'); ?>">
+<button id="currency-btn" onclick="toggleCurrencyModal()" data-hint="<?php echo lang('@Currency Converter'); ?>">
     💱
 </button>
 
@@ -90,7 +88,7 @@
 
         <div class="cm-row">
             <select id="cm-from" onchange="convertCurrency()"></select>
-            <button class="cm-swap" onclick="swapCurrencies()" title="<?php echo lang('@Swap currencies'); ?>">⇄</button>
+            <button class="cm-swap" onclick="swapCurrencies()" data-hint="<?php echo lang('@Swap currencies'); ?>">⇄</button>
             <select id="cm-to" onchange="convertCurrency()"></select>
         </div>
 
@@ -134,7 +132,7 @@
 
     function loadRates() {
         document.getElementById('cm-result').textContent = '…';
-        fetch('<?php echo (isset($_SERVER['SCRIPT_NAME']) ? rtrim(dirname($_SERVER['SCRIPT_NAME']), '/') : '') . '/currency_proxy.php'; ?>')
+        fetch('currency_proxy.php')      // (relativ: en side i en undermappe har <base> til roden - se htm_Header())
             .then(function(r) { return r.json(); })
             .then(function(data) {
                 _rates = data.rates;

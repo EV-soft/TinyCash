@@ -1,4 +1,4 @@
-<?php # /db-setup/migrate_mail_log.php v:1.0.0 d:2026-09-15 i:evs
+<?php # /db-setup/migrate_mail_log.php v:1.0.3 d:2026-12-02 i:evs
 // Skift til projektroden så auth.inc.php's CWD-relative includes ('inc/...')
 // virker når scriptet køres direkte fra db-setup/ (ellers 500).
 chdir(dirname(__DIR__));
@@ -19,19 +19,10 @@ header('Content-Type: text/plain; charset=utf-8');
 // post automatisk, ét sted, uden at hver enkelt afsendelsesflow (invoice_
 // view.php/reminder_action.php/customer_statement_send.php/quote_followup_
 // action.php m.fl.) selv skal huske at logge.
-echo "Motor: $db_type\n\n";
+echo (sprintf(lang('@Engine: %s'), $db_type) . "\n\n");
 
-function mml_table_exists($conn, $name) {
-    if (DB::is_sqlite()) {
-        $res = DB::query($conn, "SELECT name FROM sqlite_master WHERE type='table' AND name='$name'");
-        return ($res && $res->fetch());
-    }
-    $res = DB::query($conn, "SHOW TABLES LIKE '$name'");
-    return ($res && DB::num_rows($res) > 0);
-}
-
-if (mml_table_exists($conn, 'mail_log')) {
-    echo "[SPRUNGET OVER] Tabellen 'mail_log' findes allerede.\n";
+if (db_has_table($conn, 'mail_log')) {
+    echo ('[' . lang('@SKIPPED') . '] ' . sprintf(lang("@The table '%s' already exists."), 'mail_log') . "\n");
 } else {
     $sql = DB::is_sqlite()
         ? "CREATE TABLE mail_log (
@@ -53,11 +44,11 @@ if (mml_table_exists($conn, 'mail_log')) {
               user_id INT
           ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
     if (DB::query($conn, $sql)) {
-        echo "[OK] Tabellen 'mail_log' oprettet.\n";
+        echo ('[OK] ' . sprintf(lang("@The table '%s' was created."), 'mail_log') . "\n");
     } else {
-        echo "[FEJL] " . DB::error($conn) . "\n";
+        echo ('[' . lang('@ERROR') . '] ') . DB::error($conn) . "\n";
     }
 }
 
-echo "\nFærdig. Al udgående mail logges nu automatisk - se den nye side mail_log.php (System -> Maintenance).\n";
+echo ("\n" . lang('@Done. All outgoing mail is now logged automatically - see System -> Logs -> Sent Mail Log.') . "\n");
 ?>

@@ -1,4 +1,4 @@
-<?php # /saft_no_mapping.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /saft_no_mapping.php v:1.3.2 d:2026-11-24 i:evs
 // Norsk SAF-T: hver konto skal have en kode fra Skatteetatens næringsspesifikasjon (GroupingCategory/GroupingCode).
 // Siden viser forslaget for hver konto (inc/saft_no.inc.php: kontonummeret selv, nærmeste kode eller kontotypens
 // standard) og gemmer de valgte koder i indstillingen saft_no_grouping. Kun valg der afviger fra forslaget gemmes,
@@ -26,9 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_grouping'])) {
     }
     ksort($new);
     $json = json_encode($new, JSON_FORCE_OBJECT);
-    DB::prepare_and_execute($conn, "DELETE FROM settings WHERE setting_key = ?", ['saft_no_grouping']);
-    DB::insert($conn, 'settings', ['setting_key' => 'saft_no_grouping', 'setting_value' => $json]);
-    tc_settings_forget();
+    setting_set($conn, 'saft_no_grouping', $json);
     if ($new != $old) log_action($conn, 'UPDATE_SAFT_GROUPING', 'settings', 0, $old, $new);
     redirect('saft_no_mapping.php', '@SAF-T mapping saved');
 }
@@ -51,7 +49,7 @@ foreach ($map as $id => $m) {
     if (!isset($opts[$m['code']])) $opts = [$m['code'] => $m['code'] . ' - ' . ($codes[$m['code']][1] ?? '')] + $opts;
     $unsure = in_array($m['how'], ['near', 'type'], true);
     $sel = htm_Select("grp[$id]", $opts, $m['code'], 'width:100%; padding:4px;' . ($unsure ? ' border:1px dashed var(--color-warning) !important;' : ''), '', false);
-    if ($unsure) $sel .= ' <span style="font-size:0.75em; color:var(--color-warning); font-weight:bold; white-space:nowrap;">' . $how_txt[$m['how']] . '</span>';
+    if ($unsure) $sel .= ' <span style="font-size:0.75em; color:var(--text-warning); font-weight:bold; white-space:nowrap;">' . $how_txt[$m['how']] . '</span>';
     $data[] = [$id, htmlspecialchars($m['acc_name']), htmlspecialchars($m['category']), $sel];
 }
 htm_Table(['@No.', '@Account Name', '@Category', '@Grouping code'], $data, 'saftMapTbl', 1000);

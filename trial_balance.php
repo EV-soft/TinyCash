@@ -1,4 +1,4 @@
-<?php # /trial_balance.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /trial_balance.php v:1.3.2 d:2026-11-24 i:evs
 # Saldobalance: én linje pr. konto med primo (saldo før perioden), periodens
 # debet/kredit-omsætning og ultimo (saldo til og med periodens slutdato) -
 # det første en revisor typisk beder om ved en gennemgang. Dækker ALLE
@@ -36,7 +36,7 @@ $currency = $s['currency'] ?? 'DKK';
 // simple standard som resten af systemets ad-hoc-rapporter (report_income.php
 // viser fx "hele bogføringen" som sin egen standard).
 $default_from = tc_fiscal_year_bounds($conn)[0];      // (regnskabsårets start - ikke altid 1. januar)
-$default_to   = date('Y-m-d');
+$default_to   = tc_fiscal_year_bounds($conn)[1];      // (hele regnskabsåret - periodevælgeren viser så "Dette regnskabsår")
 $from = $_GET['from'] ?? $default_from;
 $to   = $_GET['to']   ?? $default_to;
 if (!tc_is_date((string)$from)) $from = $default_from;      // (tc_is_date: "2026-02-31" bestod formattjekket)
@@ -49,40 +49,38 @@ showMenu();
 echo "<div style='max-width:1000px; margin:0 auto; padding:10px;'>";
 
 echo '<form method="get" style="margin-bottom:16px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">';
-echo '<label style="font-weight:bold; font-size:0.9em;">' . lang('@From') . ':</label>';
-echo '<input type="date" name="from" value="' . htmlspecialchars($from) . '" style="padding:6px; border:1px solid var(--border-color); border-radius:4px;">';
-echo '<label style="font-weight:bold; font-size:0.9em;">' . lang('@To') . ':</label>';
-echo '<input type="date" name="to" value="' . htmlspecialchars($to) . '" style="padding:6px; border:1px solid var(--border-color); border-radius:4px;">';
+htm_PeriodPicker('from', 'to', $from, $to, false);      // (én periodevælger i stedet for Fra/Til - "Egen periode..." viser datoerne)
 htm_Button('fa-filter', '@Filter', 'primary', '', '', 'type="submit"');
 echo '</form>';
 
 $ps = DB::escape($conn, $from);
 $pe = DB::escape($conn, $to);
 
-// RETTET: "JOIN accounts" skjulte posteringer på et kontonummer der ikke findes i kontoplanen - saldobalancen
-// balancerede så ikke, uden at vise hvorfor. Nu LEFT JOIN: kontoen vises, markeret "findes ikke".
+// LEFT JOIN: en konto, der ikke findes i kontoplanen, vises markeret "findes ikke" - ellers balancerer listen ikke.
 // Indtægts- og udgiftskonti nulstilles ved hvert regnskabsår: deres primo regnes fra starten af det regnskabsår $from
-// ligger i, og ultimo fra starten af det år $to ligger i - som kontokortet. Før tog de alle tidligere års bevægelser
-// med, når et år ikke var afsluttet. Tidligere års resultat (ikke afsluttet) står i stedet på sin egen linje, så
-// kolonnerne stadig går i nul.
+// ligger i, og ultimo fra starten af det år $to ligger i - som kontokortet. Tidligere års resultat (ikke afsluttet)
+// står på sin egen linje, så kolonnerne stadig går i nul.
 $fy_from = DB::escape($conn, tc_fiscal_year_bounds($conn, $from)[0]);
 $fy_to   = DB::escape($conn, tc_fiscal_year_bounds($conn, $to)[0]);
 $tb_pl   = "a.acc_type IN ('income', 'expense')";
 $tb_bal  = "COALESCE(a.acc_type, '') NOT IN ('income', 'expense')";
+// Årsafslutningens lukkepostering i det år $to ligger i, står hverken i bevægelserne eller i ultimo: før var den udeladt af
+// debet/kredit men med i ultimo, så primo + debet - kredit ikke gav ultimo (fx omsætning med kredit 100.000 og ultimo 0)
+$tb_open = "(j.trans_type IS NULL OR j.trans_type != 'year_end_close' OR j.jou_date < '$fy_to')";
 $sql = "SELECT l.acc_id, COALESCE(a.acc_name, '" . DB::escape($conn, '⚠ ' . lang('@not in the chart of accounts')) . "') AS acc_name, a.acc_type,
         SUM(CASE WHEN ($tb_bal AND j.jou_date < '$ps') OR ($tb_pl AND j.jou_date >= '$fy_from' AND j.jou_date < '$ps') THEN l.amount ELSE 0 END) AS primo,
         SUM(CASE WHEN j.jou_date BETWEEN '$ps' AND '$pe'
-                 AND (j.trans_type IS NULL OR j.trans_type != 'year_end_close')
+                 AND $tb_open
                  AND l.amount > 0 THEN l.amount ELSE 0 END) AS debit,
         SUM(CASE WHEN j.jou_date BETWEEN '$ps' AND '$pe'
-                 AND (j.trans_type IS NULL OR j.trans_type != 'year_end_close')
+                 AND $tb_open
                  AND l.amount < 0 THEN -l.amount ELSE 0 END) AS credit,
-        SUM(CASE WHEN ($tb_bal AND j.jou_date <= '$pe') OR ($tb_pl AND j.jou_date >= '$fy_to' AND j.jou_date <= '$pe') THEN l.amount ELSE 0 END) AS ultimo
+        SUM(CASE WHEN $tb_open AND (($tb_bal AND j.jou_date <= '$pe') OR ($tb_pl AND j.jou_date >= '$fy_to' AND j.jou_date <= '$pe')) THEN l.amount ELSE 0 END) AS ultimo
         FROM ledger l
         JOIN journal j ON l.jou_id = j.jou_id
         LEFT JOIN accounts a ON l.acc_id = a.acc_id
         GROUP BY l.acc_id, a.acc_name, a.acc_type
-        HAVING primo != 0 OR debit != 0 OR credit != 0 OR ultimo != 0
+        HAVING ROUND(primo, 2) != 0 OR ROUND(debit, 2) != 0 OR ROUND(credit, 2) != 0 OR ROUND(ultimo, 2) != 0      -- (SQLite: 100,10 + 200,20 - 300,30 er ikke helt 0 - gav 0,00-linjer)
         ORDER BY l.acc_id ASC";
 $res = DB::query($conn, $sql);
 

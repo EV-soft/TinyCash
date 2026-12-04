@@ -1,4 +1,4 @@
-<?php # /vat_report.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /vat_report.php v:1.3.3 d:2026-11-30 i:evs
 # v1.2.0: ALVORLIGT FUND - beregnede FØR selv moms ud fra en kontos statiske
 # vat_rate ganget med nettobeløbet, i stedet for at læse den faktisk bogførte
 # moms fra momskontiene. Kunne afvige væsentligt fra virkeligheden, hvis en
@@ -67,54 +67,45 @@ $vat_payable = $sales_vat - $purchase_vat;
 // udlandet (omvendt betalingspligt) med, som ikke står på salgsmomskontoen
 require_once 'inc/vat_return.inc.php';
 $vr = vat_return_fields($conn, $period_start, $period_end);
-if ($vr['fields']) $vat_payable = $vr['payable'];
+$vat_payable_whole = (int)round($vat_payable);
+if ($vr['fields']) { $vat_payable = $vr['payable'];  $vat_payable_whole = $vr['payable_whole']; }
 
 // -------------------------------------------------------------------------
 // 3. NETTOOMSÆTNING/-KØB PR. MOMSGRUPPE - kontekst/detalje der viser
 // GRUNDLAGET (hvilke konti/satser beløbene stammer fra), IKKE selve
 // momstallet - det tal kommer udelukkende fra punkt 2 ovenfor.
 // -------------------------------------------------------------------------
-// RETTET: momsgrundlaget talte årsafslutningens lukkepostering med - den nulstiller indtægts-/udgiftskontiene
-// på årets sidste dag, så grundlaget for december / 4. kvartal / hele året blev 0, når året var lukket.
+// Uden årsafslutningens lukkepostering (den nulstiller indtægts-/udgiftskontiene på årets sidste dag).
 $sql = "SELECT a.vat_code AS vat_id, a.vat_rate, SUM(l.amount) AS net_amount
         FROM ledger l
         JOIN journal j ON l.jou_id = j.jou_id
         JOIN accounts a ON l.acc_id = a.acc_id
-        WHERE j.jou_date BETWEEN '$ps' AND '$pe' AND a.vat_code IS NOT NULL AND (j.trans_type IS NULL OR j.trans_type != 'year_end_close')
+        WHERE j.jou_date BETWEEN '$ps' AND '$pe' AND a.vat_code IS NOT NULL AND a.vat_code <> '' AND (j.trans_type IS NULL OR j.trans_type NOT IN ('year_end_close', 'accrual'))
         GROUP BY a.vat_code, a.vat_rate
-        HAVING SUM(l.amount) != 0
+        HAVING ROUND(SUM(l.amount), 2) != 0
         ORDER BY a.vat_code ASC";
 $res = DB::query($conn, $sql);
 
-// RETTET: '@VAT Report' blev sammensat med den dynamiske periode-tekst (fx årstal) FØR den blev sendt til
-// htm_Card_, som selv kalder lang på hele strengen. Enhver sådan sammensat streng ("VAT Report - 2026", "VAT
-// Report - 2027" osv.) er unik og findes aldrig som opslagsnøgle i languages.json, så oversættelsen kunne aldrig
-// virke - samme mønster som customer_statement.php/supplier_statement.php allerede gør korrekt: lang kaldes FØRST
-// på den statiske del alene, og den dynamiske del sættes til bagefter på den allerede oversatte streng.
+// lang() på den statiske del alene - den sammensatte streng med perioden findes ikke som nøgle.
 htm_Card_(lang('@VAT Report') . ' - ' . $period_label, 900);
 
 // --- Periodevælger ---
 echo '<form method="get" style="display:flex; gap:10px; align-items:flex-end; margin-bottom:20px; flex-wrap:wrap;">';
-echo '<div><label style="font-size:0.85em; font-weight:bold; display:block;">' . lang('@Year') . '</label>';
-echo '<input type="number" name="year" value="' . $year . '" style="width:90px; padding:6px;"></div>';
-echo '<div><label style="font-size:0.85em; font-weight:bold; display:block;">' . lang('@Period Type') . '</label>';
-echo '<select name="period_type" id="period_type" onchange="document.getElementById(\'period_num_wrap\').style.display = (this.value==\'year\'?\'none\':\'block\');">';
-foreach (array_map(fn($t) => $t[0], VAT_PERIOD_TYPES) as $val => $lbl) {
-    echo '<option value="' . $val . '" ' . ($period_type === $val ? 'selected' : '') . '>' . lang($lbl) . '</option>';
-}
-echo '</select></div>';
-echo '<div id="period_num_wrap" style="display:' . ($period_type === 'year' ? 'none' : 'block') . ';">';
-echo '<label style="font-size:0.85em; font-weight:bold; display:block;">' . lang('@Period No.') . '</label>';
-echo '<input type="number" name="period_num" min="1" value="' . $period_num . '" style="width:70px; padding:6px;"></div>';
+htm_Field(icon: 'fa-calendar', labl: '@Year', name: 'year', valu: (string)$year, type: 'number', wdth: '120px');
+htm_Field(icon: 'fa-calendar-week', labl: '@Period Type', name: 'period_type', valu: $period_type, type: 'sele', opti: array_map(fn($t) => lang($t[0]), VAT_PERIOD_TYPES),
+    extr: 'onchange="document.getElementById(\'period_num_wrap\').style.display = (this.value==\'year\'?\'none\':\'inline-block\');"', wdth: '170px');
+echo '<div id="period_num_wrap" style="display:' . ($period_type === 'year' ? 'none' : 'inline-block') . ';">';
+htm_Field(icon: 'fa-hashtag', labl: '@Period No.', name: 'period_num', valu: (string)$period_num, type: 'number', extr: 'min="1"', wdth: '110px');
+echo '</div>';
 htm_Button(labl: '@Show', type: 'primary', attr: 'data-hint="'.lang('@Show the VAT report for the selected period').'"');
-echo '</form>';
-
-// NYT: denne side bygger selv sin tabel i hånden (ikke htm_Table), som ellers ville have givet en gratis
-// $expo-CSV-knap - se vat_report_export.php, der genberegner PRÆCIS samme forespørgsler ud fra samme
-// URL-parametre.
+// CSV-knappen yderst til højre i samme række (som tabellernes eksportknap) - siden bygger selv sin tabel i hånden, så
+// vat_report_export.php genberegner samme forespørgsler ud fra samme URL-parametre
 $export_qs = http_build_query(['year' => $year, 'period_type' => $period_type, 'period_num' => $period_num]);
+echo '<span style="margin-left:auto;">';
 htm_Button(icon: 'fa-file-csv', labl: '@Download CSV', type: 'success', link: 'vat_report_export.php?' . $export_qs,
     attr: 'data-hint="'.lang('@Download this VAT report as CSV').'"');
+echo '</span>';
+echo '</form>';
 
 // --- Hovedresultat: de tal der reelt skal bruges til TastSelv Erhverv ---
 $box_color = $vat_payable >= 0 ? '#c0392b' : '#27ae60';
@@ -127,7 +118,7 @@ echo '<div style="background:var(--bg-panel); border-radius:6px; padding:15px; t
         <div style="font-size:1.4em; font-weight:bold; margin-top:5px;">' . fmt_dk($purchase_vat) . ' ' . htmlspecialchars(tc_cur_label()) . '</div></div>';
 echo '<div style="background:var(--bg-panel); border-radius:6px; padding:15px; text-align:center; border:2px solid ' . $box_color . ';">
         <div style="font-size:0.8em; color:var(--text-muted); text-transform:uppercase; font-weight:bold;">' . sprintf(lang('@VAT payable (rounded to whole %s for %s)'), tc_cur_label(), (string)tc_country_pack('vat_portal', '')) . '</div>
-        <div style="font-size:1.6em; font-weight:bold; color:' . $box_color . '; margin-top:5px;">' . fmt_dk(round($vat_payable), 0) . ' ' . htmlspecialchars(tc_cur_label()) . '</div></div>';
+        <div style="font-size:1.6em; font-weight:bold; color:' . $box_color . '; margin-top:5px;">' . fmt_dk($vat_payable_whole, 0) . ' ' . htmlspecialchars(tc_cur_label()) . '</div></div>';
 echo '</div>';
 
 // --- Momsangivelsens felter (landepakken) ---
@@ -143,8 +134,10 @@ if ($vr['fields']) {
     echo '</table>';
     htm_Note(lang('@Amounts are rounded to whole units as on the VAT return. The boxes A, B and C come from accounts whose VAT code has an EU or export type (VAT Codes page). Box B sales must also be reported to "EU sales without VAT".'), 'font-size:0.85em; margin-top:-12px;');
     if (tc_pack_feature('eu_sales_list')) {
+        // (halvår: periodens første kvartal - 2. halvår gav før altid 1. kvartal)
         $eu_qs = match ($period_type) { 'month' => ['ptype' => 'month', 'num' => $period_num], 'bimonth' => ['ptype' => 'month', 'num' => $period_num * 2 - 1],
-                                        'quarter' => ['ptype' => 'quarter', 'num' => $period_num], default => ['ptype' => 'quarter', 'num' => 1] };
+                                        'quarter' => ['ptype' => 'quarter', 'num' => $period_num], 'half' => ['ptype' => 'quarter', 'num' => $period_num * 2 - 1],
+                                        default => ['ptype' => 'quarter', 'num' => 1] };
         htm_Button(icon: 'fa-list', labl: '@EU sales without VAT', type: 'secondary', link: 'eu_sales_list.php?' . http_build_query(['year' => $year] + $eu_qs));
     }
     if ($vr['unplaced']) {
@@ -153,6 +146,23 @@ if ($vr['fields']) {
         echo '<div style="margin:0 0 20px; padding:10px 14px; border-left:4px solid var(--color-warning); background:var(--bg-panel); border-radius:4px; font-size:0.9em;">'
            . '<strong>' . lang('@Sales without VAT to customers abroad that are not in box B or C:') . '</strong><ul style="margin:6px 0 4px 18px;">' . $rows . '</ul>'
            . lang('@Give the product an account with an EU or export VAT code (e.g. 1050 / 1150 / 1100 in the standard chart), so the sale is counted in the right box.') . '</div>';
+    }
+    // Tilsvaret på angivelsen skal være det, momskontiene i hovedbogen siger (salgsmoms - købsmoms + moms af køb med omvendt
+    // betalingspligt). Står en konto med en momskodetype, som landets felter ikke kender (fx EU-køb i Norge før
+    // batch 84), kom fradraget med, men den skyldige moms ikke - uden at nogen kunne se det. Nu en advarsel.
+    $vr_ledger = $sales_vat - $purchase_vat;
+    if (db_has_column($conn, 'vat_codes', 'vat_type')) {
+        $vr_rc = [];
+        $vr_res = DB::query($conn, "SELECT DISTINCT vat_account FROM vat_codes WHERE vat_account IS NOT NULL AND vat_type IN ('" . implode("','", TC_VAT_RC_TYPES) . "')");
+        while ($vr_res && ($vr_r = DB::fetch_row($vr_res))) if ((int)$vr_r[0] > 0) $vr_rc[] = (int)$vr_r[0];
+        $vr_rc = array_diff($vr_rc, array_map('intval', array_merge(explode(',', tc_vat_acc_list($conn, $acc_vat_out)), explode(',', tc_vat_acc_list($conn, $acc_vat_in)))));
+        if ($vr_rc) $vr_ledger += -(float)(DB::fetch_row(DB::query($conn, "SELECT COALESCE(SUM(l.amount), 0) FROM ledger l JOIN journal j ON j.jou_id = l.jou_id
+            WHERE l.acc_id IN (" . implode(',', $vr_rc) . ") AND j.jou_date BETWEEN '" . DB::escape($conn, $period_start) . "' AND '" . DB::escape($conn, $period_end) . "'"))[0] ?? 0);
+    }
+    if (abs(round($vr_ledger - (float)$vr['payable'], 2)) >= 1.0) {      // (en hel valutaenhed: et felt regnet som grundlag x sats må afvige med øre)
+        echo '<div style="margin:0 0 20px; padding:10px 14px; border-left:4px solid var(--color-warning); background:var(--bg-panel); border-radius:4px; font-size:0.9em;">'
+           . sprintf(lang('@The VAT payable on the return (%s) differs from the VAT accounts in the general ledger (%s) by %s. An account may have a VAT code whose type is in no box of the return for this country (e.g. a reverse charge purchase) - check the VAT codes of the accounts.'),
+                     fmt_dk((float)$vr['payable']), fmt_dk($vr_ledger), fmt_dk(round($vr_ledger - (float)$vr['payable'], 2))) . '</div>';
     }
 }
 

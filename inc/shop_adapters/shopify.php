@@ -1,4 +1,4 @@
-<?php # /inc/shop_adapters/shopify.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /inc/shop_adapters/shopify.php v:1.3.2 d:2026-11-11 i:evs
 # Adapter "Shopify": Shopifys EGNE webhooks (Shopify admin -> Indstillinger -> Notifikationer -> Webhooks, eller en
 # app): "Ordrebetaling" (orders/paid) og "Refusion oprettet" (refunds/create) - format JSON - URL:
 # webhook_shop.php?acc=..&shop=.. (vises i shop_connections.php). Hemmeligheden: den Shopify viser under webhooks

@@ -1,4 +1,4 @@
-<?php # /export_oioubl.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /export_oioubl.php v:1.3.2 d:2026-11-10 i:evs
 // OIOUBL 2.1 e-faktura/e-kreditnota som download (knappen "OIOUBL XML" i invoice_view.php, ?id=<inv_id>).
 // Selve dokumentet bygges af oioubl_document() i inc/oioubl.inc.php; en kopi arkiveres i storage/einvoices/.
 

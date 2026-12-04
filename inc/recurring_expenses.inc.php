@@ -1,26 +1,7 @@
-<?php # /inc/recurring_expenses.inc.php v:1.3.1 d:2026-09-15 i:evs
-# Automatisk generering af udgifter fra faste/gentagne skabeloner
-# (recurring_expenses) - udgiftssidens modstykke til
-# inc/recurring_invoices.inc.php, samme mønster (§bogholder-behov-gennemgang
-# 2026-09-01): tjekkes ved hver sidevisning (htm_Footer()), da der ikke er
-# rigtig cron-adgang på almindelig delt hosting, men udfører kun reelt
-# arbejde når noget faktisk er forfaldent.
-#
-# VIGTIGT (bogføringslov/uforanderlighed - endnu strengere begrundet her end
-# for fakturaer): denne funktion opretter ALTID en UBOGFØRT udgift
-# (voucher_no IS NULL), aldrig en bogført udgift direkte. expense_edit.php's
-# NORMALE opret-flow bogfører ganske vist altid med det samme (tildeler
-# voucher_no ved selve INSERT'et, se dens egen kommentar) - men en
-# automatisk, upasseret genereret udgift har INGEN menneskelig gennemgang
-# overhovedet før den ville ramme bogen, i modsætning til selv den simpleste
-# manuelt indtastede udgift. At bogføre den blindt ville underminere hele
-# pointen med bogføringslovens krav om et reelt kontrolleret posteringsflow.
-# Bogholderen finder den ubogførte generede udgift i expense_list.php (som
-# allerede korrekt viser ubogførte kladder distinkt, jf. dens egen
-# is_posted-logik) og gemmer den igen via expense_edit.php - selve
-# genemgemningen tildeler voucher_no automatisk (samme mekanisme som allerede
-# gælder for enhver anden ubogført kladde, ingen ny kode nødvendig for det
-# trin).
+<?php # /inc/recurring_expenses.inc.php v:1.3.3 d:2026-11-28 i:evs
+# Faste udgifter: dannes ved sidevisning (htm_Footer() - ingen cron på delt hosting), kun når noget er forfaldent.
+# Altid som UBOGFØRT udgift: en automatisk udgift skal gennemses af et menneske, før den rammer bogen - bogholderen
+# gemmer den igen fra expense_list.php, og så får den bilagsnummer.
 require_once __DIR__ . '/recurring_invoices.inc.php'; // genbruger recurring_next_date()
 
 // Samme mønster som expense_edit.php's egen expense_edit_col_exists() -
@@ -57,12 +38,15 @@ function generate_recurring_expense($conn, int $recur_id, bool $auto = false): ?
 function generate_recurring_expense_steps($conn, int $recur_id, bool $auto): ?int {
     $tmpl = DB::fetch_assoc(DB::query($conn, "SELECT * FROM recurring_expenses WHERE recur_id = $recur_id"));
     if (!$tmpl) return null;
+    // En leverandør i papirkurven får ikke flere kladder (som faste fakturaer og kunder i papirkurven) - før kom der en ny
+    // hver måned, og leverandøren kunne heller ikke slettes endeligt, så længe skabelonen fandtes
+    if (!empty($tmpl['supplier_id']) && !DB::fetch_assoc(DB::query($conn, "SELECT supplier_id FROM suppliers WHERE supplier_id = " . (int)$tmpl['supplier_id'] . " AND " . suppliers_active_filter($conn)))) return null;
 
     $today = date('Y-m-d');
 
     if ($auto) {
         if (empty($tmpl['next_run_date']) || !strtotime((string)$tmpl['next_run_date']) || $tmpl['next_run_date'] < '1990-01-01' || $today < $tmpl['next_run_date']) return null;      // (en ugyldig dato kører aldrig)
-        $claim_next = recurring_next_date($tmpl['next_run_date'], $tmpl['interval_type']);
+        $claim_next = recurring_next_date($tmpl['next_run_date'], $tmpl['interval_type'], recurring_anchor($tmpl));
         $old_next   = DB::escape($conn, $tmpl['next_run_date']);
         $claim_sql  = DB::query($conn, "UPDATE recurring_expenses
                                          SET last_run_date = '$today', next_run_date = '$claim_next'
@@ -92,13 +76,8 @@ function generate_recurring_expense_steps($conn, int $recur_id, bool $auto): ?in
     $currency = DB::escape($conn, $settings['currency'] ?? 'DKK');
 
     // BEVIDST ingen 'attachment'/'voucher_no' i INSERT'en (begge forbliver NULL) - se filens header.
-    // expense_edit.php's egen bilagskrav-validering tager automatisk over, når bogholderen åbner og gemmer denne
-    // kladde, præcis som ved enhver anden ubogført udgift.
-    // RETTET: supplier_id findes kun EFTER db-setup/migrate_suppliers.php er kørt (samme forbehold
-    // expense_edit.php selv håndterer via sin $supplier_module_ready-variabel) - på en installation UDEN
-    // leverandørmodulet ville en ubetinget "supplier_id"- kolonne i INSERT'en gøre HELE forespørgslen ugyldig,
-    // DB::query ville returnere false, og funktionen ville stille returnere null uden nogensinde at oprette
-    // rækken. Bygger nu kolonnelisten dynamisk ud fra hvad der reelt findes, ligesom expense_edit.php selv gør.
+    // expense_edit.php's bilagskrav tager over, når bogholderen åbner og gemmer kladden. Kolonnelisten bygges ud fra
+    // hvad der findes (supplier_id kræver migrate_suppliers.php).
     $has_supplier_id = recurring_expenses_col_exists($conn, 'supplier_id');
     $cols = "exp_date, supplier, description, account_id, amount, created_by, proj_id, exp_type, currency";
     // Det automatiske tjek indhenter én periode ad gangen: kladden får periodens planlagte dato (før fik alle i dag -
@@ -117,7 +96,7 @@ function generate_recurring_expense_steps($conn, int $recur_id, bool $auto): ?in
     // tryk"-logik som generate_recurring_invoice() - se dens kommentar.
     if (!$auto) {
         if ($today >= $tmpl['next_run_date']) {
-            $next_run = recurring_next_date($tmpl['next_run_date'], $tmpl['interval_type']);
+            $next_run = recurring_next_date($tmpl['next_run_date'], $tmpl['interval_type'], recurring_anchor($tmpl));
             DB::query($conn, "UPDATE recurring_expenses SET last_run_date = '$today', next_run_date = '$next_run' WHERE recur_id = $recur_id");
         } else {
             DB::query($conn, "UPDATE recurring_expenses SET last_run_date = '$today' WHERE recur_id = $recur_id");

@@ -1,26 +1,11 @@
-<?php # /webhook_invoice.php v:1.3.1 d:2026-09-15 i:evs
-# NY FUNKTION (bruger-anmodet: "webhook til automatisk fakturaoprettelse fra
-# webshop/POS"). JSON-indgang der lader et EKSTERNT system oprette en kladde-
-# faktura i TinyCash uden noget normalt browser-login. Godkendelse sker
-# udelukkende via en API-nøgle (se inc/webhook.lib.php + webhook_keys.php),
-# ALDRIG via $_SESSION/inc/auth.inc.php - denne fil inkluderer derfor
-# bevidst IKKE auth.inc.php. Nøglen sendes enten som
-# "Authorization: Bearer <nøgle>" eller (mere robust på delt hosting, hvor
-# Authorization-headeren ofte fjernes af PHP-CGI/FastCGI FØR PHP ser den)
-# som "X-Webhook-Key: <nøgle>".
-#
-# Opretter BEVIDST kun kladder, aldrig bogførte fakturaer direkte - samme
-# princip som inc/recurring_invoices.inc.php: en ekstern/automatisk kilde må
-# aldrig selv postere til hovedbogen, kun oprette noget en bogholder
-# efterfølgende gennemgår og selv sender/bogfører (se invoice_edit.php).
+<?php # /webhook_invoice.php v:1.3.5 d:2026-12-02 i:evs
+# JSON-indgang: et eksternt system (webbutik, POS) opretter en fakturaKLADDE - aldrig bogført - med en API-nøgle
+# (inc/webhook.lib.php), ikke et login. Nøglen sendes som "Authorization: Bearer <nøgle>" eller "X-Webhook-Key:
+# <nøgle>" (delt hosting fjerner ofte Authorization).
 #
 # Payload (JSON, POST-body):
 # {
-#   "external_id": "SHOP-ORDER-12345",   // valgfri, men anbefalet - et
-#                                          // gentaget kald (netværks-retry)
-#                                          // med samme external_id afvises
-#                                          // (409) i stedet for at oprette
-#                                          // en dublet-faktura
+#   "external_id": "SHOP-ORDER-12345",   // valgfri - et gentaget kald med samme id afvises (409)
 #   "customer": {
 #     "email": "kunde@example.com",       // påkrævet - matcher kunden
 #     "name": "Kunde Navn",               // påkrævet ved førstegangs-oprettelse
@@ -28,9 +13,7 @@
 #   },
 #   "lines": [
 #     {"sku": "GLASSKO-1", "quantity": 2, "price_each": 500.00, "vat_rate": 25}
-#     // price_each/vat_rate er valgfrie - mangler de, bruges produktets egen
-#     // salgspris hhv. dets kontos momssats (samme opslag som invoice_edit.php
-#     // bruger til $prod_vat_map)
+#     // price_each/vat_rate valgfrie - ellers varens salgspris hhv. kontoens momssats
 #   ],
 #   "note": "valgfri fritekst-note på fakturaen"
 # }
@@ -76,6 +59,15 @@ if (!$key_entry) {
 // for varigheden af selve dette ene kald (nøglen ER legitimationen, ikke en
 # browser-session), så den skal ikke lække til den eksterne klient.
 if (!empty($key_entry['account_id'])) {
+    // Et regnskab der er deaktiveret eller ikke findes længere, afvises (som webhook_shop.php) - ellers forbandt
+    // db_connect.inc.php stille til standarddatabasen, og fakturaen landede i et andet regnskab
+    require_once __DIR__ . '/inc/account.lib.php';
+    $wh_acc = account_get((string)$key_entry['account_id']);
+    if (!$wh_acc || empty($wh_acc['active'])) {
+        http_response_code(404);
+        echo json_encode(['success' => false, 'error' => 'The ledger of this API key is deactivated or unknown.']);
+        exit;
+    }
     ini_set('session.use_cookies', '0');
     session_id(bin2hex(random_bytes(16)));
     session_start();
@@ -89,14 +81,12 @@ require_once __DIR__ . '/inc/audit.inc.php';
 // ordren bliver til (inc/shop.inc.php) - ellers som altid nedenfor: en kladde i TinyCash' eget format.
 require_once __DIR__ . '/inc/shop.inc.php';
 if (shop_ready($conn) && ($shop = shop_get_by_key($conn, (string)($key_entry['id'] ?? '')))) {
-    $shop_res = shop_handle_request($conn, $shop, (string)file_get_contents('php://input'), function_exists('getallheaders') ? (array)getallheaders() : []);
+    $shop_res = shop_handle_request($conn, $shop, (string)file_get_contents('php://input'), shop_request_headers());      // (uden getallheaders() kom ingen headere med - signaturen kunne aldrig godkendes)
     http_response_code($shop_res['http']);
     echo json_encode($shop_res['body'], JSON_UNESCAPED_UNICODE);
     exit;
 }
-// RETTET: en butik sat til "Aktiv: Nej" ("ordrerne afvises", shop_connections.php) blev ikke fundet af
-// shop_get_by_key() (kun aktive) - og ordren faldt så igennem til den gamle vej herunder og blev til en kladde
-// og evt. en ny kunde. En nøgle der hører til en INAKTIV butik afvises nu.
+// En nøgle, der hører til en INAKTIV butik, afvises - ellers faldt ordren igennem til den gamle vej herunder.
 if (shop_ready($conn) && ($key_id_chk = (string)($key_entry['id'] ?? '')) !== ''
     && DB::fetch_assoc(DB::query($conn, "SELECT shop_id FROM shop_connections WHERE key_id = '" . DB::escape($conn, $key_id_chk) . "' AND active = 0"))) {
     http_response_code(403);
@@ -163,8 +153,8 @@ foreach ($lines_in as $i => $l) {
         exit;
     }
     $sku = trim((string)$l['sku']);
-    $qty = isset($l['quantity']) ? ((is_int($l['quantity']) || is_float($l['quantity'])) ? (float)$l['quantity'] : parse_dk_number((string)$l['quantity'])) : 0.0;      // RETTET: "2,5" blev til 2
-    if (!is_finite($qty) || $qty <= 0) {
+    $qty = isset($l['quantity']) ? ((is_int($l['quantity']) || is_float($l['quantity'])) ? (float)$l['quantity'] : parse_dk_number((string)$l['quantity'])) : 0.0;      // (parse_dk_number: "2,5" er 2,5)
+    if (!is_finite($qty) || round($qty, 2) <= 0) {      // (0,001 blev afrundet til en linje med antal 0)
         http_response_code(400);
         echo json_encode(['success' => false, 'error' => "lines[$i].quantity must be greater than 0."]);
         exit;
@@ -180,26 +170,23 @@ foreach ($lines_in as $i => $l) {
     $price = isset($l['price_each']) ? ((is_int($l['price_each']) || is_float($l['price_each'])) ? (float)$l['price_each'] : parse_dk_number((string)$l['price_each'])) : (float)$prod['prod_price'];
     // (samme talfortolkning som antal og pris: "12,5" som tekst blev til 12 %)
     $vat   = isset($l['vat_rate'])   ? ((is_int($l['vat_rate']) || is_float($l['vat_rate'])) ? (float)$l['vat_rate'] : parse_dk_number((string)$l['vat_rate'])) : (($prod['vat_rate'] !== null) ? (float)$prod['vat_rate'] : tc_vat_std_rate());
-    // RETTET: pris og momssats fra butikken blev ikke kontrolleret - en negativ pris (en "rabatlinje") eller en
-    // momssats på fx 250 eller -25 gav en kladde, hvis beløb og moms var forkerte, men så rigtige nok ud til at blive
-    // bogført. Et tal der ikke er et tal (NaN/INF) gav en ugyldig SQL.
+    // Pris og momssats fra butikken kontrolleres (negative priser, sats uden for 0-100, NaN/INF).
     if (!is_finite($price) || $price < 0 || !is_finite($vat) || $vat < 0 || $vat > 100) {
         http_response_code(422);
         echo json_encode(['success' => false, 'error' => "lines[$i]: price_each must be 0 or more and vat_rate between 0 and 100."]);
         exit;
     }
-    $resolved_lines[] = ['prod_id' => (int)$prod['prod_id'], 'text' => (string)$prod['prod_name'], 'qty' => $qty, 'price' => $price, 'vat' => $vat, 'vat_given' => isset($l['vat_rate'])];
+    // (2 decimaler som kolonnerne - MySQL afrundede ellers stille, SQLite ikke, så fakturaen fik forskellig total)
+    $resolved_lines[] = ['prod_id' => (int)$prod['prod_id'], 'text' => (string)$prod['prod_name'], 'qty' => round($qty, 2), 'price' => round($price, 2), 'vat' => $vat, 'vat_given' => isset($l['vat_rate'])];
 }
 
 // --- 6. Kunde: match på e-mail (case-insensitive), opret automatisk hvis
 // ikke fundet (bruger-valgt) ------------------------------------------------
 $s                = get_settings($conn);
 $default_currency = $s['currency'] ?? 'DKK';
-$default_terms    = is_numeric(trim((string)($s['default_payment_terms'] ?? ''))) ? (int)$s['default_payment_terms'] : 8;      // RETTET: feltet er en betalingstekst - (int) af teksten gav 0 dage
+$default_terms    = is_numeric(trim((string)($s['default_payment_terms'] ?? ''))) ? (int)$s['default_payment_terms'] : 8;      // (feltet er en betalingstekst - kun et tal bruges som dage)
 
-// RETTET: kun aktive kunder - ikke en kunde i papirkurven (se inc/shop.inc.php shop_customer())
-// RETTET: kunde, faktura og linjer blev skrevet uden transaktion - fejlede en linje, stod en halv faktura tilbage (og
-// svaret sagde alligevel success); fejlede fakturaen, var kunden oprettet alene. Nu alt eller intet.
+// Kun aktive kunder (se inc/shop.inc.php shop_customer()). Kunde, faktura og linjer i én transaktion - alt eller intet.
 DB::begin_transaction($conn);
 $cust_row = DB::fetch_assoc(DB::query($conn, "SELECT cust_id, cust_payment_days FROM customers WHERE LOWER(cust_email) = LOWER('" . DB::escape($conn, $cust_email) . "') AND " . customers_active_filter($conn)));
 if ($cust_row) {
@@ -221,9 +208,9 @@ if ($cust_row) {
     $ins = DB::query($conn, "INSERT INTO customers (cust_name, cust_email, cust_phone, cust_address, cust_cvr, cust_payment_days)
         VALUES ('$db_name', '$db_email', '$cust_phone', '$cust_address', '$cust_cvr', $default_terms)");
     if (!$ins) {
-        $wh_err = DB::error($conn);  DB::rollback($conn);
+        $wh_err = DB::error($conn);  DB::rollback($conn);  error_log('[webhook_invoice] ' . $wh_err);      // (databasefejlen afslørede tabeller/kolonner over for kalderen - nu kun i loggen)
         http_response_code(500);
-        echo json_encode(['success' => false, 'error' => 'Failed to create customer: ' . $wh_err]);
+        echo json_encode(['success' => false, 'error' => 'Failed to create customer - see the error log in TinyCash.']);
         exit;
     }
     $cust_id = DB::insert_id($conn);
@@ -244,12 +231,25 @@ $ins = DB::query($conn, "INSERT INTO invoices
     (cust_id, inv_date, inv_due_date, inv_status, inv_note, currency$ext_ref_col)
     VALUES ($cust_id, '$inv_date', '$inv_due_date', 'draft', '$db_note', '$db_currency'$ext_ref_val)");
 if (!$ins) {
-    $wh_err = DB::error($conn);  DB::rollback($conn);
+    $wh_err = DB::error($conn);  DB::rollback($conn);  error_log('[webhook_invoice] ' . $wh_err);      // (databasefejlen afslørede tabeller/kolonner over for kalderen - nu kun i loggen)
     http_response_code(500);
-    echo json_encode(['success' => false, 'error' => 'Failed to create invoice: ' . $wh_err]);
+    echo json_encode(['success' => false, 'error' => 'Failed to create invoice - see the error log in TinyCash.']);
     exit;
 }
 $inv_id = DB::insert_id($conn);
+
+// Kapløb: to samtidige kald med samme external_id (en butik der sender igen efter en timeout) passerede begge tjekket
+// ovenfor og gav to kladder. Tælles efter indsættelsen, som kreditnotaen (MySQL: FOR UPDATE ser en samtidig, committet;
+// SQLite serialiserer skrivningerne).
+if ($has_external_ref_col && $external_id !== '') {
+    $wh_dup = DB::fetch_row(DB::prepare_and_execute($conn, "SELECT COUNT(*), MIN(CASE WHEN inv_id <> ? THEN inv_id END) FROM invoices WHERE external_ref = ?" . (DB::is_sqlite() ? '' : ' FOR UPDATE'), [(int)$inv_id, $external_id]));
+    if (!$wh_dup || (int)$wh_dup[0] > 1) {
+        DB::rollback($conn);
+        http_response_code(409);
+        echo json_encode(['success' => false, 'error' => 'An invoice for this external_id already exists.', 'invoice_id' => (int)($wh_dup[1] ?? 0)]);
+        exit;
+    }
+}
 
 // EU-OSS: en eksisterende privatkunde i et andet EU-land får modtagerlandets standardsats på linjer uden egen
 // momssats (som tilbud -> faktura og faste fakturaer) - ellers afviste bogføringen kladden, til hver linje var rettet
@@ -260,9 +260,9 @@ foreach ($resolved_lines as $rl) {
     $txt = DB::escape($conn, $rl['text']);
     if (!DB::query($conn, "INSERT INTO invoice_lines (inv_id, line_text, quantity, price_each, line_vat_rate, prod_id)
         VALUES ($inv_id, '$txt', {$rl['qty']}, {$rl['price']}, {$rl['vat']}, {$rl['prod_id']})")) {
-        $wh_err = DB::error($conn);  DB::rollback($conn);
+        $wh_err = DB::error($conn);  DB::rollback($conn);  error_log('[webhook_invoice] ' . $wh_err);      // (databasefejlen afslørede tabeller/kolonner over for kalderen - nu kun i loggen)
         http_response_code(500);
-        echo json_encode(['success' => false, 'error' => 'Failed to create invoice line: ' . $wh_err]);
+        echo json_encode(['success' => false, 'error' => 'Failed to create invoice line - see the error log in TinyCash.']);
         exit;
     }
 }

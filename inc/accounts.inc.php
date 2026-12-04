@@ -1,6 +1,5 @@
-<?php # /inc/accounts.inc.php v:1.3.1 d:2026-09-15 i:evs
-# Kontoplanens synlighed (bruger-anmodet: "alle mulige konti - tænd for dem man bruger") og Erhvervsstyrelsens
-# standardkontoplan.
+<?php # /inc/accounts.inc.php v:1.3.3 d:2026-11-28 i:evs
+# Kontoplanens synlighed og Erhvervsstyrelsens standardkontoplan.
 #
 # accounts.acc_status:
 #   'active' - vises normalt i valglisterne
@@ -29,11 +28,11 @@ function acc_status_ready($conn): bool {
 // Kolonnen (idempotent) - kaldt af db-setup/migrate_account_status.php og create_all_tables_for()
 function acc_ensure_schema($conn, bool $is_sqlite): array {
     $has = db_has_column($conn, 'accounts', 'acc_status');
-    if ($has) return ["[SPRUNGET OVER] Kolonnen 'acc_status' findes allerede på accounts."];
+    if ($has) return [('[' . lang('@SKIPPED') . '] ' . sprintf(lang("@The column '%s' already exists on %s."), 'acc_status', 'accounts'))];
     $ok = DB::query($conn, "ALTER TABLE accounts ADD COLUMN acc_status " . ($is_sqlite ? "TEXT DEFAULT 'active'" : "VARCHAR(10) NOT NULL DEFAULT 'active'"));
-    if (!$ok) return ["[FEJL] accounts.acc_status: " . DB::error($conn)];
+    if (!$ok) return [('[' . lang('@ERROR') . '] accounts.acc_status: ') . DB::error($conn)];
     DB::query($conn, "UPDATE accounts SET acc_status = 'active' WHERE acc_status IS NULL");
-    return ["[OK] Kolonnen 'acc_status' tilføjet til accounts - alle nuværende konti er aktive."];
+    return [('[OK] ' . lang("@The column 'acc_status' was added to accounts - all current accounts are active."))];
 }
 
 // SQL: kontoen må vises i en valgliste (ikke slukket) - eller er en af $keep (allerede valgt på posten)
@@ -60,8 +59,19 @@ function acc_label(string $name, ?string $status): string {
 // Konti som TinyCash bogfører på automatisk: [acc_id => hvorfor] - de kan ikke slukkes
 function acc_protected_ids($conn): array {
     $out = [];
-    $res = DB::query($conn, "SELECT setting_key, setting_value FROM settings WHERE setting_key LIKE 'conf_acc_%'");
-    if ($res) while ($r = DB::fetch_assoc($res)) if ((int)$r['setting_value'] > 0) $out[(int)$r['setting_value']] = lang('@used by the settings') . ' (' . $r['setting_key'] . ')';
+    foreach (get_settings($conn) as $k => $v) if (strncmp((string)$k, 'conf_acc_', 9) === 0 && (int)$v > 0) $out[(int)$v] = lang('@used by the settings') . ' (' . $k . ')';
+    // Lønkontiene med standardnummer (ikke gemt som indstilling) - når lønmodulet er slået til
+    if (setting('module_payroll', '0') == '1') {
+        require_once __DIR__ . '/payroll.inc.php';
+        foreach (PAYROLL_ACCOUNTS as $k => $d) { $a = payroll_acc($conn, $k);  if (!isset($out[$a])) $out[$a] = lang('@used by the settings') . " ($k)"; }
+    }
+    // Kontiene for en aktiv periodisering - de resterende måneder bogføres på dem
+    if (db_has_table($conn, 'accruals')) {
+        $res = DB::query($conn, "SELECT descr, target_acc, balance_acc FROM accruals WHERE is_cancelled = 0 AND posted_months < months");
+        if ($res) while ($r = DB::fetch_assoc($res)) foreach (['target_acc', 'balance_acc'] as $k) {
+            if (!isset($out[(int)$r[$k]])) $out[(int)$r[$k]] = lang('@used by the accrual') . ' ' . $r['descr'];
+        }
+    }
     if (function_exists('shop_ready') || is_file(__DIR__ . '/shop.inc.php')) {
         require_once __DIR__ . '/shop.inc.php';
         if (shop_ready($conn)) {
@@ -74,22 +84,16 @@ function acc_protected_ids($conn): array {
     return $out;
 }
 
-function acc_balance($conn, int $acc_id): float {
-    $r = DB::fetch_assoc(DB::query($conn, "SELECT COALESCE(SUM(amount), 0) AS b FROM ledger WHERE acc_id = $acc_id"));
-    return round((float)($r['b'] ?? 0), 2);
-}
-
 // Skift status. ['ok' => bool, 'msg' => tekst, 'confirm' => true når en saldo kræver et "alligevel"]
 function acc_set_status($conn, int $acc_id, string $status, bool $force = false): array {
     if (!acc_status_ready($conn)) return ['ok' => false, 'msg' => lang('@The account visibility needs a database update (Database migration).')];
-    if (!in_array($status, ACC_STATUSES, true)) return ['ok' => false, 'msg' => 'Ukendt status.'];
+    if (!in_array($status, ACC_STATUSES, true)) return ['ok' => false, 'msg' => lang('@Unknown status.')];
     $acc = DB::fetch_assoc(DB::query($conn, "SELECT acc_id, acc_name, acc_type, acc_status FROM accounts WHERE acc_id = $acc_id"));
     if (!$acc) return ['ok' => false, 'msg' => lang('@Account not found')];
     if ($status === 'off') {
         $prot = acc_protected_ids($conn);
-        if (isset($prot[$acc_id])) return ['ok' => false, 'msg' => sprintf(lang('@The account %d cannot be switched off - it is %s. It can be dimmed.'), $acc_id, $prot[$acc_id])];
-        // RETTET: kun balancekonti - en indtægts- / udgiftskonto har altid en saldo (den samler årene), så
-        // advarslen kom hver gang og betød ingenting
+        if (isset($prot[$acc_id])) return ['ok' => false, 'msg' => sprintf(lang('@The account %d cannot be switched off - it is %s. It can be dimmed.'), $acc_id, htmlspecialchars($prot[$acc_id]))];      // (grunden kan indeholde et butiksnavn eller en periodiseringstekst - beskeden vises som HTML)
+        // Kun balancekonti: en indtægts-/udgiftskonto har altid en saldo (den samler årene).
         $bal = in_array($acc['acc_type'], ['income', 'expense'], true) ? 0.0 : acc_balance($conn, $acc_id);
         if (abs($bal) >= 0.005 && !$force) {
             return ['ok' => false, 'confirm' => true, 'msg' => sprintf(lang('@The account %d has a balance of %s. Normally a balance is cleared first - switch it off anyway?'), $acc_id, fmt_dk($bal))];

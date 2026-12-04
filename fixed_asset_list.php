@@ -1,4 +1,4 @@
-<?php # /fixed_asset_list.php v:1.3.2 d:2026-09-15 i:evs
+<?php # /fixed_asset_list.php v:1.3.3 d:2026-11-24 i:evs
 # NY FUNKTION: Anlægsaktiver/afskrivninger - anlægskartotek. Viser hvert
 # aktiv med anskaffelsessum, akkumulerede afskrivninger og bogført værdi
 # (netto), samt en samlet "Kør afskrivninger"-knap der bogfører den
@@ -30,10 +30,7 @@ if (!$table_exists) {
     exit;
 }
 
-// RETTET: "Kør afskrivninger" var en helt blind knap - man trykkede den, og fik FØRST bagefter at vide (i et grønt
-// banner) om der overhovedet var noget skyldigt at bogføre. Beregner nu det samme (via den delte
-// fa_calculate_due_depreciation, se inc/fixed_assets.inc.php) uden at bogføre noget, og viser resultatet FØR
-// knappen trykkes - samme princip som time_list.php's egen "X ufakturerede timer"-boks, blot for afskrivninger.
+// Viser skyldige afskrivninger (fa_calculate_due_depreciation, uden at bogføre) før "Kør afskrivninger" trykkes.
 $due_today = date('Y-m-d');
 $due_count = 0;
 $due_total = 0.0;

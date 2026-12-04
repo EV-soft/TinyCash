@@ -1,4 +1,4 @@
-<?php # /db-setup/migrate_cancelled_by.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /db-setup/migrate_cancelled_by.php v:1.3.1 d:2026-11-20 i:evs
 // Skift til projektroden så auth.inc.php's CWD-relative includes ('inc/...')
 // virker når scriptet køres direkte fra db-setup/ (ellers 500).
 chdir(dirname(__DIR__));
@@ -12,7 +12,7 @@ header('Content-Type: text/plain; charset=utf-8');
 // NYT: expense_actions.php (den ægte, fundne version) skriver til
 // expenses.cancelled_by ved annullering - denne kolonne fandtes ikke i
 // det oprindelige skema, vi havde adgang til. Tilføjes her, hvis den mangler.
-echo "Motor: $db_type\n";
+echo (sprintf(lang('@Engine: %s'), $db_type) . "\n");
 
 $has_column = false;
 if (DB::is_sqlite()) {
@@ -28,16 +28,16 @@ if (DB::is_sqlite()) {
 }
 
 if ($has_column) {
-    echo "[SPRUNGET OVER] Kolonnen 'cancelled_by' findes allerede på expenses.\n";
+    echo ('[' . lang('@SKIPPED') . '] ' . sprintf(lang("@The column '%s' already exists on %s."), 'cancelled_by', 'expenses') . "\n");
 } else {
     $alter_sql = DB::is_sqlite()
         ? "ALTER TABLE expenses ADD COLUMN cancelled_by INTEGER"
         : "ALTER TABLE expenses ADD COLUMN cancelled_by INT";
     if (DB::query($conn, $alter_sql)) {
-        echo "[OK] Kolonnen 'cancelled_by' tilføjet til expenses.\n";
+        echo ('[OK] ' . sprintf(lang("@The column '%s' was added to %s."), 'cancelled_by', 'expenses') . "\n");
     } else {
-        echo "[FEJL] " . DB::error($conn) . "\n";
+        echo ('[' . lang('@ERROR') . '] ') . DB::error($conn) . "\n";
     }
 }
 
-echo "\nDu kan nu slette setup/-mappen, når du er færdig med opsætningen.\n";
+echo ("\n" . lang('@You can now delete the setup/ folder when you have finished the setup.') . "\n");

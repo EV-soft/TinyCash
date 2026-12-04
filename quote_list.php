@@ -1,4 +1,4 @@
-<?php # /quote_list.php v:1.3.2 d:2026-09-15 i:evs
+<?php # /quote_list.php v:1.3.3 d:2026-11-24 i:evs
 # NY FUNKTION: Tilbud/Ordrebekræftelse (bruger-anmodet) - oversigt. Samme
 # rolle på tilbudssiden som sales_hub.php's fakturaoversigt har for fakturaer.
 # "Udløbet" er en ren visnings-badge (beregnet her, ikke en gemt status) for
@@ -58,12 +58,12 @@ if ($qcr_decided > 0) {
     echo '<div><div style="color:var(--text-muted); font-size:0.8em;">' . lang('@Conversion Rate') . '</div><div style="font-weight:bold; font-size:1.3em; color:var(--color-primary);">' . fmt_dk($qcr_rate, 1) . ' %</div></div>';
     echo '<div><div style="color:var(--text-muted); font-size:0.8em;">' . lang('@Won') . '</div><div style="font-weight:bold; font-size:1.3em; color:var(--color-success);">' . $qcr_won . '</div></div>';
     echo '<div><div style="color:var(--text-muted); font-size:0.8em;">' . lang('@Lost') . '</div><div style="font-weight:bold; font-size:1.3em; color:var(--color-danger);">' . $qcr_lost . '</div></div>';
-    echo '<div><div style="color:var(--text-muted); font-size:0.8em;">' . lang('@Pending Response') . '</div><div style="font-weight:bold; font-size:1.3em; color:var(--color-warning);">' . $qcr_pending . '</div></div>';
+    echo '<div><div style="color:var(--text-muted); font-size:0.8em;">' . lang('@Pending Response') . '</div><div style="font-weight:bold; font-size:1.3em; color:var(--text-warning);">' . $qcr_pending . '</div></div>';
     echo '</div>';
 }
 
 $res = DB::query($conn, "SELECT q.*, c.cust_name,
-        (SELECT COALESCE(SUM(quantity * price_each * (100 + line_vat_rate) / 100.0), 0) FROM quote_lines WHERE quote_id = q.quote_id) AS total
+        " . quote_incl_sql() . " AS total
     FROM quotes q JOIN customers c ON q.cust_id = c.cust_id
     ORDER BY q.status = 'draft' DESC, q.quote_date DESC, q.quote_id DESC");
 
@@ -87,11 +87,9 @@ if ($res) {
 
         $status_html = '<span style="color:'.$lbl[1].'; font-weight:bold;">'.lang($lbl[0]).'</span>';
         if ($status === 'sent' && !empty($row['valid_until']) && $row['valid_until'] < $today) {
-            $status_html .= ' <span style="color:var(--color-warning); font-size:0.85em;">('.lang('@Expired').')</span>';
+            $status_html .= ' <span style="color:var(--text-warning); font-size:0.85em;">('.lang('@Expired').')</span>';
         }
-        // RETTET (bruger-anmodet, "kan bogholderen ønske sig mere"): samme
-        // alders-markering som fakturakladder/udgiftskladder fik samme
-        // runde - en tilbudskladde ældre end 30 dage fremhæves nu direkte.
+        // En tilbudskladde ældre end 30 dage fremhæves (som faktura- og udgiftskladder).
         if ($status === 'draft' && !empty($row['quote_date'])) {
             $draft_age_days = days_between($row['quote_date'], $today);
             if ($draft_age_days > 30) {
@@ -118,12 +116,10 @@ if ($res) {
         if ($status === 'accepted') {
             $actions[] = ['icon' => 'fa-file-invoice', 'link' => 'quote_actions.php?action=convert&id='.$qid, 'hint' => '@Convert to Invoice', 'type' => 'success', 'confirm' => '@Convert this quote to a draft invoice? You can still review it before posting.'];
         }
+        // (sletning i samme knapgruppe - som et separat link efter gruppen kom den på en ny linje)
+        if ($status === 'draft') $actions[] = ['icon' => 'fa-trash', 'link' => 'quote_edit.php?id='.$qid.'&del=1', 'hint' => '@Delete the quote (you are asked first)',
+            'type' => 'danger', 'confirm' => '@Are you sure you want to delete this quote? This cannot be undone.'];
         $btns = htm_ActionButtons($actions, false);
-        if ($status === 'draft') {
-            $btns .= htm_ConfirmLink(icon: 'fa-trash', labl: '', link: 'quote_edit.php?id='.$qid.'&del=1',
-                mess: '@Are you sure you want to delete this quote? This cannot be undone.',
-                type: 'danger', styl: 'display:inline-block; margin-left:4px; padding:4px 8px;', attr: 'data-hint="' . lang('@Delete the quote (you are asked first)') . '"', echo: false);
-        }
 
         $data[] = [
             'T-' . str_pad((string)$row['quote_no'], 6, '0', STR_PAD_LEFT),
@@ -141,7 +137,7 @@ if (empty($data)) {
     echo "<p style='padding:30px; text-align:center; color:var(--text-muted);'>" . lang('@No quotes registered yet.') . "</p>";
 } else {
     htm_Table($headers, $data, 'quoteTbl', 100, '', true,
-        ['width:110px;', '', 'width:110px;', 'width:110px;', 'width:140px; text-align:right;', 'width:170px;', 'width:150px;']);
+        ['width:110px;', '', 'width:110px;', 'width:110px;', 'width:140px; text-align:right;', 'width:170px;', 'width:175px; white-space:nowrap;']);
 }
 
 htm_Card_end();

@@ -1,4 +1,4 @@
-<?php # /account_manage.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /account_manage.php v:1.3.2 d:2026-11-30 i:evs
 # NY SIDE (flere-regnskaber-funktionen, Fase 2): admin-side til at oprette
 # nye demo-regnskaber, konvertere et demo-regnskab til et aktivt, og nedlægge
 # (blidt deaktivere) et regnskab - se plan-filen for det fulde design.
@@ -72,17 +72,9 @@ function account_ensure_current_connection_registered($conn, string $db_type, ar
 }
 account_ensure_current_connection_registered($conn, $db_type, $db_settings ?? []);
 
-// --- Foreslå gamle/glemte databaser til "Registrer en eksisterende database" --- SQLite: gennemsøger inc/data/ og
-// inc/data/accounts/ for.sqlite-filer, der ikke allerede har en post i registret - matcher lige præcis den
-// situation der udløste hele "usynligt regnskab"-gappet: inc/data/ har længe rummet manuelt
-// kopierede.sqlite-varianter fra tidligere sessioner (.bak_*, -adv, -live osv., se installation-data-consolidation
-// i hukommelsen), som ingen af de eksisterende handlinger nogensinde kiggede efter. For hver kandidat forsøges
-// company_name læst ud (rent læse-kig, ingen skrivning) til et bedre navneforslag end selve filnavnet - fejler det
-// (ikke en gyldig/opsat TinyCash-database), falder forslaget bare tilbage til filnavnet.
-// RETTET: scanningerne herunder viste FØR ethvert fund uden at tjekke om det overhovedet lignede en
-// TinyCash-database - for SQLite enhver.sqlite-fil i inc/data(/accounts), for MySQL enhver database på den delte
-// server (kun systemdatabaser udelukket, se account_scan_mysql_candidates). Kræver nu mindst users- OG
-// settings-tabellerne til stede, før noget overhovedet vises som en kandidat.
+// Foreslå gamle/glemte databaser til "Registrer en eksisterende database": SQLite-filer i inc/data(/accounts) og
+// MySQL-databaser uden post i registret. Kun noget med både users- og settings-tabel vises; company_name læses
+// (kun læsning) som navneforslag, ellers bruges filnavnet.
 function _account_looks_like_tinycash_sqlite(string $abs_path): bool {
     try {
         $peek = new PDO('sqlite:' . $abs_path);
@@ -233,10 +225,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['register_existing']))
 
     $ex_duplicate = ($ex_name !== '' && $ex_loc !== '') ? account_find_matching_account($ex_engine, $ex_loc) : null;
 
-    // RETTET: stien/navnet blev ikke kontrolleret - "abc" eller "-1" blev registreret som et regnskab på login-listen,
-    // og SQLite opretter stille en tom databasefil, når der forbindes til en sti der ikke findes. En SQLite-sti skal
-    // nu pege på en eksisterende fil under inc/data/ (relativ til inc/, som account_resolve_settings() læser den);
-    // et MySQL-databasenavn må kun indeholde bogstaver, tal og _.
+    // En SQLite-sti skal pege på en eksisterende fil under inc/data/ (SQLite opretter ellers stille en tom fil);
+    // et MySQL-navn må kun have bogstaver, tal og _.
     $ex_real = ($ex_engine === 'sqlite' && $ex_loc !== '') ? realpath(__DIR__ . '/inc/' . $ex_loc) : false;
     $ex_data = realpath(__DIR__ . '/inc/data');
     $ex_loc_bad = $ex_loc !== '' && ($ex_engine === 'sqlite'
@@ -322,6 +312,8 @@ if (isset($_GET['deactivate'])) {
             redirect('account_manage.php', '@Ledger deactivated. It no longer appears in the login list, but its database is untouched.');
         }
     }
+    // (et ukendt regnskab eller en accounts.json der ikke kunne skrives, gav ingen besked - siden blev bare vist igen)
+    redirect('account_manage.php', $target ? '@Could not save the new ledger registration.' : '@Ledger not found.', 'error');
 }
 if (isset($_GET['reactivate'])) {
     $id     = (string)$_GET['reactivate'];
@@ -330,13 +322,14 @@ if (isset($_GET['reactivate'])) {
         log_action($conn, 'REACTIVATE_ACCOUNT', 'accounts', 0, $target, ['active' => true]);
         redirect('account_manage.php', '@Ledger reactivated.');
     }
+    redirect('account_manage.php', $target ? '@Could not save the new ledger registration.' : '@Ledger not found.', 'error');
 }
 
 
 htm_Header(capt: '@Accounts', mwidth: 1000);
 showMenu();
 
-echo '<div style="max-width:1000px; margin:20px auto 0; padding:0 5px;">';
+echo '<div class="tc-on-page" style="max-width:1000px; margin:20px auto 0; box-sizing:border-box;">';
 echo '  <h1 style="margin:0; color: var(--text-main, #2c3e50); text-align:center;"><i class="fa-solid fa-folder-tree" style="color:var(--color-primary);"></i> ' . lang('@Accounts') . '</h1>';
 echo '</div>';
 

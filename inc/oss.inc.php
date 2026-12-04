@@ -1,4 +1,4 @@
-<?php # /inc/oss.inc.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /inc/oss.inc.php v:1.3.2 d:2026-11-12 i:evs
 // EU-OSS (One Stop Shop, EU-ordningen): salg af varer og ydelser til PRIVATE i andre EU-lande pålægges modtagerlandets
 // moms og indberettes kvartalsvis på én samlet OSS-angivelse - ikke på den hjemlige momsangivelse. En faktura er OSS,
 // når virksomheden er OSS-registreret (Firmaindstillinger), kunden har et andet EU-land og intet momsnummer (B2C).

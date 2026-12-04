@@ -1,4 +1,4 @@
-<?php # /stock_count.php v:1.0.0 d:2026-11-05 i:evs
+<?php # /stock_count.php v:1.0.1 d:2026-11-24 i:evs
 # Lageroptælling: den optalte beholdning pr. vare - kun varer med et udfyldt "Optalt" der afviger, reguleres og logges
 # (stock_movements, se inc/stock.inc.php). Valgfrit bogføres lagerværdien (beholdning x kostpris) pr. optællingsdatoen:
 # varelagerkontoen sættes til værdien mod reguleringskontoen - typisk ved årsafslutningen, så lageret står i balancen.
@@ -80,14 +80,14 @@ if (!$prods) {
            . ($has_cat ? '<td>' . htmlspecialchars((string)$p['prod_category']) . '</td>' : '')
            . '<td style="text-align:right;">' . rtrim(rtrim(fmt_dk((float)$p['prod_stock'], 3), '0'), ',') . '</td>'
            . '<td style="text-align:right;"><input type="text" name="counted[' . $pid . ']" ' . $inp . '></td>'
-           . ($has_cost ? '<td style="text-align:right;">' . ($p['prod_cost_price'] !== null ? fmt_dk((float)$p['prod_cost_price']) : '<span style="color:var(--color-warning);">' . lang('@missing') . '</span>') . '</td>' : '')
+           . ($has_cost ? '<td style="text-align:right;">' . ($p['prod_cost_price'] !== null ? fmt_dk((float)$p['prod_cost_price']) : '<span style="color:var(--text-warning);">' . lang('@missing') . '</span>') . '</td>' : '')
            . '</tr>';
     }
     echo '</table>';
     if ($has_cost && $can_post) {
         htm_Note(sprintf(lang('@Inventory value at cost price now: %s. Booked on the inventory account %d: %s.'), fmt_dk($value) . ' ' . $cur, $inv_acc,
             $booked === null ? lang('@the account does not exist') : fmt_dk($booked) . ' ' . $cur)
-            . ($no_cost ? ' <span style="color:var(--color-warning);">' . sprintf(lang('@%d product(s) in stock have no cost price and are not included.'), $no_cost) . '</span>' : ''), 'margin-top:10px;');
+            . ($no_cost ? ' <span style="color:var(--text-warning);">' . sprintf(lang('@%d product(s) in stock have no cost price and are not included.'), $no_cost) . '</span>' : ''), 'margin-top:10px;');
         echo '<label style="display:block; margin:8px 0;"><input type="checkbox" name="post_value" value="1"> ' . lang('@Post the inventory value per the count date (inventory account against the stock adjustment account)') . '</label>';
     }
     htm_Button(icon: 'fa-clipboard-check', labl: '@Save the count', type: 'success', attr: 'name="save_count" value="1"');

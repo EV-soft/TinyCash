@@ -1,0 +1,706 @@
+{
+    "index.php": [
+        "<h3>Hjelp til oversikten<\/h3>",
+        "<p>Cockpiten din: nøkkeltallene, en oppgaveliste og tre diagrammer, bygget på det bokførte regnskapet.<\/p>",
+        "<ul><li><strong>Totalt salg \/ Totale utgifter:<\/strong> saldoen på alle inntekts- og kostnadskontoer i hovedboken (årsavslutningsbilaget holdes utenfor) - de samme tallene som i resultatregnskapet.<\/li><li><strong>Nettoresultat:<\/strong> salg minus utgifter - grønt ved overskudd, rødt ved underskudd.<\/li><li><strong>Mine oppgaver:<\/strong> det som venter på deg nå: utkast, uavstemte banklinjer, forfalte fakturaer, regninger som forfaller innen 7 dager, tilbud som bør følges opp, lav beholdning, kunder uten e-post, en MVA-frist som nærmer seg, kontoer over budsjett og gjentakende maler som ligger etter. Klikk på en linje for å gå dit.<\/li><\/ul>",
+        "<p>Demotall vises bare når hovedboken er helt tom (en ny installasjon), og er tydelig merket.<\/p>",
+        "<ul><li><strong>Utvikling i kontosaldo:<\/strong> den bokførte saldoen på bank- og kassekontoene i valgt periode (1\/3\/6\/12 måneder) frem til i dag.<\/li><li><strong>Økonomisk utvikling:<\/strong> bokførte inntekter og kostnader per periode i valgt tidsrom.<\/li><li><strong>Likviditetsprognose (neste 4 uker):<\/strong> forventede innbetalinger (åpne fakturaer etter forfall) og utbetalinger (ubetalte bokførte leverandørfakturaer etter forfall) - forfalt, denne uken, uke 2-4 og senere.<\/li><\/ul>"
+    ],
+    "sales_hub.php": [
+        "<h3>Salgsplattform og fakturahåndtering<\/h3>",
+        "<p>Denne sentrale modulen lar deg overvåke, filtrere og administrere alle kundefakturaer og salgsdokumenter.<\/p>",
+        "<ul><li><strong>Fakturaregister:<\/strong> Viser en søkbar liste over alle genererte fakturaer, inkludert fakturanummer, utstedelsesdato, kundenavn og totalbeløp inkludert merverdiavgift.<\/li><\/ul>",
+        "<li><strong>Statusoppfølging:<\/strong> Fakturaer er inndelt etter status i livssyklusen: <em>Utkast<\/em> (kan redigeres, ikke sendt ennå), <em>Sendt<\/em> (åpen og venter på betaling) og <em>Betalt<\/em> (oppgjort).<\/li>",
+        "<li><strong>Praktiske snarveier:<\/strong> Klikk på en hvilken som helst fakturarad eller et fakturanummer for å åpne redigeringsvinduet. Bruk hovedkontrollene til å opprette en helt ny faktura, eksportere data eller utstede en kreditnota for returer.<\/li>",
+        "<p>Bruk søkeparametrene over tabellen til raskt å filtrere ut poster etter bestemte datointervaller, kundenavn eller bestemte betalingsstatuser.<\/p>",
+        "<p><strong>Andre statuser:<\/strong> Fakturaer kan også ha <em>statusen<\/em> <em>«Ugyldig»<\/em> (annulert, aldri innkrevd) eller <em>«Krediteret»<\/em> (det er utstedt en kredittnota for den) – disse vises ikke som filterfaner, men som statusmerker på selve fakturaen.<\/p>",
+        "<p><strong>Delbetalinger:<\/strong> En «sendt» faktura som har mottatt en delbetaling (registrert via bankavstemming), viser restbeløpet som en liten linje med teksten «Gjenstår:» under beløpet.<\/p>"
+    ],
+    "invoice_edit.php": [
+        "<h3>Hjelp til oppretting og redigering av fakturaer<\/h3>",
+        "<p>Her kan du opprette eller redigere fakturaer til kundene dine. Følg disse generelle retningslinjene:<\/p>",
+        "<ul><li>Velg en kunde fra listen for å opprette en ny faktura.<\/li><\/ul>",
+        "<li>Angi riktig fakturadato og forfallsdato.<\/li>",
+        "<li>Velg et produkt fra rullegardinmenyen for å legge det inn i en linje.<\/li>",
+        "<li>Systemet henter automatisk pris og merverdiavgiftssats fra databasen.<\/li>",
+        "<li>Antall og pris kan justeres manuelt på hver enkelt linje.<\/li>",
+        "<li>Delsummen, merverdiavgiften og totalsummen beregnes automatisk nederst på siden.<\/li>",
+        "<li>Interne merknader vil ikke vises på kundens utskrevne faktura.<\/li>",
+        "<li>Husk å klikke på <strong>«Lagre faktura»<\/strong> for å lagre endringene dine på en sikker måte.<\/li>",
+        "<p><strong>Utenlandsk valuta:<\/strong> Hvis valutamodulen er aktivert, kan du fakturere i en utenlandsk valuta ved å oppgi den sammen med en valutakurs – fakturaen vises i den valutaen, mens regnskapet fortsatt konverterer og bokfører i DKK.<\/p>"
+    ],
+    "invoice_view.php": [
+        "<h3>Hjelp til forhåndsvisning og utsendelse av fakturaer<\/h3>",
+        "<p>Her kan du se en forhåndsvisning av hele fakturaoppsettet før du fullfører den.<\/p>",
+        "<ul><li>Klikk på <i class='fa-solid fa-pencil-ruler'><\/i><b>«Designmodus»<\/b> for å låse opp elementene og tilpasse plasseringen deres på siden.<\/li><\/ul>",
+        "<li>Dra elementene fritt rundt for å justere den visuelle avstanden i fakturaoppsettet.<\/li>",
+        "<li>Endre størrelsen på elementene ved å dra i høyre kant, slik at de passer inn i den offisielle forretningsmalen din.<\/li>",
+        "<li>Endringene dine lagres automatisk i databasen hver gang du slipper et element.<\/li>",
+        "<li>Skriv inn en egen tekst i feltet <b>«E-postmelding»<\/b> for å tilpasse den digitale forsendelsen din.<\/li>",
+        "<li>Klikk på «<b>Send<\/b><i class='fa-solid fa-envelope'><\/i><b> via e-post»<\/b> for å generere en PDF automatisk og sende den direkte til kunden via e-post.<\/li>",
+        "<li>Bruk <b>«OIOUBL<\/b><i class='fa-solid fa-file-code'><\/i> XML»-knappen for å eksportere en dansk e-faktura som oppfyller NemHandels krav.<\/li>",
+        "<li>Klikk på <b>«Skriv<\/b><i class='fa-solid fa-print'><\/i> ut» for å åpne nettleserdialogen; alle systemknapper skjules automatisk på utskriften.<\/li>",
+        "<li>Klikk på <i class='fa-solid fa-door-open'><\/i><b>«Forlat<\/b>» for å gå trygt tilbake til salgssenteret når du er ferdig.<\/li>",
+        "<p><strong>Fakturaer i utenlandsk valuta:<\/strong> Hvis fakturaen ble opprettet i en utenlandsk valuta, vises og skrives den ut i den valutaen her – men i regnskapet registreres det DKK-omregnede beløpet likevel i bakgrunnen.<\/p>",
+        "<p><strong>Betalingshistorikk:<\/strong> Dersom det er registrert betalinger via bankavstemming, vises disse her sammen med gjenstående saldo – eller en bekreftelse om at beløpet er «fullt betalt» når hele beløpet er mottatt.<\/p>"
+    ],
+    "setup_chart.php": [
+        "<h3>Oppsett av kontoplan<\/h3>",
+        "<p>Velg kontoplan for et nytt regnskap - eller se gjennom den danske standardkontoplanen når som helst.<\/p>",
+        "<ul><li><strong>Fire valg:<\/strong> den offisielle standardkontoplanen 2026 (danske Erhvervsstyrelsen, anbefalt) og tre maler - Enkel, Tradisjonell og Utvidet - som er utvalg av standardkontoplanen med samme numre og navn.<\/li><li><strong>Forhåndsvisning:<\/strong> søk, filtrer på kontotype med fargeknappene, sorter ved å klikke på en kolonne og se hvilke standardkontoer som tilsvarer kontoene du bruker (✓ etter nummeret).<\/li><li><strong>Konflikter:<\/strong> bruker en av dine egne kontoer et standardnummer, merkes den med et forslag til løsning - løsningen velges på siden Bytt til standardkontoplanen.<\/li><li><strong>Installer:<\/strong> bare mulig i en tom kontoplan. Bokføringskontoene i firmainnstillingene og MVA-kodene settes til kontoene i den valgte planen.<\/li><\/ul>"
+    ],
+    "customer_edit.php": [
+        "<h3>Hjelp til kundehåndtering<\/h3>",
+        "<p>På denne siden kan du opprette en ny kundeprofil eller oppdatere opplysningene til en eksisterende kunde i databasen din.<\/p>",
+        "<ul><li><strong>Nødvendig informasjon:<\/strong> <em>Kundens navn<\/em> er obligatorisk for å lagre profilen. Alle andre opplysninger er valgfrie, men anbefales for å sikre korrekt fakturering.<\/li><\/ul>",
+        "<li><strong>Bedriftsopplysninger:<\/strong> Ved å oppgi <em>CVR-nummeret<\/em> (bedriftsregistreringsnummer) og en angitt <em>kontaktperson<\/em> sikres det at finansielle dokumenter genereres med et profesjonelt og korrekt oppsett.<\/li>",
+        "<li><strong>Betalingsbetingelser:<\/strong> Feltet <em>«Betalingsdager»<\/em> angir standard kredittperiode for denne spesifikke kunden (forhåndsinnstilt til 8 dager). Når du oppretter en ny faktura for denne kunden, vil forfallsdatoen automatisk tilpasses ut fra denne verdien.<\/li>",
+        "<li><strong>Interne merknader:<\/strong> Feltet <em>«Merknader<\/em>» er utelukkende ment for intern oppfølging og administrasjon. Opplysningene som skrives inn her, vil aldri vises på kundens utskrevne fakturaer.<\/li>",
+        "<p>Klikk på <strong>«Lagre endringer»<\/strong> for å lagre endringene på en sikker måte. Bruk «Tilbake»-knappen for å gå tilbake til Sales Hub uten å endre noen data.<\/p>",
+        "<p><strong>Slette en kunde:<\/strong> En kunde som er knyttet til eksisterende fakturaer eller prosjekter, kan ikke slettes – fjern eller tilordne disse på nytt først hvis du trenger å slette kundeposten.<\/p>"
+    ],
+    "bank_import_step1.php": [
+        "<h3>Hjelp til import av kontoutskrift<\/h3>",
+        "<p>Denne modulen hjelper deg med å importere finansielle transaksjoner fra banken din ved hjelp av en standard CSV-fil, slik at du slipper å registrere dem manuelt i hovedboken.<\/p>",
+        "<ul><li><strong>Last inn lagret profil:<\/strong> Hvis du ofte importerer data fra samme bank, kan du velge en tidligere lagret profil fra rullegardinmenyen for umiddelbart å gjenopprette dine tilpassede kolonnetilknytninger.<\/li><\/ul>",
+        "<li><strong>Forhåndsvisning av data og automatisk gjenkjenning av skilletegn:<\/strong> Når du laster opp CSV-filen din, vises et utdrag på 6 rader. Systemet gjenkjenner automatisk om filen bruker semikolon (;) eller komma (,) som skilletegn, og merker kolonnene som <em>kol. 1, kol. 2<\/em> osv.<\/li>",
+        "<li><strong>Felter for kolonnemapping:<\/strong> Oppgi de nøyaktige kolonnenumrene som inneholder dataene dine. Motoren forsøker å fylle ut disse feltene på forhånd ved å analysere overskriftene for ord som <em>«Date\/Dato»<\/em>, <em>«Text\/Tekst»<\/em> eller <em>«Amount\/Beløb<\/em>».<\/li>",
+        "<li><strong>Hopp over linjer:<\/strong> De fleste bankfiler inneholder en overskriftslinje eller metainformasjon øverst. Angi denne verdien til 1 (eller høyere) for å hindre at importmotoren leser tekstoverskrifter som finansielle poster.<\/li>",
+        "<li><strong>Lagre oppsettprofil:<\/strong> For å unngå å måtte tilordne kolonner manuelt neste gang, skriv inn bankens navn under <em>«Lagre som profil»<\/em> og klikk på diskettikonet (💾) for å lagre konfigurasjonen.<\/li>",
+        "<p>Sjekk konfigurasjonene dine nøye opp mot forhåndsvisningstabellen, og klikk deretter på <strong>«Fullfør import»<\/strong> for å overføre de strukturerte dataene til behandlingsmiljøet.<\/p>",
+        "<p><strong>Etter import:<\/strong> Når importen er fullført, blir du sendt videre til bankavstemming, der hver importert linje blir avstemt mot fakturaer eller kategorisert som en utgift.<\/p>"
+    ],
+    "reconcile_list.php": [
+        "<h3>Hjelp til bankavstemming<\/h3>",
+        "<p>I dette arbeidsområdet kan du sammenstille linjene i de importerte kontoutskriftene med utestående salgsfakturaer eller raskt føre driftsutgifter til de riktige hovedbokskontoene.<\/p>",
+        "<ul><li><strong>Grønne beløp (innbetalinger):<\/strong> Disse linjene viser innbetalinger fra kunder. Systemet søker automatisk gjennom systemet ditt etter ubetalte fakturaer med nøyaktig samme totalbeløp. Hvis det finnes en nøyaktig treff, blir faktura-rullegardinmenyen uthevet i <span style='color:#2ecc71; font-weight:bold;'>grønt<\/span> og forhåndsvalgt for deg.<\/li><\/ul>",
+        "<li><strong>Gebyrberegninger (⚡ Gebyr):<\/strong> Hvis en betaling kommer fra en betalingsgateway (f.eks. Stripe, MobilePay), klikker du på lenken ⚡<em> Gebyr<\/em>. Dette fører til at behandlingsgebyrene beregnes dynamisk og føres direkte inn på den angitte gebyrkontoen din, basert på de forhåndsinnstilte beregningsmodellene dine (faste, relative eller blandede).<\/li>",
+        "<li><strong>Røde beløp (utgående betalinger):<\/strong> Disse representerer kortutgifter, leverandørbetalinger eller overføringer. Velg riktig kostnads- eller eiendelskonto fra rullegardinlisten for å kategorisere oppføringen.<\/li>",
+        "<li><strong>Databasehandlinger ved bekreftelse:<\/strong> Når du klikker på <strong>OK<\/strong>, utfører programmet en tre-trinns sekvens for dobbeltbokføring: det tildeles en unik sporings-ID i <em>journal<\/em>en, tilsvarende balanselinjer legges til i <em>hovedboken<\/em>, og den midlertidige linjen merkes som permanent behandlet.<\/li>",
+        "<li><strong>Slette poster:<\/strong> Klikk på papirkurvikonet (🗑️) for å slette enkeltstående midlertidige poster som ikke hører hjemme i regnskapskontoene dine.<\/li>",
+        "<p>Gå nøye gjennom hver enkelt transaksjonslinje. Når du har bekreftet den, trykker du på den grønne handlingsknappen for å behandle dataene på en sikker måte og føre dem inn i de faste regnskapsbøkene dine.<\/p>",
+        "<p><strong>Periodelås:<\/strong> Transaksjoner med dato før regnskapslåsedatoen (angitt i bedriftsinnstillinger eller via «Avslutt regnskapsår») kan ikke avstemmes – dette beskytter allerede avsluttede perioder mot endringer.<\/p>",
+        "<p><strong>Delbetalinger:<\/strong> Hvis beløpet som er overført fra banken er lavere enn fakturaens totale beløp, registreres det som en delbetaling – fakturaen forblir i statusen «sendt», og det gjenstående beløpet (vist i rullegardinmenyen) reduseres tilsvarende. Når innbetalingene til sammen utgjør hele beløpet, merkes fakturaen automatisk som «betalt».<\/p>"
+    ],
+    "inventory_status.php": [
+        "<h3>Hjelp til lagerstatus<\/h3>",
+        "<p>Dette oversiktsverktøyet gir deg en fullstendig oversikt i sanntid over produktkatalogen din, med oversikt over aktive lagerbeholdninger, gjeldende prisstrukturer og økonomisk oversikt.<\/p>",
+        "<ul><li><strong>SKU og identifikasjon:<\/strong> Kolonnen <em>«SKU»<\/em> (Stock Keeping Unit) viser den unike identifikatoren. Hvis det ikke er angitt noen egendefinert SKU for et produkt, brukes kjernesystemets identifikator (ID) automatisk.<\/li><\/ul>",
+        "<li><strong>Kontotilknytning:<\/strong> Kolonnen <em>«Konto»<\/em> angir hvilken finanskonto i kontoplanen din som skal motta omsetningen når dette produktet legges til en salgsfaktura. Hvis det står <span style='color:red; font-style:italic;'>«Ingen konto»<\/span> ved et produkt, bør dette oppdateres umiddelbart for å sikre nøyaktige dobbeltbokføringsoppstillinger.<\/li>",
+        "<li><strong>Priser og valuta:<\/strong> Prisene vises automatisk basert på innstillingene i systemkonfigurasjonen din (f.eks. <em>DKK<\/em> eller <em>EUR<\/em>) og samsvarer med standardoppsettet som er definert på produktoppsettssiden.<\/li>",
+        "<li><strong>Datahåndtering og eksport:<\/strong> Bruk knappene i verktøylinjen øverst til høyre for å arbeide med datakatalogen din: Klikk på <strong>«Nytt produkt»<\/strong> (➕) for å utvide samlingen din, eller bruk <strong>«CSV»<\/strong> for å generere en ren, ubehandlet regnearkeksport av din nåværende lagerkatalog.<\/li>",
+        "<li><strong>Endre poster:<\/strong> Klikk på blyantikonet (📝) i handlingskolonnen for å gå direkte til redigeringsområdet for den aktuelle linjen.<\/li>",
+        "<p>Gå regelmessig gjennom produktlinjene for å kontrollere at de aktive lagerbeholdningene stemmer helt overens med arbeidsflytene for sporing av fysiske eiendeler.<\/p>"
+    ],
+    "product_edit.php": [
+        "<h3>Hjelp til produkt- og lagerstyring<\/h3>",
+        "<p>Med dette skjemaet kan du opprette en ny produktpost eller oppdatere opplysningene, prisene og lagernivåene for en eksisterende katalogpost.<\/p>",
+        "<ul><li><strong>Salgspris og nettobeløp:<\/strong> Angi grunnleggende salgspris ekskl. mva. Systemet håndterer automatisk både komma (,) og punktum (.) i prisangivelsene.<\/li><li><strong>Kontotilknytning:<\/strong> Velg kontoen som salget av dette produktet skal føres til, fra hele kontoplanen din. Valg av en konto med tilknyttet MVA-kode bestemmer MVA-satsen som gjelder for dette produktet.<\/li><li><strong>Dynamisk bruttopris (pris inkl. mva.):<\/strong> Det nedre oversiktspanelet beregner og viser den endelige utsalgsprisen for kunden i sanntid, basert på nettobeløpet du har angitt og mva.-satsen for den valgte kontoen.<\/li><li><strong>Lageroppfølging og varselgrenser:<\/strong> <ul><li><em>På lager:<\/em> Den aktuelle fysiske mengden som er tilgjengelig.<\/li><li><em>Minimumsnivå:<\/em> Den kritiske lagergrense – når lagerbeholdningen faller til eller under dette nivået, vises automatiske varselindikatorer på dashbordet ditt.<\/li><\/ul><\/li><\/ul>",
+        "<p>Klikk på <strong>«Lagre endringer»<\/strong> eller <strong>«Opprett produkt»<\/strong> for å sende inn. Bruk <strong>«Avbryt»<\/strong> for å forkaste endringene og gå tilbake til lageroversikten.<\/p>"
+    ],
+    "expense_list.php": [
+        "<h3>Hjelp til utgiftsoversikt<\/h3>",
+        "<p>Dette arbeidsområdet fungerer som en sentralisert logg for sporing og administrasjon av alle driftsutgifter, innkjøp fra leverandører og digitale kvitteringer.<\/p>",
+        "<ul><li><strong>Sporing av leverandører og kategorier:<\/strong> Hver linje angir den nøyaktige leverandøren sammen med en kort beskrivelse. Kolonnen <em>«Konto»<\/em> viser hvilken spesifikk drifts- eller anleggskonto fra kontoplanen din som er berørt av posteringen.<\/li><\/ul>",
+        "<li><strong>Indikatorer for smarte vedlegg:<\/strong> Kolonnen <em>«Fil<\/em>» markerer tilknyttede bilag eller dokumentasjon ved hjelp av unike markører: <ul><li><span style='color:#3498db;'>Bindestreng (📎):<\/span> Indikerer et standard eksternt filvedlegg (f.eks. en opplastet kvittering eller et bilde).<\/li><li><span style='color:#e74c3c;'>Faktura-dollar-ikon ():<\/span> Identifiserer internt genererte bilagsfiler som forvaltes sikkert innenfor systemoppsettet ditt.<\/li><li><em>Tre streker (---):<\/em> Indikerer at det ikke er tilordnet noen digital dokumentkopi til denne utgiftslinjen.<\/li><\/ul><\/li>",
+        "<li><strong>Utvid loggen:<\/strong> Klikk på knappen <strong>«Legg til utgift»<\/strong> (➕) i kontrollfeltet øverst til høyre for å gå direkte til modulen for opprettelse av utgiftsoppføringer.<\/li>",
+        "<li><strong>Handlingsraden:<\/strong> Bruk handlingsutløserne til å endre eller slette elementer. Når du klikker på papirkurvikonet, vises en sikkerhetsbekreftelse før noen slettingsprosess utføres i datamotoren.<\/li>",
+        "<p>Følg regelmessig med på dette oversiktsskjemaet for å sikre at dokumentasjonen din er fullstendig, at regnskapene er korrekt ført og at utgiftene stemmer overens med kontantutgangene dine.<\/p>"
+    ],
+    "ledger_view.php": [
+        "<h3>Hjelp til hovedbok<\/h3>",
+        "<p>Denne skjermen gir deg en fullstendig revisjonslogg over bokføringen din, gruppert etter journaloppføring.<\/p>",
+        "<ul><li><strong>Journalgruppering (#):<\/strong> Flere linjer som deler samme journalnummer, tilhører den samme dobbeltbokføringstransaksjonen.<\/li><li><strong>Kvitteringsnummer:<\/strong> Vises når en oppføring er bokført (tildeles automatisk av systemet, del av den sammenhengende kvitteringsnummereringen). En bokført oppføring med et kvitteringsnummer kan ikke lenger redigeres eller slettes direkte.<\/li><li><strong>Debet vs. kredit:<\/strong> Debetbeløp vises i <span style='color:green; font-weight:bold;'>grønt<\/span>, kreditbeløp i <span style='color:red; font-weight:bold;'>rødt<\/span>.<\/li><li><strong>Å kansellere en oppføring:<\/strong> Papirkurvikonet i overskriftsraden til en journal kansellerer den med en korrekt motpost i stedet for å slette den – både den opprinnelige oppføringen og motposten forblir synlige (vist gjennomstreket), slik at revisjonssporet bevares.<\/li><\/ul>",
+        "<p>Bruk denne tabellen til å oppdage regnskapsmessige avvik, kontrollere at regnskapet går opp og sikre at dobbeltbokføringen din er fullt revisjonsbar.<\/p>"
+    ],
+    "vat_report.php": [
+        "<h3>Hjelp til merverdiavgiftsrapport<\/h3>",
+        "<p>Denne rapporten viser merverdiavgiften som skal betales eller kreves inn for en valgt periode, beregnet ut fra din faktiske regnskapsføring – ikke omberegnet ut fra kontosatser.<\/p>",
+        "<ul><li><strong>Valg av periode:<\/strong> Velg et år og, om nødvendig, avgrens det til en bestemt måned, et kvartal eller et halvår – de faktiske rapporteringsperiodene som de fleste danske virksomheter bruker når de leverer inn opplysninger til SKAT.<\/li><li><strong>Moms på salg \/ Moms på innkjøp:<\/strong> Disse tallene hentes direkte fra beløpene som faktisk er ført på de konfigurerte momskontoene dine (angitt i Bedriftsinnstillinger), og beregnes ikke på nytt ut fra en prosentsats. Dette sikrer at rapporten alltid stemmer overens med den faktiske hovedboken, selv når en bestemt postering har brukt en annen merverdiavgiftssats enn standarden for kontoen (f.eks. et merverdiavgiftsfritt innkjøp på en konto som ellers har 25 %).<\/li><li><strong>Moms til betaling:<\/strong> Salgs-moms minus innkjøps-moms, avrundet til hele DKK i henhold til kravene i SKATs TastSelv Erhverv. Dette er tallet som skal rapporteres.<\/li><li><strong>Spaltedelingsoversikt:<\/strong> Viser nettobeløp gruppert etter MVA-kode, kun for referanse og kryssjekking – det er overskriftsbeløpene ovenfor som teller.<\/li><\/ul>",
+        "<p>Hvis noen tall ser feil ut, må du sjekke at kontoene dine har riktig moms-kode tilordnet i kontoplanen.<\/p>"
+    ],
+    "report_income.php": [
+        "<h3>Hjelp til resultatregnskap og merverdiavgift<\/h3>",
+        "<p>Denne rapporten inneholder din offisielle resultatregnskap og en nøyaktig momsoppgjør, beregnet direkte ut fra din bokførte regnskapsføring (journal og hovedbok) – ikke direkte fra faktura- eller utgiftsoppføringer.<\/p>",
+        "<ul><li><strong>Inntekter:<\/strong> Summen av alle bokførte posteringer på inntektskontoer (dobbeltbokføring), uavhengig av fakturastatus – dette gjenspeiler den faktiske regnskapsføringen, ikke bare betalte fakturaer.<\/li><li><strong>Kostnader:<\/strong> Gruppert etter den enkelte utgiftskontoen de ble ført på, hentet direkte fra hovedboken.<\/li><li><strong>Årsresultat:<\/strong> Inntekter minus totale kostnader, vist i grønt ved overskudd og rødt ved underskudd.<\/li><li><strong>Nøyaktig MVA-oppgave:<\/strong> MVA på salg og fradragsberettiget MVA på innkjøp hentes fra de to konfigurerte MVA-kontoene dine (angitt i bedriftsinnstillingene), slik at du får netto MVA som skal betales eller mottas.<\/li><\/ul>",
+        "<p>Denne rapporten oppsummerer hele regnskapet ditt for alle datoer. Hvis du kun ønsker å se på et bestemt regnskapsår, bør du i stedet bruke funksjonen <strong>«Avslutt regnskapsår<\/strong>».<\/p>"
+    ],
+    "chart_of_accounts.php": [
+        "<h3>Hjelp til kontoplanen<\/h3>",
+        "<p>Dette hovedregisteret styrer organisasjonens økonomiske struktur. Hver enkelt bokføring i journalen og hovedboken er knyttet til en av disse kontoene.<\/p>",
+        "<ul><li><strong>Merkkode og sats:<\/strong> Viser merkkoden og satsen som er arvet fra den tilknyttede merkkoden. Kontoer uten merkkode viser «-».<\/li><li><strong>Spesialkontoer:<\/strong> Kontoer som er konfigurert i bedriftsinnstillingene for automatiske posteringer (bank, debitorer, salg, utgående moms, inngående moms) er uthevet med et farget merke. Vær forsiktig når du endrer navn på eller sletter disse – endre rollen i bedriftsinnstillingene først, ikke her.<\/li><li><strong>Legge til og redigere:<\/strong> Klikk på <strong>«Legg til ny konto»<\/strong> for å opprette en ny konto. Bruk radhandlingene for å redigere eller slette en eksisterende konto.<\/li><\/ul>",
+        "<p>Vær forsiktig når du endrer kontoene dine – strukturelle endringer påvirker hvordan transaksjonene føres inn i journalen, hovedboken og regnskapsrapportene.<\/p>"
+    ],
+    "company_settings.php": [
+        "<h3>Hjelp til bedriftsinnstillinger<\/h3>",
+        "<p>På denne siden kan du administrere bedriftsprofilen, bankopplysningene, standardkontoer og systemomfattende innstillinger.<\/p>",
+        "<ul><li><strong>Bedriftsopplysninger:<\/strong> Ditt juridiske navn, adresse, CVR-nummer og kontaktopplysninger – brukes på fakturaer og i årsrapporten.<\/li><li><strong>Bankopplysninger:<\/strong> Ditt bankregistreringsnummer og kontonummer, som vises på fakturaer for å hjelpe kundene med å betale deg riktig.<\/li><li><strong>Standardkontoer:<\/strong> Velg hvilke kontoer i kontoplanen din som automatisk skal motta bank-, debitor-, salgs- og merverdiavgiftsposteringer. Endringer her påvirker alle fremtidige automatiske posteringer.<\/li><li><strong>Datoformat og valuta:<\/strong> Angir hvordan datoer vises i hele systemet og hvilken valuta som er din primære forretningsvaluta. Endring av valuta kan påvirke hvordan historiske data vises.<\/li><li><strong>Standard e-posttekst:<\/strong> Standardteksten som brukes når du sender fakturaer til kunder via e-post, med mindre dette overstyres for den enkelte faktura.<\/li><li><strong>SAF-T-eksport:<\/strong> Eksporterer hele regnskapet ditt i det standardiserte SAF-T-formatet for skatterevisjoner.<\/li><\/ul>",
+        "<p>Gå nøye gjennom endringene dine før du lagrer – disse innstillingene påvirker fakturaer, rapporter og automatiske bokføringer i hele systemet.<\/p>"
+    ],
+    "about.php": [
+        "<h3>Om og hjelp til systemstatus<\/h3>",
+        "<p>Denne siden viser grunnleggende informasjon om din TinyCash-installasjon og gir en rask tilstandskontroll av systemet.<\/p>",
+        "<ul><li><strong>Versjon og systemstatus:<\/strong> Viser versjonen av den kjørende appen, PHP-versjonen, webserveren, databasemotoren og gjeldende språk.<\/li><li><strong>Sikkerhetslåskontroll:<\/strong> Kontrollerer at kjernefiler (som databasekonfigurasjonen din) er riktig beskyttet mot direkte webtilgang via .htaccess. En rød advarsel her betyr at serveren din kanskje ikke håndhever disse beskyttelsene – sjekk serverkonfigurasjonen din.<\/li><li><strong>Nylig feil (kun for administratorer):<\/strong> Hvis det er loggført en feil i løpet av de siste 24 timene, vises en kort oppsummering her, og du kan se hele meldingen ved å holde musepekeren over den – nyttig for å oppdage problemer raskt uten å måtte grave gjennom loggfilene.<\/li><\/ul>",
+        "<p>Hvis sikkerhetskontrollen viser en advarsel på en live-server, må du behandle dette som en hastesak og kontrollere at .htaccess-filene dine er aktive.<\/p>"
+    ],
+    "backup.php": [
+        "<h3>Sikkerhetskopi - to formål<\/h3>",
+        "<p>Sikkerhetskopier har to ulike formål. Hold dem fra hverandre, så du alltid vet hva som beskytter hva:<\/p>",
+        "<ul>",
+        "<li><strong>Programkopi<\/strong> - tas av systemadministratoren før og etter en programoppdatering (nye PHP-filer eller endret databasestruktur).<\/li>",
+        "<li><strong>Regnskapskopi<\/strong> - tas når regnskapsføreren har arbeidet mye. Husk: alt siden den nyeste kopien kan gå tapt.<\/li>",
+        "<\/ul>",
+        "<h3>Hvor sikkerhetskopiene havner<\/h3>",
+        "<p>En sikkerhetskopi lagres på webserveren i <code>\/backups\/<\/code>. Det er ikke et trygt sted. Last den ned til PC-en og kopier den videre - til en ekstern USB-disk eller en skytjeneste - og oppbevar den i minst 5 år.<\/p>",
+        "<h3>Bare den aktive databasen sikkerhetskopieres<\/h3>",
+        "<p>En sikkerhetskopi omfatter bare databasemotoren du er logget inn på. Bruker du både MySQL og SQLite, logger du ut, logger inn på den andre motoren og gjentar kopieringen.<\/p>",
+        "<h3>Test sikkerhetskopiene<\/h3>",
+        "<p>En sikkerhetskopi er bare verdt noe hvis den kan gjenopprettes. Prøv å lese den inn i en ny installasjon på en annen server - en god øvelse før brann, tyveri, krasj eller verre.<\/p>",
+        "<h3>Dokumentasjon: Lagring utenfor serveren<\/h3>",
+        "<p>Etter bokføringsreglene skal økonomiske data og digitale bilag sikres utenfor hovedserveren. Gjør denne manuelle kontrollen minst én gang i måneden:<\/p>",
+        "<ol style='padding-left: 20px; margin-bottom: 15px;'>",
+        "<li>Last ned hele arkivets ZIP-fil til datamaskinen via grensesnittet over.<\/li>",
+        "<li>Last opp ZIP-filen til bedriftens eksterne lagring (for eksempel OneDrive, Jottacloud eller pCloud).<\/li>",
+        "<\/ol>",
+        "<p style='font-weight: bold; color: #1e3a8a; margin-bottom: 5px;'>Slik kontrollerer du filen i skyen (OneDrive \/ Jottacloud):<\/p>",
+        "<ul style='padding-left: 20px;'>",
+        "<li><strong>Sammenlign størrelsen:<\/strong> åpne skylagringen og finn den opplastede filen. Størrelsen i byte i OneDrive\/Jottacloud skal være den samme som systemet viser over.<\/li>",
+        "<li><strong>Kontroller overføringen:<\/strong> viser skytjenesten eller operativsystemet filegenskaper, kontroller at sjekksummen stemmer med den <strong>lokale MD5<\/strong>-koden over. Det garanterer at ingenting gikk tapt under opplastingen.<\/li>",
+        "<li><strong>Kontroller status:<\/strong> sørg for at filen er ferdig synkronisert og viser en permanent bekreftelse i skyen.<\/li>",
+        "<\/ul>",
+        "<h3>Automatisk kryptert sikkerhetskopi<\/h3>",
+        "<p>Når det har vært endringer og minst 7 dager er gått siden siste kopi, tar TinyCash selv en sikkerhetskopi. Den krypteres med hovedpassordet fra <code>inc\/data\/env.ini<\/code> (lagres aldri i databasen og sendes aldri på e-post), lagres i <code>\/backups\/<\/code> (de 8 nyeste) og - hvis du har oppgitt en e-postadresse for sikkerhetskopier - sendes dit som en ekstern kopi.<\/p>",
+        "<p><strong>Åpne en kryptert kopi:<\/strong> bruk det frakoblede dekrypteringsverktøyet på denne siden (eller openssl-kommandoen i e-posten) med hovedpassordet. Uten hovedpassordet kan kopien ikke åpnes - oppbevar det trygt utenfor serveren.<\/p>"
+    ],
+    "error_log.php": [
+        "<h3>Dokumentasjon: Systemlogger og HTTP-statuskoder<\/h3>",
+        "<p>Når systemet oppviser uventet oppførsel, låste brukergrensesnittelementer eller manglende layoutknapper, blir årsaken registrert i serverloggene. Feilsøking krever sammenligning av disse tre ulike miljøene:<\/p>",
+        "<ol style=\"padding-left: 20px; margin-bottom: 15px;\">",
+        "<li><strong>Systemfeillogg (PHP-feillogg):<\/strong> Registrerer kritiske feil på backend-serveren (f.eks. <em>«Fatal Error: Call to undefined function lang()<\/em>»). Hvis en side slutter å lastes inn midt i utførelsen, krasjer eller viser en tom, hvit skjerm, loggføres det nøyaktige filnavnet og PHP-linjenummeret her. <span style='color: #2b6cb0; font-weight: bold;'>Slik viser du loggen: Du ser denne loggen direkte på denne siden (error_log.php).<\/span><\/li>",
+        "<li><strong>Apache-tilgangslogg:<\/strong> Registrerer alle innkommende HTTP-nettverksforespørsler i sanntid. Bruk denne til å kontrollere om nettleserens asynkrone AJAX-anrop når frem til serveren, og til å sjekke den nøyaktige svarkoden som returneres. <span style='color: #2b6cb0; font-weight: bold;'>Slik viser du den: Tilgang via kontrollpanelet for webhotellet ditt (f.eks. cPanel\/Plesk under «Logs») eller via FTP\/SSH på \/var\/log\/apache2\/access.log.<\/span><\/li>",
+        "<li><strong>Nettleserkonsoll (F12):<\/strong> Registrerer feil på klientsiden som oppstår direkte i brukerens nettleser (f.eks. JavaScript <em>ReferenceError: isNotepadMaximized er ikke definert<\/em>). Hvis et modalt vindu ikke kan dras, eller et knappeklikk mislykkes uten at siden lastes inn på nytt, bør du sjekke denne loggen. <span style='color: #2b6cb0; font-weight: bold;'>Slik viser du den: Høyreklikk hvor som helst på denne nettsiden, velg «Inspect» og klikk på «Console»-fanen.<\/span><\/li>",
+        "<\/ol>",
+        "<p style='font-weight: bold; color: #1e3a8a; margin-bottom: 5px;'>Slik tolker du statuskoder i fanen «Tilgangslogg \/ Nettverk»:<\/p>",
+        "<ul style=\"padding-left: 20px;\">",
+        "<li><strong>Status 200 (OK):<\/strong> Forespørselen ble gjennomført, og dataene ble utvekslet på riktig måte (f.eks. når Notepad-skriptet viser meldingen «saved»).<\/li>",
+        "<li><strong>Status 403 (Forbudt):<\/strong> Tilgang nektet. Dette skyldes vanligvis strenge sikkerhetsregler i .htaccess-filen din, eller at PHP-sesjonen din (auth.inc.php) avviste forespørselen på grunn av tidsavbrudd.<\/li>",
+        "<li><strong>Status 404 (Ikke funnet):<\/strong> Filstien er feil. Dette skjer hvis et skript prøver å hente inn en inkluderingsfil fra en katalog som ikke finnes, eller ved å bruke et feil filnavn.<\/li>",
+        "<li><strong>Status 500\/503 (intern feil):<\/strong> Serveren krasjet under kjøringen av skriptet. Dette indikerer alltid en alvorlig feil i PHP-koden, og den nøyaktige feilbeskrivelsen må hentes fra serverens PHP-feillogg.<\/li>",
+        "<\/ul>",
+        "<p style='margin-top: 10px; font-style: italic; color: #4b5563;'>Merk: Når du endrer kildefiler, må du alltid tvinge frem en fullstendig oppdatering av nettleseren (<strong>Ctrl + F5<\/strong> eller <strong>Cmd + Shift + R<\/strong>) for å fjerne gammel, bufret JavaScript-kode fra nettleserens lokale minne.<\/p>"
+    ],
+    "login.php": [
+        "<h3>Hjelp til autentisering og tilgangskontroll<\/h3>",
+        "<p>Denne inngangsporten fungerer som den primære brannmuren for applikasjonsøkosystemet og håndterer validering av brukersesjoner, defensive revisjoner under kjøring og kontinuerlig telemetrisporing.<\/p>",
+        "<ul><li><strong>Kontroll ved første installasjon (Setup Intercept):<\/strong> Ved oppstart utfører kjernerutinen en automatisk forespørsel for å vurdere antall rader i den sentrale brukerdatamatrisen. Hvis søket gir et nullresultat (0) og oppdager tilstedeværelsen av systemdistribusjonsblokken (<em>inc\/user_create_admin.php<\/em>), omdirigerer utførelsen automatisk trafikken til standardoppsettlayouten.<\/li><\/ul>",
+        "<li><strong>Defensive parametriske spørsmål:<\/strong> Kontroller av innkommende påloggingsopplysninger forhindrer sårbarheter knyttet til rå injeksjon ved at verifiseringsparametere eksplisitt dirigeres gjennom standard forhåndsdefinerte databaseskjemaer (<em>mysqli_prepare<\/em>). Brukernavn valideres på en sikker måte via parametriserte strenger før den interne logikken utfører hash-beregninger.<\/li>",
+        "<li><strong>Kryptografisk hash-integritet:<\/strong> Ubehandlede passordoppføringer fra klienter lagres eller sammenlignes aldri i klartekst. I stedet gjennomgår de en sikker, enveis kryptografisk verifiseringsprosess (<em>password_verify<\/em>), der de sammenlignes direkte med de lagrede hash-strengene i databasen.<\/li>",
+        "<li><strong>Matrise for revisjonslogging (telemetri):<\/strong> Hver unike autentiseringshendelse logger permanente metadata i den sentrale <em>login_log-indeksen<\/em>. Rutingsmotoren registrerer dynamisk klientens nettverksvektor (<em>REMOTE_ADDR<\/em>), miljøspesifikke programvareavtrykk (<em>HTTP_USER_AGENT<\/em>) og statusflagget for utfallet (<em>Suksess<\/em> eller <em>Mislykket<\/em>) for å forenkle sikkerhetsrevisjoner.<\/li>",
+        "<li><strong>Optimalisering av sesjonssikkerhet:<\/strong> Etter at påloggingsopplysningene er bekreftet, utløser autentiseringsmotoren en umiddelbar prosedyre for regenerering av ID (<em>session_regenerate_id(true)<\/em>). Denne prosessen ugyldiggjør den gamle sesjonsprofilkonteksten umiddelbart, og forhindrer dermed angrep basert på sesjonsfiksering før globale tillatelsesvariabler fylles ut.<\/li>",
+        "<li><strong>Dynamiske grensesnittskript:<\/strong> Et DOM-skript som kjører etter rendering overvåker brukerens feltkonfigurasjoner (<em>#pwd_inside<\/em>). Det setter dynamisk inn et synlighetsikon (👁️) med absolutt posisjonering i feltets overordnede ramme, og skaper dermed en sikker mekanisme på klientsiden for å veksle jevnt mellom skjulte passord og lesbare tekststrenger i klartekst.<\/li>",
+        "<p>Vær nøye med håndteringen av påloggingsopplysninger. Sørg for at reserveinstallasjonsfiler automatisk slettes eller låses på produksjonssystemene etter distribusjon, for å forhindre uautorisert tilgang utenfra.<\/p>"
+    ],
+    "user_list.php": [
+        "<h3>Hjelp til brukeradministrasjon<\/h3>",
+        "<p>Denne siden viser en oversikt over alle brukerkontoer og lar administratorer administrere hvem som har tilgang til TinyCash.<\/p>",
+        "<ul><li><strong>Roller:<\/strong> Administratorer vises med et særskilt merke. Rollene er <em>Administrator<\/em> (full tilgang), <em>Bruker<\/em> (daglig tilgang) og <em>Regnskapsfører<\/em> (kan angis når du redigerer en eksisterende bruker).<\/li><li><strong>Rediger \/ Slett:<\/strong> Bruk radhandlingene til å redigere en brukers opplysninger eller fjerne kontoen deres. Du kan ikke slette eller nedgradere din egen konto, for å unngå at du ved et uhell låser deg selv ute.<\/li><li><strong>Ny bruker:<\/strong> Klikk på <strong>Ny bruker<\/strong> for å opprette en ny konto.<\/li><\/ul>",
+        "<p>Bare administratorer kan se og bruke denne siden.<\/p>"
+    ],
+    "backup_restore.php": [
+        "<h3>Gjenoppretting fra en sikkerhetskopi<\/h3>",
+        "<p>Gjenopprettingsskjemaet på denne siden håndterer kun <strong>sikkerhetskopier av data<\/strong>: det overskriver databasen og gjenoppretter innstillingene dine og de opplastede vedleggene fra en TinyCash-ZIP-fil som er opprettet med «Full Data Archive» eller «System Configuration».<\/p>",
+        "<p><strong>Gjenoppretting vil overskrive alle nåværende data og kan ikke angres.<\/strong> Sørg for at du har en fersk sikkerhetskopi av den nåværende tilstanden før du fortsetter.<\/p>",
+        "<p><strong>Automatisk sikkerhetskopi:<\/strong> Før gjenopprettingen lagrer systemet automatisk en kopi av den gjeldende databasen i mappen «backups\/» (pre_restore_safety_*.sql), slik at du kan gå tilbake dersom gjenopprettingen var en feil.<\/p>",
+        "<h3>Sikkerhetskopien må samsvare med databasemotoren<\/h3>",
+        "<p>En sikkerhetskopi som er opprettet i SQLite, kan ikke gjenopprettes i MySQL, og omvendt – SQL-dialektene er ikke kompatible. Hvis databasemotorene er forskjellige, avbrytes gjenopprettingen før noen endringer blir gjort. Bytt den aktive databasemotoren slik at den samsvarer med sikkerhetskopien, og prøv på nytt.<\/p>",
+        "<h3>Gjenopprette en sikkerhetskopi av et program (manuelt)<\/h3>",
+        "<p>En sikkerhetskopi av programmet (applikasjonskoden) – og <code>program\/<\/code> mappen som inngår i en samlet ukentlig automatisk sikkerhetskopi – gjenopprettes manuelt, fordi det er usikkert å overskrive aktive PHP-filer via nettleseren:<\/p>",
+        "<ol><li>Last ned filen og pakk den ut på din egen datamaskin.<\/li><li>Kopier programfilene over til prosjektmappen på serveren (via SFTP eller filbehandleren til webhotellet ditt), og erstatt den gamle koden.<\/li><li><strong>Ikke overskriv <code>inc\/env.ini<\/code><\/strong> – denne filen er bevisst utelatt fra sikkerhetskopien. Behold serverens egen env.ini, slik at database- og e-postinnstillingene dine bevares.<\/li><li>Hvis databasestrukturen har endret seg, må du importere <code>program\/schema.sql<\/code> – men bare til en tom eller ny database, da den inneholder strukturen uten regnskapsdataene dine.<\/li><li>Kopier aldri programfiler til mappene med live-dataene dine (<code>uploads\/<\/code>, <code>data\/<\/code>, <code>backups\/<\/code>); de inngår ikke i en program-sikkerhetskopi.<\/li><\/ol>",
+        "<p>Tips: Test først å gjenopprette et program til en tidligere versjon på en egen vert, akkurat som du ville testet en hvilken som helst sikkerhetskopi.<\/p>"
+    ],
+    "year_end_close.php": [
+        "<h3>Lukk hjelp for regnskapsåret<\/h3>",
+        "<p>Dette avslutter et regnskapsår: Det nullstiller inntekts- og utgiftskontoene dine og overfører nettoresultatet til en valgt egenkapitalkonto, i én balansert journalpost.<\/p>",
+        "<ul><li><strong>Forhåndsvisning først:<\/strong> Siden viser en forhåndsvisning av årets resultat før noe blir lagt ut – gå nøye gjennom den.<\/li><li><strong>Egenkapitalkonto:<\/strong> Velg hvilken egenkapitalkonto som skal motta nettoresultatet. Kun kontoer av typen «Egenkapital» vises.<\/li><li><strong>Låser perioden:<\/strong> Når du avslutter et regnskapsår, flyttes datoen for regnskapslås fremover, noe som forhindrer ytterligere posteringer før denne datoen – i samsvar med dansk regnskapslovgivning. Datoen kan ikke flyttes bakover.<\/li><li><strong>Faktura-\/bilagnummer påvirkes ikke:<\/strong> Nummereringssekvensene fortsetter uavbrutt over årsskiftet, slik loven krever.<\/li><\/ul>",
+        "<p>Dette kan ikke gjøres om. Kun administratorer kan avslutte et regnskapsår – sørg for at alle transaksjoner for perioden er bokført først.<\/p>"
+    ],
+    "annual_report.php": [
+        "<h3>Hjelp til årsrapporten<\/h3>",
+        "<p>Denne siden inneholder et utkast til årsrapport (balanse, resultatregnskap og noter) for et valgt regnskapsår, i ett utskriftsvennlig A4-oppsett med mulighet for nedlasting som PDF.<\/p>",
+        "<ul><li><strong>Kun utkast:<\/strong> Dette dokumentet er et utkast, ikke en innlevering. Offisielle årsrapporter for selskaper må sendes inn digitalt via XBRL gjennom virk.dk, ikke som PDF – bruk dette som utgangspunkt for den prosessen eller for regnskapsføreren din.<\/li><li><strong>Merknad om regnskapsprinsipper:<\/strong> En fritekstmerknad som beskriver regnskapsprinsippene dine, som kan redigeres og lagres per installasjon.<\/li><li><strong>Valg av regnskapsår:<\/strong> Velg hvilket regnskapsår du skal rapportere for fra rullegardinmenyen – kun år som er registrert under «Avslutt regnskapsår» er tilgjengelige.<\/li><\/ul>",
+        "<p>Rettet mot regnskabsklasse B (små selskaper) – ledelsens gjennomgang er bevisst utelatt, da denne klassen er unntatt fra dette kravet.<\/p>"
+    ],
+    "balance_sheet.php": [
+        "<h3>Hjelp til balansen<\/h3>",
+        "<p>Viser et øyeblikksbilde av eiendeler, gjeld og egenkapital på en valgt dato, beregnet direkte fra regnskapet.<\/p>",
+        "<ul><li><strong>Status per:<\/strong> velg en dato - balansen beregnes for nøyaktig det tidspunktet.<\/li><li><strong>Balansekontroll:<\/strong> en grønn melding bekrefter at eiendeler er lik gjeld + egenkapital. En rød advarsel betyr at noe er bokført utenom de vanlige flytene og må undersøkes.<\/li><li><strong>Bare utkast:<\/strong> som årsregnskapet er dette et utkast til intern gjennomgang eller regnskapsføreren - ikke egnet for direkte innsending.<\/li><\/ul>",
+        "<p>Bruk den til å stikkprøvekontrollere regnskapet når som helst i året, ikke bare ved årsslutt.<\/p>",
+        "<p><strong>Nøkkeltall:<\/strong> egenkapitalandel (egenkapital \/ sum eiendeler) og en forenklet likviditetsgrad ((bank + fordringer) \/ gjeld). Likviditetsgraden bruker bare de oppsatte bank-, kunde- og leverandørkontoene - kontoplanen skiller ikke kortsiktige fra langsiktige poster.<\/p>"
+    ],
+    "vat_codes.php": [
+        "<h3>Hjelp til merverdiavgiftskoder og -satser<\/h3>",
+        "<p>Denne siden brukes til å administrere de MVA-kodene som er tilgjengelige når du oppretter kontoer i kontoplanen din.<\/p>",
+        "<ul><li><strong>ID:<\/strong> En kortkode (f.eks. S25 for 25 % omsetningsmerverdiavgift) som brukes til å identifisere denne merverdiavgiftssatsen andre steder i systemet.<\/li><li><strong>Sats:<\/strong> MVA-prosenten som denne koden representerer.<\/li><li><strong>Konto: Du kan<\/strong> eventuelt knytte denne merverdiavgiftskoden til en bestemt konto som referanse.<\/li><\/ul>",
+        "<p>Klikk på papirkurvikonet for å slette en kode som ikke lenger er nødvendig. Merk at de faktiske merverdiavgiftskontoene som brukes til rapportering, angis separat under «Bedriftsinnstillinger».<\/p>"
+    ],
+    "project_edit.php": [
+        "<h3>Hjelp til oppretting\/redigering av prosjekt<\/h3>",
+        "<p>Dette skjemaet brukes til å opprette et nytt prosjekt eller redigere et eksisterende prosjekt.<\/p>",
+        "<ul><li><strong>Prosjektkode:<\/strong> En obligatorisk, unik identifikator for prosjektet – brukes til å knytte utgifter og fakturaer til prosjektet.<\/li><li><strong>Kunde: Du kan<\/strong> eventuelt knytte prosjektet til en bestemt kunde.<\/li><li><strong>Start-\/sluttdato:<\/strong> Valgfrie datoer som vises i rapporter og prosjektoversikten.<\/li><li><strong>Fakturakonsept:<\/strong> En foreslått fakturatekst du kan gjenbruke når du fakturerer dette prosjektet.<\/li><li><strong>Prosjektmodul-bryter:<\/strong> Et eget kort øverst lar deg aktivere eller deaktivere hele prosjektmodulen, som styrer om feltet «Prosjektkode» vises på utgifts- og fakturaformularer.<\/li><\/ul>",
+        "<p>Sletting av et prosjekt kan ikke angres – det sletter ikke de tilknyttede utgiftene eller fakturaene, men kun selve prosjektoppføringen.<\/p>"
+    ],
+    "account_edit.php": [
+        "<h3>Hjelp til oppretting\/redigering av konto<\/h3>",
+        "<p>Dette skjemaet brukes til å opprette en ny konto eller redigere en eksisterende konto i kontoplanen din.<\/p>",
+        "<ul><li><strong>Kontonummer:<\/strong> Kan ikke endres etter at det er opprettet – det er kontoens faste identifikator som brukes i hele hovedboken.<\/li><li><strong>Kontotype:<\/strong> Bestemmer hvordan kontoen behandles i rapporter og posteringer: Inntekt, Utgift, Bank\/Kontanter, MVA, Eiendel, Gjeld eller Egenkapital. Hvis du velger feil type, kan det føre til feilklassifisering i rapportene dine.<\/li><li><strong>Standard kontotilknytning:<\/strong> Du kan eventuelt knytte denne kontoen til en standard referansekategori, som brukes til samlet skatte- og statistikkrapportering.<\/li><li><strong>MVA-kode og -sats:<\/strong> Tilknytt en MVA-kode fra dine eksisterende koder (eller skriv inn en ny) for automatisk å anvende den MVA-satsen på posteringer til denne kontoen.<\/li><\/ul>",
+        "<p>Spesialkontoer som brukes til automatiske bokføringer (Bank, Debitorer, Salg, MVA) konfigureres separat under «Bedriftsinnstillinger» – hvis du redigerer dem her, endres bare navnet eller typen, ikke deres spesielle rolle.<\/p>"
+    ],
+    "user_create.php": [
+        "<h3>Opprett brukerveiledning<\/h3>",
+        "<p>Dette skjemaet oppretter en ny brukerkonto for TinyCash.<\/p>",
+        "<ul><li><strong>Brukernavn og passord:<\/strong> Velg et unikt brukernavn; passordet krypteres på en sikker måte og lagres eller vises aldri i klartekst.<\/li><li><strong>Rolle:<\/strong> <em>Administrator<\/em> har full tilgang, inkludert brukeradministrasjon og systeminnstillinger. <em>Bruker<\/em> har vanlig daglig tilgang. Gi administratorrettigheter kun til personer du stoler på.<\/li><\/ul>",
+        "<p>Bare administratorer kan opprette nye brukerkontoer.<\/p>"
+    ],
+    "user_edit.php": [
+        "<h3>Rediger brukerveiledning<\/h3>",
+        "<p>Dette skjemaet brukes til å endre brukernavn, rolle og passord for en eksisterende bruker.<\/p>",
+        "<ul><li><strong>Rolle:<\/strong> Endringene trer i kraft ved brukerens neste pålogging. Vær forsiktig når du endrer din egen rolle – du kan risikere å miste tilgangen til administratorfunksjonene.<\/li><li><strong>Endre passord:<\/strong> La begge passordfeltene stå tomme for å beholde det nåværende passordet. Fyll dem ut (med samme passord) for å angi et nytt.<\/li><\/ul>",
+        "<p>Bare administratorer kan redigere andre brukeres kontoer.<\/p>",
+        "<p><strong>Tilgjengelige roller:<\/strong> Administrator (full tilgang), Bruker (daglig tilgang) og Regnskapsfører (tilgang med fokus på visning og rapportering) – Rollen som regnskapsfører kan kun tildeles her, ikke ved opprettelse av kontoen.<\/p>"
+    ],
+    "mail_inbox.php": [
+        "<h3>Hjelp til e-postinnboksen<\/h3>",
+        "<p>Denne siden henter innkommende e-post direkte fra konfigurerte postkasser, slik at du kan behandle vedlegg uten å forlate TinyCash.<\/p>",
+        "<ul><li><strong>Tre postkasser:<\/strong> Veksle mellom <em>bilag og kvitteringer<\/em>, <em>leverandørfakturaer<\/em> og <em>fakturakopier (salg)<\/em> – hver av dem henter data fra en egen konfigurert postkasse.<\/li><li><strong>Vedlegg:<\/strong> Klikk på et vedlegg for å forhåndsvise det, eller last det ned direkte.<\/li><li><strong>Hurtigregistrering:<\/strong> I postkassene «Kvitteringer» og «Leverandør» kan du klikke på <em>«Registrer»<\/em> på et vedlegg for å gå direkte til en ny utgiftspost med det aktuelle dokumentet vedlagt.<\/li><\/ul>",
+        "<p>Påloggingsopplysningene for postkassen konfigureres i serverens env.ini-fil – ta kontakt med administratoren din hvis en postkasse ikke lastes inn.<\/p>"
+    ],
+    "storage_browser.php": [
+        "<h3>Hjelp til lagringsleseren<\/h3>",
+        "<p>På denne siden kan du bla gjennom, forhåndsvise, laste ned og slette filer i systemets lagringsmapper (fakturaer, e-fakturaer, opplastede filer, sikkerhetskopier og mer).<\/p>",
+        "<ul><li><strong>Mappevelger:<\/strong> Veksle mellom de ulike lagringsområdene ved hjelp av sidepanelet.<\/li><li><strong>Forhåndsvisning:<\/strong> Klikk på en fil for å forhåndsvise PDF-filer, bilder og tekstfiler direkte i nettleseren.<\/li><li><strong>Sletting er begrenset av regnskapsmessige årsaker:<\/strong> En fil som er vedlegg til en bokført utgift, kan ikke slettes her, i tråd med lovkravet om oppbevaring – selv om du prøver fra denne siden i stedet for fra selve utgiften.<\/li><\/ul>",
+        "<p>Bruk dette til generell filhåndtering og opprydding – ikke til å endre vedlegg knyttet til regnskapet, da disse er beskyttet som standard.<\/p>"
+    ],
+    "audit_log.php": [
+        "<h3>Hjelp til revisjonslogg<\/h3>",
+        "<p>Denne siden viser en skrivebeskyttet oversikt over sensitive handlinger – avbestillinger, slettinger og oppføringer – i hele systemet: hvem som utførte handlingen, når den ble utført og nøyaktig hva som ble endret.<\/p>",
+        "<ul><li><strong>Filtre:<\/strong> Begrens listen etter handling, tabell, bruker eller datointervall – du kan kombinere så mange kriterier du ønsker.<\/li><li><strong>Detaljer:<\/strong> Hold musepekeren over den understrekte teksten i kolonnen «Detaljer» for å se de fullstendige verdiene før og etter slik de ble registrert på det aktuelle tidspunktet.<\/li><li><strong>Ikke alt loggføres:<\/strong> Kun bestemte sensitive handlinger føres inn i denne loggen (f.eks. å kansellere en utgift, bokføre en faktura eller slette en journalpost) – det er ikke en fullstendig aktivitetslogg over hvert eneste klikk.<\/li><\/ul>",
+        "<p>Bare administratorer kan se denne siden, siden oppføringene kan inneholde opplysninger fra andre brukeres poster.<\/p>"
+    ],
+    "reminders.php": [
+        "<h3>Hjelp til betalingspåminnelser<\/h3>",
+        "<p>Denne siden viser fakturaer som er lagt ut (med statusen «sendt»), der forfallsdatoen har gått ut og som ennå ikke er merket som betalt.<\/p>",
+        "<ul><li><strong>Antall dager i restanse:<\/strong> Vises i oransje etter 7 dager og i rødt etter 14 – gir et raskt visuelt inntrykk av hvor presserende hver enkelt sak er.<\/li><li><strong>Send påminnelse:<\/strong> Sender en e-post direkte til kunden til fakturakontaktadressen, der beløp, forfallsdato og antall dager forfalt fylles ut automatisk.<\/li><li><strong>Siste påminnelse:<\/strong> Viser når det sist ble sendt en påminnelse for denne fakturaen og hvor mange ganger – slik at du raskt kan se hvem som allerede har fått en påminnelse.<\/li><\/ul>",
+        "<p>Her vises kun fakturaer med en reell forfallsdato og statusen «sendt» – utkast og allerede betalte fakturaer blir automatisk utelatt.<\/p>"
+    ],
+    "customer_statement.php": [
+        "<p><strong>Kontoutskrift:<\/strong> En kronologisk oversikt over denne kundens bokførte fakturaer og registrerte betalinger, med løpende saldo – den klassiske «kontoudtog»-visningen. Utkast til fakturaer vises ikke, siden de ennå ikke er reelle transaksjoner.<\/p>",
+        "<p>Hver faktura øker saldoen (det kunden skylder); hver betaling reduserer den. Kredittnotaer vises som negative fakturaer, siden de lagres med negative beløp på linjene.<\/p>",
+        "<p><strong>Periodefilter:<\/strong> Å begrense datointervallet endrer ikke beregningen av løpende saldo – en rad med «Åpningssaldo» viser hva som skyldtes like før den valgte perioden startet, slik at tallene alltid forblir korrekte.<\/p>",
+        "<p>Bruk CSV-eksportknappen i tabellen eller utskriftsknappen for å lagre eller dele ut en kopi av oversikten.<\/p>"
+    ],
+    "recurring_invoices.php": [
+        "<p><strong>Gjentakende fakturaer:<\/strong> Maler for fakturaer som gjentas automatisk – f.eks. månedlig husleie, et abonnement eller et fast honorar. Hver mal har en kunde, et gjentakelsesintervall (månedlig\/kvartalsvis\/årlig) og egne fakturalinjer.<\/p>",
+        "<p>Et nytt faktura<strong>utkast<\/strong> genereres automatisk når den planlagte datoen inntreffer – det vises på hver side du besøker mens du er logget inn (det finnes ingen egentlig bakgrunnsplanlegger på vanlige webhotell). Utkastet blir aldri sendt ut automatisk; du må fortsatt gjennomgå og sende det ut selv, akkurat som med enhver manuell opprettet faktura.<\/p>",
+        "<p>Bruk <strong>«Generer nå»<\/strong> for å opprette den neste fakturaen umiddelbart, uten å vente til den planlagte datoen. Bruk <strong>«Pause»<\/strong> for midlertidig å stoppe genereringen av fakturaer fra en mal, uten å slette den.<\/p>"
+    ],
+    "recurring_invoice_edit.php": [
+        "<p><strong>Mal for gjentakende faktura:<\/strong> Angi kunde, gjentakelsesintervall og dato for neste utløp, samt fakturalinjene som skal kopieres inn i hvert genererte utkast.<\/p>",
+        "<p><strong>«Betalingsdager»<\/strong> fylles ut automatisk ut fra kundens egne betalingsbetingelser når du velger dem, men kan endres for akkurat denne malen. Valuta støttes ikke for gjentatte fakturaer – utkast som genereres, er alltid i DKK.<\/p>"
+    ],
+    "bank_integration.php": [
+        "<p><strong>Bankintegrasjon (PSD2):<\/strong> Kobler TinyCash direkte til banken din via Enable Banking (Open Banking) – et alternativ til manuell eksport og import av en CSV-fil. Krever en Enable Banking-konto og API-nøkler konfigurert i inc\/env.ini. (GoCardless, som tidligere ble brukt her, sluttet å godta nye registreringer i juli 2025.)<\/p>",
+        "<p>Når du kobler til en bank, blir du sendt videre til bankens egen innloggingsside for å gi samtykke – TinyCash får aldri tilgang til passordet ditt til nettbanken, men kun konto- og transaksjonsdata i lesetilstand etter at du har godkjent det.<\/p>",
+        "<p><strong>«Synkroniser nå»<\/strong> henter de siste transaksjonene og legger dem inn i den samme køen som brukes ved CSV-import – åpne deretter <strong>«Bankavstemming»<\/strong> for å avstemme og bokføre dem, akkurat som ved en manuell import.<\/p>",
+        "<p>Tilgangen gis av banken din for en begrenset periode – når den utløper, vises tilkoblingen som «Utløpt» og må opprettes på nytt.<\/p>",
+        "<p><strong>Merk:<\/strong> Prisene for Enable Banking ved faktisk produksjonsbruk er ikke offentliggjort, og man må ta kontakt med deres salgsteam for å få opplysninger om disse – man kan imidlertid opprette en applikasjon og en sandkasse uten å ha en salgssamtale, slik at man kan teste tilkoblingsprosessen før man forplikter seg.<\/p>"
+    ],
+    "run_migrate.php": [
+        "<p><strong>Databasemigrering:<\/strong> Viser en liste over alle kjente skript for databasemigrering og sjekker i sanntid om hvert enkelt skript allerede er brukt på akkurat denne installasjonen – «Brukt» eller «Venter».<\/p>",
+        "<p>Alle migreringer er idempotente (det er trygt å kjøre dem mer enn én gang – en migrering som allerede er kjørt, vil bare vise meldingen «finnes allerede» og ikke gjøre noe). Hvis du klikker på «Kjør nå» \/ «Kjør på nytt», åpnes det enkelte migreringsskriptet i en ny fane; last inn denne siden på nytt etterpå for å se statusoppdateringen.<\/p>",
+        "<p>Denne siden er ikke utformet for å kjøre alt med ett klikk – hvert migreringsskript har sin egen, uavhengige resultatside, slik at du kan se nøyaktig hva som skjedde for hvert enkelt skript, i stedet for én samlet logg som er vanskeligere å lese.<\/p>"
+    ],
+    "menu_visibility.php": [
+        "<p><strong>Menysynlighet:<\/strong> En fullstendig liste over alle menypunkter, med en avkryssingsrute for hvert brukernivå (1 Nybegynner, 2 Erfaren, 3 Utvikler) som bestemmer om det skal vises i menyen for det aktuelle nivået.<\/p>",
+        "<p><strong>Dette er et verktøy for å rydde opp, ikke for tilgangskontroll.<\/strong> Når du skjuler et element her, fjernes det bare fra menyen – det hindrer ikke noen i å skrive inn sidens adresse direkte, med mindre selve siden også har egne tilgangsbegrensninger for det nivået. Bruk det til å holde menyen enkel for nybegynnere, ikke for å beskytte sensitive sider.<\/p>",
+        "<p>Elementer uten lagrede rader bruker de opprinnelige innebygde standardinnstillingene (vises forhåndsutfylt). <strong>«Tilbakestill alt til standardinnstillinger»<\/strong> sletter alle lagrede innstillinger og gjenoppretter de innebygde standardinnstillingene.<\/p>"
+    ],
+    "quote_list.php": [
+        "<h3>Tilbud<\/h3>",
+        "<p>Alle tilbud med status: utkast, sendt, akseptert, avvist, konvertert.<\/p>",
+        "<ul><li><strong>Utløpt:<\/strong> et sendt tilbud forbi gyldighetsdatoen merkes - forleng det før det kan aksepteres.<\/li><li><strong>Konverter:<\/strong> et akseptert tilbud blir et fakturautkast med de samme linjene.<\/li><\/ul>"
+    ],
+    "quote_edit.php": [
+        "<h3>Rediger tilbud<\/h3>",
+        "<p>Linjer, priser og gyldighet for et tilbud - bare et utkast kan redigeres.<\/p>",
+        "<ul><li><strong>Linjer:<\/strong> samme varevelger og MVA-håndtering som på fakturaer.<\/li><li><strong>Gyldighet:<\/strong> datoen tilbudet er bindende til.<\/li><\/ul>"
+    ],
+    "quote_followup.php": [
+        "<h3>Oppfølging av tilbud<\/h3>",
+        "<p>Sendte tilbud som er utløpt eller snart utløper uten svar.<\/p>",
+        "<ul><li><strong>Send:<\/strong> en oppfølgingsmail til én eller flere kunder - høyst én per tilbud per dag.<\/li><\/ul>"
+    ],
+    "customer_statements.php": [
+        "<h3>Kontoutskrifter<\/h3>",
+        "<p>Send kontoutskrift til alle kunder med åpen saldo på én gang.<\/p>",
+        "<ul><li><strong>Velg:<\/strong> kryss av kundene - en kunde uten e-postadresse vises, men kan ikke få utskriften.<\/li><li><strong>Logg:<\/strong> hver e-post logges i e-postloggen.<\/li><\/ul>"
+    ],
+    "customer_data_export.php": [
+        "<h3>Eksport av kundedata (GDPR)<\/h3>",
+        "<p>Alt som er lagret om én kunde i én fil - for en forespørsel om innsyn.<\/p>",
+        "<ul><li><strong>Innhold:<\/strong> stamdata, kontakter, fakturaer, tilbud, gjentakende fakturaer, nettordrer og e-post.<\/li><li><strong>Ingen sletting:<\/strong> bokførte bilag må oppbevares i 5 år - siden eksporterer bare.<\/li><\/ul>"
+    ],
+    "expense_edit.php": [
+        "<h3>Hjelp til registrering av utgifter<\/h3>",
+        "<p>Her registrerer eller endrer du en utgift. Med dokumentdepotet til venstre ser og legger du ved filer mens du skriver, eller du laster opp en fil direkte.<\/p>",
+        "<ul><li><strong>Bilagsnummer:<\/strong> tildeles automatisk når en bokført utgift lagres - en del av den sammenhengende, lovpålagte bilagsnummereringen. Du trenger ikke skrive det inn.<\/li><li><strong>Vedlegg over en grense:<\/strong> er beløpet på eller over vedleggsgrensen (i firmainnstillingene, standard 500 kr), kreves et bilag. Under grensen kan du lagre uten, men må oppgi en kort grunn.<\/li><li><strong>Dokumentdepot:<\/strong> klikk på en fil til venstre for å forhåndsvise den, og deretter på <em>Legg ved<\/em> for å knytte den til utgiften. Filer kommer fra skannere, e-post eller mobilbilder, avhengig av oppsettet.<\/li><li><strong>AI-lesing av bilag:<\/strong> når det er slått på, kan et opplastet kvitteringsbilde eller PDF (også skannede bilde-PDF-er) fylle ut leverandør, dato og beløp.<\/li><li><strong>Bokførte utgifter er låst:<\/strong> når en utgift er bokført (bilagsnummer og posteringer), kan hovedfeltene ikke lenger endres eller slettes etter bokføringsloven - den kan bare annulleres med et motbilag.<\/li><\/ul>",
+        "<p>Når du lagrer, opprettes de doble posteringene automatisk, og vedlegget lagres permanent.<\/p>",
+        "<p><strong>Fordel på flere kontoer og prosjekter:<\/strong> kryss av for «Fordel denne utgiften på flere kontoer» før du bokfører. Hver linje har egen konto og eget beløp (linjene må gi totalen) og - med prosjektmodulen - eget prosjekt; en linje uten prosjekt følger utgiftens prosjekt.<\/p>"
+    ],
+    "recurring_expenses.php": [
+        "<h3>Gjentakende utgifter<\/h3>",
+        "<p>Maler for utgifter som kommer igjen - husleie, abonnementer, forsikring.<\/p>",
+        "<ul><li><strong>Generering:<\/strong> når en mal forfaller, oppretter TinyCash en UBOKFØRT utgift (utkast) - du kontrollerer den, legger ved bilaget og lagrer for å bokføre.<\/li><li><strong>Handlinger:<\/strong> pause \/ fortsett, hopp over én periode, generer nå, rediger eller slett en mal.<\/li><\/ul>"
+    ],
+    "supplier_list.php": [
+        "<h3>Leverandører<\/h3>",
+        "<p>Leverandørregisteret med skyldig beløp til hver.<\/p>",
+        "<ul><li><strong>Skyldig:<\/strong> bokførte, ikke annullerte utgifter som ikke er merket betalt.<\/li><li><strong>Kontoutskrift:<\/strong> åpne en leverandørutskrift fra listen.<\/li><\/ul>"
+    ],
+    "supplier_payment_export.php": [
+        "<h3>Betalingseksport til leverandører<\/h3>",
+        "<p>Samle ubetalte leverandørutgifter i én CSV-fil for en samlet overføring i nettbanken.<\/p>",
+        "<ul><li><strong>Velg:<\/strong> kryss av utgiftene som skal betales.<\/li><li><strong>Ikke et bankformat:<\/strong> en enkel CSV med registreringsnummer, kontonummer, beløp og tekst - kontroller den i nettbanken.<\/li><\/ul>"
+    ],
+    "picking_list.php": [
+        "<h3>Plukk- og pakkeliste<\/h3>",
+        "<p>Et internt lagerdokument. Velg ordrene - fakturautkast, aksepterte tilbud og fakturaer sendt de siste 14 dagene.<\/p>",
+        "<ul><li><strong>Plukkliste:<\/strong> alle varene i de valgte ordrene i én liste, sortert etter kategori og varenummer, så lageret gås gjennom én gang - med beholdning og mangel.<\/li><li><strong>Mangler:<\/strong> det de ubokførte ordrene trenger utover beholdningen. Bokførte fakturaer er allerede trukket fra beholdningen.<\/li><li><strong>Pakklister:<\/strong> én per ordre, hver på sin egen side ved utskrift.<\/li><\/ul>"
+    ],
+    "stock_receipt.php": [
+        "<h3>Varemottak<\/h3>",
+        "<p>Varer som kommer inn på lageret: beholdningen telles opp og kostprisen oppdateres. Hver linje logges som en lagerbevegelse.<\/p>",
+        "<ul><li><strong>Kostpris:<\/strong> vektet gjennomsnitt, siste pris eller uendret. En linje uten innkjøpspris lar kostprisen stå.<\/li><li><strong>Innkjøpsfaktura:<\/strong> bokfør leverandørfakturaen som en utgift som vanlig - mottaket flytter bare antall og kostpriser.<\/li><li><strong>Leverandør og referanse:<\/strong> valgfritt - vises i varens lagerhistorikk.<\/li><\/ul>"
+    ],
+    "stock_count.php": [
+        "<h3>Varetelling<\/h3>",
+        "<p>Skriv inn talt antall for varene du har talt. Et tomt felt lar beholdningen stå - bare differanser justeres og logges som lagerbevegelser.<\/p>",
+        "<ul><li><strong>Telledato:<\/strong> en telling kan tilbakedateres; den sammenlignes med beholdningen på den datoen (salg og mottak siden da tas med).<\/li><li><strong>Bokfør lagerverdien:<\/strong> valgfritt (administrator): lagerkontoen settes til beholdning x kostpris på telledatoen, mot kontoen for lagerregulering - typisk ved årsslutt, så lageret står i balansen.<\/li><li><strong>Senere verdi allerede bokført:<\/strong> en verdi kan ikke bokføres før en lagerverdi som allerede er bokført på en senere dato - bokfør den per den senere datoen i stedet.<\/li><\/ul>"
+    ],
+    "payslip_list.php": [
+        "<h3>Lønnsslipper<\/h3>",
+        "<p>Månedens lønnsslipper og hva som skal betales.<\/p>",
+        "<ul><li><strong>Å betale:<\/strong> A-skatt og AM-bidrag (til skattekontoen), ATP, pensjon, feriepenger og nettolønnen som fortsatt skyldes - saldoen på skyldig lønn nå, for alle måneder. Betal som vanlig og avstem betalingene mot gjeldskontoene i bankavstemmingen.<\/li><li><strong>Annuller:<\/strong> en bokført lønnsslipp rettes ved å annullere den - et motbilag med dagens dato - og registrere den på nytt.<\/li><li><strong>Lønnskontoer:<\/strong> kontoene som brukes i bokføringen; standardverdiene kommer fra standardkontoplanen. En kostnadsrolle tar en kostnadskonto, en gjeldsrolle en gjeldskonto.<\/li><\/ul>"
+    ],
+    "payslip_edit.php": [
+        "<h3>Registrer lønnsslipp<\/h3>",
+        "<p>Bokfør lønnen fra en lønnsslipp laget i lønnssystemet ditt (Danløn, DataLøn ...) eller av regnskapsføreren. TinyCash beregner ikke skatt og rapporterer ikke til eIndkomst.<\/p>",
+        "<ul><li><strong>Tall:<\/strong> bruttolønn, AM-bidrag, A-skatt, ATP og pensjon (arbeidstakers og arbeidsgivers andel) og feriepenger, som på lønnsslippen. Nettolønnen er brutto minus AM-bidrag, A-skatt, ATP og pensjon (arbeidstakers andel).<\/li><li><strong>Kontroll:<\/strong> skriv inn nettolønnen fra lønnsslippen - den bokføres bare hvis tallene stemmer.<\/li><li><strong>Utbetalt nå:<\/strong> nettolønnen tas fra bankkontoen; ellers bokføres den som skyldig lønn og betales senere via bankavstemmingen.<\/li><li><strong>Bokføring:<\/strong> ett bilag - kostnadene på kostnadskontoene, beløpene som skyldes (A-skatt, AM-bidrag, ATP, pensjon, feriepenger) på gjeldskontoene. Prosjektkode: lønnen teller i prosjektoversikten.<\/li><li><strong>Kontroller:<\/strong> bokføringsdatoen må ligge fra måneden før lønnsperioden til to måneder etter (en skrivefeil i året fanges), og en lønnsslipp nummer to for samme ansatt og måned krever krysset «Ekstra lønnsslipp».<\/li><\/ul>"
+    ],
+    "employee_list.php": [
+        "<h3>Ansatte<\/h3>",
+        "<p>De ansatte du registrerer lønnsslipper for. Lønn er en modul: slå den på under Firmainnstillinger -> Modulinnstillinger.<\/p>",
+        "<ul><li><strong>CPR-nummer:<\/strong> lagres kryptert og vises bare maskert (fødselsdato + XXXX).<\/li><li><strong>Inaktiv:<\/strong> en ansatt som har sluttet settes som inaktiv i stedet for å slettes - lønnsslippene blir værende.<\/li><li><strong>Lønnsslipp-knappen:<\/strong> registrerer en ny lønnsslipp, utfylt med den ansattes siste tall.<\/li><\/ul>"
+    ],
+    "sequence_check.php": [
+        "<h3>Kontroll av nummerserier<\/h3>",
+        "<p>Kontrollerer at bilagsnumre og fakturanumre danner sammenhengende serier.<\/p>",
+        "<ul><li><strong>Hull:<\/strong> et manglende nummer listes - det første en revisor ser etter.<\/li><li><strong>Bare lesing:<\/strong> ingenting endres.<\/li><\/ul>"
+    ],
+    "entry_balance_check.php": [
+        "<h3>Saldokontroll av bilag<\/h3>",
+        "<p>Kontrollerer at hvert enkelt bilag går i null.<\/p>",
+        "<ul><li><strong>Bilag i ubalanse:<\/strong> listes med differansen - to feil kan ellers skjule hverandre i totalene.<\/li><li><strong>Manglende kontoer:<\/strong> posteringer på kontoer som ikke finnes i kontoplanen, vises også.<\/li><\/ul>"
+    ],
+    "subledger_reconciliation.php": [
+        "<h3>Avstemming av reskontro<\/h3>",
+        "<p>Kontrollerer at de åpne fakturaene er lik kundefordringskontoen, og de ubetalte utgiftene lik leverandørgjeldskontoen.<\/p>",
+        "<ul><li><strong>Avstemt:<\/strong> grønt når reskontroen og kontrollkontoen stemmer.<\/li><li><strong>Differanse:<\/strong> som regel en postering direkte på kontrollkontoen - se kontokortet.<\/li><\/ul>"
+    ],
+    "bank_balance_check.php": [
+        "<h3>Kontroll av banksaldo<\/h3>",
+        "<p>Sammenlign bankkontoen i regnskapet med saldoen på kontoutskriften på en dato.<\/p>",
+        "<ul><li><strong>Skriv inn:<\/strong> saldoen fra kontoutskriften og datoen.<\/li><li><strong>Differanse:<\/strong> uavstemte banklinjer eller posteringer utenom bankflytene.<\/li><\/ul>",
+        "<p><strong>Lagre avstemming:<\/strong> registrerer at kontoen ble avstemt på datoen, med saldoen i regnskapet, saldoen på utskriften, differansen og notatet ditt. En lagret avstemming er permanent - den kan ikke endres eller slettes - og de siste vises i historikken nedenfor.<\/p>"
+    ],
+    "vat_reconciliation.php": [
+        "<h3>MVA-avstemming<\/h3>",
+        "<p>Sammenligner MVA beregnet fra fakturaer og utgifter med MVA som faktisk er bokført på MVA-kontoene.<\/p>",
+        "<ul><li><strong>Differanse:<\/strong> en differanse peker på en postering utenom de vanlige flytene - finn den på kontokortet.<\/li><li><strong>Periode:<\/strong> de samme periodene som MVA-rapporten.<\/li><\/ul>"
+    ],
+    "segregation_audit.php": [
+        "<h3>Arbeidsdeling<\/h3>",
+        "<p>Viser hvem som opprettet og hvem som bokførte hver utgift og faktura - og hvor det var samme person.<\/p>",
+        "<ul><li><strong>Bare lesing:<\/strong> en kontrollrapport; den blokkerer ingenting.<\/li><li><strong>Samme bruker:<\/strong> rødt merke der én person gjorde begge deler - firøyneprinsippet ble ikke brukt.<\/li><\/ul>"
+    ],
+    "voucher_archive_export.php": [
+        "<h3>Bilagsarkiv<\/h3>",
+        "<p>Alle bilagsfiler for et år i én ZIP-fil - til revisoren eller oppbevaringen i 5 år.<\/p>",
+        "<ul><li><strong>Innhold:<\/strong> vedleggene til utgiftene, navngitt etter bilagsnummer.<\/li><\/ul>"
+    ],
+    "account_card.php": [
+        "<h3>Kontokort<\/h3>",
+        "<p>Alle posteringer på én konto i datorekkefølge med løpende saldo.<\/p>",
+        "<ul><li><strong>Periode:<\/strong> posteringer før perioden summeres i en inngående linje.<\/li><li><strong>Bilag:<\/strong> hver linje lenker til bilaget den kommer fra.<\/li><\/ul>"
+    ],
+    "trial_balance.php": [
+        "<h3>Saldobalanse<\/h3>",
+        "<p>Én linje per konto: inngående saldo, debet og kredit i perioden og utgående saldo.<\/p>",
+        "<ul><li><strong>Alle kontoer:<\/strong> alle kontotyper på én side - den første rapporten en revisor ber om.<\/li><li><strong>Detaljer:<\/strong> klikk på en konto for å åpne kontokortet.<\/li><li><strong>Årsavslutning:<\/strong> avslutningsbilaget for regnskapsåret perioden slutter i holdes utenfor både bevegelsene og utgående saldo, så inngående + debet - kredit = utgående på hver linje.<\/li><\/ul>"
+    ],
+    "eu_sales_list.php": [
+        "<h3>EU-salgsliste<\/h3>",
+        "<p>Salg uten MVA til bedrifter i andre EU-land, per kjøpers MVA-nummer, delt i varer og tjenester, for en måned eller et kvartal. Navnet på listen følger landpakken (Danmark: «EU-salg uden moms», Sverige: periodisk sammanställning, Finland: yhteenvetoilmoitus).<\/p>",
+        "<ul><li><strong>Manglende MVA-nummer:<\/strong> fakturaer til EU-kunder uten MVA-nummer listes for seg - legg til MVA-nummeret på kundekortet.<\/li><li><strong>Kontroll mot MVA-meldingen:<\/strong> listen sammenlignes med de tilsvarende feltene i MVA-meldingen, så en postering på en EU-konto uten faktura blir funnet.<\/li><li><strong>CSV:<\/strong> CSV-filen er et arbeidsark for deg - ikke skattemyndighetens opplastingsformat.<\/li><\/ul>"
+    ],
+    "oss_report.php": [
+        "<h3>EU-OSS-oppgave<\/h3>",
+        "<p>Den kvartalsvise EU-OSS-oppgaven (EU-ordningen): salg til privatkunder i andre EU-land, per land og MVA-sats, med grunnlag og MVA i egen valuta og i EUR (ECB-kurs siste dag i kvartalet, slik OSS-reglene krever).<\/p>",
+        "<ul><li><strong>Standardperiode:<\/strong> det siste avsluttede kvartalet - det som skal rapporteres nå.<\/li><li><strong>Terskel (10 000 EUR):<\/strong> viser årets EU-fjernsalg mot terskelen. Kunder uten land regnes som innenlandske.<\/li><li><strong>Kontroll:<\/strong> sammenlign total MVA med saldoen på OSS-MVA-kontoen. Rettelser av tidligere kvartaler vises for seg.<\/li><\/ul>"
+    ],
+    "ioss_report.php": [
+        "<h3>IOSS-oppgave<\/h3>",
+        "<p>Den månedlige IOSS-oppgaven (importordningen): fjernsalg av varer sendt fra et land utenfor EU til forbrukere i EU, per mottakerland og MVA-sats, i egen valuta og i EUR (ECB-kurs siste dag i måneden).<\/p>",
+        "<ul><li><strong>Frist:<\/strong> leveres og betales i IOSS-portalen innen utgangen av måneden etter. En måned uten salg må også leveres (nulloppgave).<\/li><li><strong>Kontroll:<\/strong> MVA beregnes per faktura fra nettobeløpet og satsen. Sammenlign totalen med saldoen på IOSS-MVA-kontoen.<\/li><li><strong>Rettelser:<\/strong> kreditnotaer for fakturaer fra en tidligere måned vises som rettelser av den måneden.<\/li><\/ul>"
+    ],
+    "aging_report.php": [
+        "<h3>Aldersfordelt reskontro<\/h3>",
+        "<p>Åpne fordringer og gjeld etter hvor mange dager de er forfalt.<\/p>",
+        "<ul><li><strong>Kunder:<\/strong> ubetalte bokførte fakturaer.<\/li><li><strong>Leverandører:<\/strong> ubetalte bokførte utgifter med forfallsdato.<\/li><\/ul>"
+    ],
+    "budget_edit.php": [
+        "<h3>Kontobudsjetter<\/h3>",
+        "<p>Ett årlig budsjettbeløp per inntekts- og kostnadskonto.<\/p>",
+        "<ul><li><strong>Sammenligning:<\/strong> resultatregnskapet viser budsjett og avvik for samme år.<\/li><li><strong>Tomt felt:<\/strong> ikke noe budsjett for kontoen (ikke det samme som 0).<\/li><\/ul>"
+    ],
+    "export_saft.php": [
+        "<h3>SAF-T-eksport<\/h3>",
+        "<p>En SAF-T-fil (Standard Audit File for Tax) med kontoplan, kunder, leverandører og alle posteringer i en periode.<\/p>",
+        "<ul><li><strong>Standardkontoer:<\/strong> hver konto eksporteres med sin standardkonto - koble dem i kontoplanen.<\/li><li><strong>Arkiv:<\/strong> filen lagres også i lagringsmappen.<\/li><\/ul>"
+    ],
+    "journal_entry.php": [
+        "<h3>Manuelt bilag<\/h3>",
+        "<p>En fri dobbel postering - periodiseringer, rettelser og inngående balanse ved oppstart midt i året.<\/p>",
+        "<ul><li><strong>Balanse:<\/strong> linjene må summere til null før det kan bokføres.<\/li><li><strong>Bilag:<\/strong> det får eget bilagsnummer; datoen kan ikke ligge i en låst periode.<\/li><li><strong>Prosjektkode:<\/strong> med prosjektmodulen slått på kan bilaget få et prosjekt. Beløpene på inntekts- og kostnadskontoer teller da i prosjektoversikten - og en annullering fra hovedboken får samme prosjekt og tas ut av prosjektet igjen.<\/li><\/ul>"
+    ],
+    "bank_rules.php": [
+        "<h3>Bankregler<\/h3>",
+        "<p>«Hvis teksten inneholder X, bokfør på konto Y» - foreslås automatisk i bankavstemmingen.<\/p>",
+        "<ul><li><strong>Opprett:<\/strong> her, eller med «Husk denne regelen» når du avstemmer en banklinje.<\/li><li><strong>Rydd opp:<\/strong> slett regler du ikke trenger lenger.<\/li><\/ul>"
+    ],
+    "settings_fees.php": [
+        "<h3>Regler for bankgebyrer<\/h3>",
+        "<p>Regler for gebyrer en betalingsleverandør eller bank trekker før pengene når bankkontoen din (for eksempel Stripe, MobilePay eller PayPal). De brukes i bankavstemmingen, så gebyret bokføres som en utgift i stedet for å etterlate en differanse. Dette er ikke purregebyrer - de settes opp under firmainnstillingene.<\/p>",
+        "<ul><li><strong>Kildenavn:<\/strong> leverandørens betegnelse (for eksempel <em>stripe<\/em>) - den må stemme med banklinjenes importkilde.<\/li><li><strong>Beregning:<\/strong> et fast beløp per linje, en prosent av bruttobeløpet eller begge. Oppgi prosent som desimaltall (0.014 = 1,4 %).<\/li><li><strong>Eksisterende regler:<\/strong> listet under skjemaet; søppelbøtteikonet sletter en regel.<\/li><\/ul>"
+    ],
+    "fixed_asset_list.php": [
+        "<h3>Anleggsmidler<\/h3>",
+        "<p>Anleggsregisteret: kostpris, akkumulerte avskrivninger og bokført verdi.<\/p>",
+        "<ul><li><strong>Kjør avskrivninger:<\/strong> bokfører avskrivningene som er forfalt for alle aktive anleggsmidler frem til i dag på én gang.<\/li><\/ul>"
+    ],
+    "backup_test_restore.php": [
+        "<h3>Testgjenoppretting<\/h3>",
+        "<p>Kontroller at en sikkerhetskopi virkelig kan gjenopprettes - uten å røre databasen din.<\/p>",
+        "<ul><li><strong>Slik:<\/strong> kopien leses inn i en midlertidig database og kontrolleres; de ekte dataene endres aldri.<\/li><li><strong>Bare SQLite:<\/strong> en MySQL-kopi kan ikke testes her.<\/li><\/ul>"
+    ],
+    "translation_manager.php": [
+        "<h3>Språkredigering<\/h3>",
+        "<p>Oversett programmets tekster til de forberedte språkene.<\/p>",
+        "<ul><li><strong>Mangler:<\/strong> filtrer på tekster uten oversettelse.<\/li><li><strong>Forslag:<\/strong> OpenAI eller DeepL kan foreslå en oversettelse hvis en nøkkel er satt i env.ini.<\/li><\/ul>"
+    ],
+    "login_history.php": [
+        "<h3>Innloggingshistorikk<\/h3>",
+        "<p>Alle innloggingsforsøk - vellykkede og mislykkede.<\/p>",
+        "<ul><li><strong>Mislykkede forsøk:<\/strong> mange feil på rad kan bety at noen gjetter et passord.<\/li><\/ul>"
+    ],
+    "mail_log.php": [
+        "<h3>E-postlogg<\/h3>",
+        "<p>All e-post TinyCash har sendt - fakturaer, purringer, kontoutskrifter, oppfølginger.<\/p>",
+        "<ul><li><strong>Filter:<\/strong> etter type, mottaker og periode.<\/li><\/ul>"
+    ],
+    "account_manage.php": [
+        "<h3>Regnskaper<\/h3>",
+        "<p>Flere regnskaper i én installasjon - hvert med sin egen database.<\/p>",
+        "<ul><li><strong>Opprett:<\/strong> et nytt demoregnskap, eller registrer en eksisterende database.<\/li><li><strong>Konverter:<\/strong> et demoregnskap tømmes for demodata og blir et ekte regnskap.<\/li><li><strong>Deaktiver:<\/strong> skjuler et regnskap fra innloggingslisten; databasen beholdes.<\/li><\/ul>"
+    ],
+    "webhook_keys.php": [
+        "<h3>Webhook-nøkler<\/h3>",
+        "<p>API-nøkler for systemer som sender fakturaer til TinyCash i TinyCash-formatet (webhook_invoice.php).<\/p>",
+        "<ul><li><strong>Opprett:<\/strong> en nøkkel vises én gang - kopier den med en gang; bare et fingeravtrykk lagres.<\/li><li><strong>Tilbakekall:<\/strong> en tilbakekalt nøkkel slutter å virke med en gang.<\/li><li><strong>Nettbutikker:<\/strong> en nøkkel som hører til en nettbutikk, administreres på siden Nettbutikker.<\/li><\/ul>"
+    ],
+    "shop_connections.php": [
+        "<h3>Nettbutikker<\/h3>",
+        "<p>Koble til en nettbutikk og velg hva ordrene blir i TinyCash.<\/p>",
+        "<ul><li><strong>Plattformer:<\/strong> TinyCash JSON (API-nøkkel), WooCommerce og Shopify (deres egne signerte webhooks), PrestaShop (TinyCash henter ordrene - knapp eller cron-adresse).<\/li><li><strong>Bokføringsmodell:<\/strong> A: en faktura per ordre (utkast, eller bokført og betalt). B: dagens salg bokført som ett bilag - butikkens kvitteringer er bilagene.<\/li><li><strong>Mellomregningskonto:<\/strong> betalte ordrer bokføres her; utbetalingen fra betalingsleverandøren avstemmes mot den i bankavstemmingen, med gebyret.<\/li><li><strong>Oppsett:<\/strong> knappen Oppsett viser adressen og hemmeligheten som skal legges inn i butikken.<\/li><\/ul>",
+        "<p>Bare betalte ordrer bokføres. En refusjon fra Shopify blir en kreditnota; fra andre plattformer lager du kreditnotaen i TinyCash.<\/p>"
+    ],
+    "trash_bin.php": [
+        "<h3>Papirkurv<\/h3>",
+        "<p>Slettede kunder og leverandører.<\/p>",
+        "<ul><li><strong>Gjenopprett:<\/strong> henter posten tilbake.<\/li><li><strong>Slett permanent:<\/strong> bare mulig når ingen fakturaer eller utgifter bruker den.<\/li><\/ul>"
+    ],
+    "ai_help.php": [
+        "<h3>Arbeide med en AI-assistent<\/h3>",
+        "<p>Slik får du god hjelp fra en AI-assistent med TinyCash.<\/p>",
+        "<ul><li><strong>AI-eksport:<\/strong> last ned databasestrukturen (og ved behov programkoden) som én tekstfil og gi den til assistenten. Passord og nøkler er aldri med, og filen inneholder ingen regnskapsdata (bare administratorer).<\/li><li><strong>Den nøyaktige feilen:<\/strong> beskriv siden, posten og den nøyaktige feilteksten.<\/li><li><strong>Feilsøking:<\/strong> legg ?Debug=true til en adresse for å se PHP-feil.<\/li><\/ul>"
+    ],
+    "project_view.php": [
+        "<h3>Hjelp til prosjektoversikten<\/h3>",
+        "<p>Siden lister alle prosjektene dine og viser de økonomiske detaljene når du åpner ett.<\/p>",
+        "<ul><li><strong>Prosjektliste:<\/strong> kode, kunde, status, start-\/sluttdato, utgifter, inntekter og saldo (inntekter minus utgifter) for hvert prosjekt.<\/li><li><strong>Hva som teller:<\/strong> bokførte fakturaer og fakturalinjer med prosjektet, bokførte utgifter og andre inntekter - for en utgift fordelt på flere linjer bare linjene med prosjektet - samt manuelle bilag og avskrivninger med prosjektkoden (beløp uten MVA, i en egen del).<\/li><li><strong>Prosjektmodulen:<\/strong> slås på i firmainnstillingene eller på siden Nytt\/rediger prosjekt; den viser feltet for prosjektkode på fakturaer, tilbud, utgifter og manuelle bilag.<\/li><\/ul>",
+        "<p>Prosjektets kontokort viser noe annet: hva kunden skylder på prosjektet (fakturaer, betalinger og utlegg) - interne posteringer som avskrivninger er ikke med.<\/p>"
+    ],
+    "time_list.php": [
+        "<h3>Timeregistrering<\/h3>",
+        "<p>Timer per prosjekt - fakturerbare eller ikke - og fakturering av de ufakturerte timene.<\/p>",
+        "<ul><li><strong>Fakturer timer:<\/strong> oppretter et fakturautkast med én linje per ufakturert registrering på prosjektet.<\/li><li><strong>Låst:<\/strong> en fakturert registrering kan ikke endres - rett fakturaen i stedet.<\/li><\/ul>",
+        "<p>Krever prosjektmodulen.<\/p>"
+    ],
+    "accruals.php": [
+        "<h3>Periodiseringer<\/h3>",
+        "<p>Et beløp som dekker flere måneder - for eksempel en årsforsikring betalt på forskudd - flyttes til en balansekonto og føres tilbake måned for måned, så hver måned bærer sin egen del. Bokfør først selve kjøpet eller salget som vanlig.<\/p>",
+        "<ul><li><strong>Ny periodisering:<\/strong> kontoen, beløpet, første måned og antall måneder. Flyttingen til balansekontoen bokføres med en gang med eget bilagsnummer.<\/li><li><strong>Bokfør forfalte måneder:<\/strong> bokfører andelen for hver måned der siste dag er passert - ett bilag per måned, datert siste dag i måneden. En måned i en låst periode bokføres i stedet i dag. Hver måned får samme andel, rundet ned til hele øre; den siste måneden tar resten, så månedene alltid gir hele beløpet.<\/li><li><strong>Stopp:<\/strong> resten bokføres på kontoen i dag. Med prosjektmodulen kan en periodisering ha et prosjekt.<\/li><\/ul>"
+    ],
+    "program_backup.php": [
+        "<h3>Programsikkerhetskopi<\/h3>",
+        "<p>Ta den <strong>før<\/strong> og <strong>etter<\/strong> en programoppdatering, når PHP-filer eller databasestrukturen endres. Den arkiverer programkoden (PHP- og konfigurasjonsfiler) og databasens <em>struktur<\/em>, så du kan rulle tilbake kode og skjema hvis en oppdatering går galt.<\/p>",
+        "<h3>Hva den bevisst utelater<\/h3>",
+        "<p>Av sikkerhetshensyn inneholder arkivet aldri:<\/p>",
+        "<ul>",
+        "<li><code>inc\/data\/env.ini<\/code> - hemmeligheter for database, e-post og API.<\/li>",
+        "<li>Regnskapsdataene dine - <code>uploads\/<\/code>, databasefilen og <code>storage\/<\/code>.<\/li>",
+        "<li>Tidligere sikkerhetskopier.<\/li>",
+        "<\/ul>",
+        "<p>Bruk et <strong>fullt dataarkiv<\/strong> for regnskapsdataene; de to sikkerhetskopiene utfyller hverandre.<\/p>",
+        "<h3>Automatisk samlet sikkerhetskopi<\/h3>",
+        "<p>Når den automatiske ukentlige sikkerhetskopien utenfor serveren kjøres, tas denne programsikkerhetskopien automatisk med i en mappe <code>program\/<\/code>, slik at den planlagte kopien er ett arkiv med både dataene og programmet ditt.<\/p>"
+    ],
+    "my_2fa.php": [
+        "<p><strong>Tofaktorinnlogging (2FA):<\/strong> legger til et ekstra trinn ved innlogging: etter passordet skriver du også inn en 6-sifret kode fra en autentiseringsapp på telefonen (Google Authenticator, Authy, 1Password, Bitwarden osv.). Den gjelder per konto: hver bruker slår den på for seg selv, den kan ikke slås på for andre.<\/p>",
+        "<p>Når du slår den på, vises en hemmelig nøkkel som du skriver inn manuelt i appen (ingen QR-kode: alle autentiseringsapper støtter manuell innlegging, og ingen ekstern tjeneste trenger å lage et bilde med hemmeligheten din). Deretter bekrefter du med en ekte kode fra appen før 2FA faktisk slås på, så du aldri låser deg ute på grunn av en skrivefeil i nøkkelen.<\/p>",
+        "<p><strong>Gjenopprettingskoder<\/strong> vises én gang når du slår på 2FA (eller lager nye); hver kan brukes én gang i stedet for en appkode hvis du mister tilgangen til telefonen. Oppbevar dem et trygt sted.<\/p>",
+        "<p>Å slå av 2FA eller lage nye gjenopprettingskoder krever at du skriver inn passordet på nytt; slik kan ingen med en kapret eller ubevoktet økt fjerne beskyttelsen av kontoen din.<\/p>",
+        "<p><strong>Hvor du finner siden:<\/strong> knappen \"⚙️ Oppsett\" med brukernavnet ditt, ved siden av \"Logg ut\", i toppmenyen og nederst i sidefeltet. Den ligger ikke under System, så alle brukere finner den.<\/p>",
+        "<p><strong>Logg inn med MitID (valgfritt):<\/strong> når installasjonen har en MitID-megler satt opp (seksjonen [mitid] i env.ini), kan du koble til MitID her én gang (skriv inn ditt nåværende passord); etter det har innloggingssiden en knapp \"Logg inn med MitID\". Passordet og tofaktorinnloggingen virker fortsatt. TinyCash lagrer bare den faste MitID-id-en fra megleren, ikke CPR-nummeret ditt.<\/p>"
+    ],
+    "chart_switch.php": [
+        "<h3>Bytt til standard kontoplan<\/h3>",
+        "<p>Erstatt kontoene dine med standardkontoer fra en dato. Bokførte posteringer flyttes aldri.<\/p>",
+        "<ul><li><strong>Erstatninger:<\/strong> hver av kontoene dine får en foreslått standardkonto (rolle, SAF-T-kobling eller navn); endre den i listen, eller behold kontoen.<\/li><li><strong>Konflikter:<\/strong> en konto av dine på et standardnummer: flytt den (ingen posteringer), la den bli standardkontoen (samme type), importer standardkontoen under et ledig nummer, eller gjør ingenting.<\/li><li><strong>Planen:<\/strong> \"Vis planen\" lister saldoene som overføres med ett bilag på byttedatoen; ingenting bokføres før du bekrefter.<\/li><li><strong>Etterpå:<\/strong> innstillinger, mva-koder, varer, bankregler, nettbutikker, anleggsmidler, budsjetter og utkast peker på erstatningene; de gamle kontoene slås av og beholder historikken sin.<\/li><\/ul>",
+        "<p>Velg første dag i et regnskapsår, etter årsavslutningen, så året ikke deles mellom gamle og nye kontoer.<\/p>"
+    ],
+    "recurring_expense_edit.php": [
+        "<h3>Mal for gjentakende utgift<\/h3>",
+        "<p>Leverandør, konto, beløp, intervall og neste dato for en gjentakende utgift.<\/p>",
+        "<ul><li><strong>Neste dato:<\/strong> datoen neste utkast lages.<\/li><li><strong>Beløp:<\/strong> bruttobeløpet inkl. mva, som på bilaget.<\/li><\/ul>"
+    ],
+    "invoice_mark_paid.php": [
+        "<h3>Registrer betaling<\/h3>",
+        "<p>For betalinger som ikke kom gjennom en bankimport: kontanter, MobilePay og lignende.<\/p>",
+        "<ul><li><strong>Beløp:<\/strong> hele det utestående beløpet foreslås; senk det for en delbetaling.<\/li><li><strong>Bokføring:<\/strong> betalingen bokføres på bankkontoen, som i bankavstemmingen.<\/li><\/ul>"
+    ],
+    "invoice_writeoff.php": [
+        "<h3>Avskriv som tap<\/h3>",
+        "<p>Gi opp det utestående beløpet på en faktura kunden ikke vil betale.<\/p>",
+        "<ul><li><strong>Bokføring:<\/strong> beløpet bokføres som tap på kontoen for tap på fordringer; selve salget står.<\/li><li><strong>Mva:<\/strong> mva-korreksjonen for tap på fordringer gjøres ikke automatisk; spør regnskapsføreren din.<\/li><li><strong>I stedet:<\/strong> bruk en kreditnota hvis selve salget var feil.<\/li><\/ul>"
+    ],
+    "invoice_credit.php": [
+        "<h3>Kreditnota<\/h3>",
+        "<p>Korriger en bokført faktura; en bokført faktura endres aldri (bokføringsloven).<\/p>",
+        "<ul><li><strong>Hel eller delvis:<\/strong> krediter alle linjer, eller bare noen antall.<\/li><li><strong>Bokføring:<\/strong> kreditnotaen tilbakefører salg, mva og fordring på de samme kontoene; varene går tilbake på lager.<\/li><li><strong>Dato:<\/strong> mellom fakturadatoen og i dag.<\/li><\/ul>"
+    ],
+    "quote_view.php": [
+        "<h3>Tilbud<\/h3>",
+        "<p>Tilbudet \/ ordrebekreftelsen til utskrift for kunden.<\/p>",
+        "<ul><li><strong>Skriv ut eller send:<\/strong> skriv det ut, lagre det som PDF eller send det på e-post.<\/li><\/ul>"
+    ],
+    "time_entry_edit.php": [
+        "<h3>Timeregistrering<\/h3>",
+        "<p>Dato, timer, timepris og beskrivelse for én timeregistrering.<\/p>",
+        "<ul><li><strong>Fakturerbar:<\/strong> bare fakturerbare timer faktureres.<\/li><\/ul>"
+    ],
+    "project_statement.php": [
+        "<h3>Prosjektutskrift<\/h3>",
+        "<p>Fakturaer, betalinger, kostnader og andre inntekter for ett prosjekt i datoorden med løpende saldo.<\/p>",
+        "<ul><li><strong>Bruk:<\/strong> økonomien i et prosjekt: hva som er fakturert, betalt og brukt.<\/li><\/ul>"
+    ],
+    "supplier_edit.php": [
+        "<h3>Leverandør<\/h3>",
+        "<p>Navn, organisasjonsnummer (CVR), kontaktperson og bankopplysninger for en leverandør.<\/p>",
+        "<ul><li><strong>Bankopplysninger:<\/strong> brukes av eksporten av leverandørbetalinger.<\/li><\/ul>"
+    ],
+    "supplier_statement.php": [
+        "<h3>Leverandørutskrift<\/h3>",
+        "<p>De bokførte utgiftene for en leverandør med betalingsstatus.<\/p>",
+        "<ul><li><strong>Betal nå:<\/strong> registrer en ubetalt utgift som betalt fra banken.<\/li><\/ul>"
+    ],
+    "fixed_asset_edit.php": [
+        "<h3>Anleggsmiddel<\/h3>",
+        "<p>Registrer et anleggsmiddel; anskaffelsen bokføres med en gang (eiendelskonto mot bank).<\/p>",
+        "<ul><li><strong>Låst:<\/strong> når det er bokført, kan de økonomiske feltene ikke endres; avhend anleggsmiddelet og registrer det på nytt.<\/li><\/ul>"
+    ],
+    "fixed_asset_dispose.php": [
+        "<h3>Avhend anleggsmiddel<\/h3>",
+        "<p>Selg eller kasser et anleggsmiddel.<\/p>",
+        "<ul><li><strong>Bokføring:<\/strong> den gjenværende bokførte verdien fjernes, salgsprisen går til banken, og gevinsten eller tapet bokføres.<\/li><li><strong>Mva:<\/strong> \"Inkl. mva\" trekker 25 % utgående mva ut av prisen.<\/li><\/ul>"
+    ],
+    "saft_import.php": [
+        "<h3>SAF-T-import<\/h3>",
+        "<p>Les en SAF-T-fil fra et annet system og se gjennom den: dataportabilitet.<\/p>",
+        "<ul><li><strong>Kun lesing:<\/strong> filen vises og arkiveres; den bokføres ikke i regnskapet ditt.<\/li><\/ul>"
+    ],
+    "account_std_mapping.php": [
+        "<h3>Koble til standardkontoer<\/h3>",
+        "<p>Koble hver konto til en konto i den danske standardkontoplanen; brukes av SAF-T-eksporten.<\/p>",
+        "<ul><li><strong>Forslag:<\/strong> markerte forslag lagres ikke før du trykker Lagre.<\/li><\/ul>"
+    ],
+    "account_delete.php": [
+        "<h3>Slett konto<\/h3>",
+        "<p>En konto kan bare slettes når ingenting bruker den.<\/p>",
+        "<ul><li><strong>Kontroller:<\/strong> ingen posteringer, varer, innstillinger, mva-koder, bankregler, budsjetter, anleggsmidler eller utkast; ellers slår du den av i stedet.<\/li><\/ul>"
+    ],
+    "search.php": [
+        "<h3>Søk<\/h3>",
+        "<p>Søk i kunder, fakturaer, utgifter, leverandører, varer, tilbud, anleggsmidler og timeregistreringer.<\/p>",
+        "<ul><li><strong>Minst 2 tegn:<\/strong> hvert treff lenker direkte til posten.<\/li><\/ul>"
+    ],
+    "full_project_backup.php": [
+        "<h3>Full prosjektsikkerhetskopi<\/h3>",
+        "<p>En ZIP med databasedumpen og alle program- og datafiler.<\/p>",
+        "<ul><li><strong>Oppbevar den trygt:<\/strong> ZIP-filen inneholder alle dataene dine; last den ned og oppbevar den utenfor serveren.<\/li><\/ul>"
+    ],
+    "chart_import.php": [
+        "<h3>Importer kontoplan<\/h3>",
+        "<p>Importer kontoer fra en Excel- (.xlsx) eller CSV-fil du har lastet ned selv, for eksempel BAS-kontoplanen (Sverige) eller NS 4102 (Norge).<\/p>",
+        "<ul><li><strong>Trinn 1 - forhåndsvisning:<\/strong> last opp filen og se kontoene, kontotypen TinyCash utleder for hver, og hvilke kontonumre som allerede finnes.<\/li><li><strong>Trinn 2 - opprett:<\/strong> de nye kontoene opprettes. Eksisterende kontoer endres aldri.<\/li><li><strong>Kontotyper:<\/strong> hvis filen ikke har en typekolonne og landpakken ikke kjenner kontoklassene, importeres kontoene som kostnadskontoer; kontroller typene i kontoplanen etterpå.<\/li><\/ul>"
+    ],
+    "customer_statement_view.php": [
+        "<h3>Kontoutskrift (dokument)<\/h3>",
+        "<p>Kundens kontoutskrift som et A4-dokument med brevhodet ditt, til utskrift, sending i posten eller lagring som PDF.<\/p>",
+        "<ul><li><strong>Periode:<\/strong> samme periode som på siden Kontoutskrift. Tallene er de samme som på den siden og i e-posten med kontoutskriften.<\/li><li><strong>Send:<\/strong> sender kontoutskriften til kunden på e-post med dette dokumentet vedlagt som PDF.<\/li><li><strong>Designmodus:<\/strong> flytt og endre størrelsen på blokkene. Kontoutskrifter har egne oppsett; det første er en kopi av standard fakturaoppsett.<\/li><\/ul>"
+    ],
+    "delivery_note_view.php": [
+        "<h3>Følgeseddel<\/h3>",
+        "<p>Papiret som følger varene: avsender, leveringsadresse, varenummer, tekst og antall, uten priser, med en kolonne \"pakket\" og en kvittering for leveringen.<\/p>",
+        "<ul><li><strong>Kilde:<\/strong> lages fra en faktura eller fra en ordrebekreftelse (et akseptert tilbud).<\/li><li><strong>Nummer:<\/strong> følgeseddelen har ingen egen nummerserie; den har nummeret til fakturaen eller ordren.<\/li><li><strong>Designmodus:<\/strong> følgesedler har egne oppsett; det første er en kopi av standard fakturaoppsett.<\/li><\/ul>"
+    ],
+    "reminder_view.php": [
+        "<h3>Betalingspåminnelse (dokument)<\/h3>",
+        "<p>Påminnelsen for en forfalt faktura som et A4-dokument, til utskrift, sending i posten eller lagring som PDF. Tekst, utestående beløp og gebyr er de samme som i påminnelsen på e-post.<\/p>",
+        "<ul><li><strong>Hvilken påminnelse:<\/strong> viser neste påminnelse, eller den som ble sendt i dag.<\/li><li><strong>Sendt i posten:<\/strong> registrerer påminnelsen som sendt uten e-post; den telles og et purregebyr bokføres, akkurat som ved en påminnelse på e-post.<\/li><li><strong>Designmodus:<\/strong> påminnelser har egne oppsett; det første er en kopi av standard fakturaoppsett.<\/li><\/ul>"
+    ],
+    "saft_no_mapping.php": [
+        "<h3>SAF-T-kobling (Norge)<\/h3>",
+        "<p>I den norske SAF-T-filen må hver konto ha en kode fra næringsspesifikasjonen.<\/p>",
+        "<ul><li><strong>Forslag:<\/strong> hver konto får en foreslått kode: selve kontonummeret, nærmeste kode eller standardkoden for kontotypen.<\/li><li><strong>Ditt valg:<\/strong> bare valg som avviker fra forslaget lagres, så et bedre forslag senere (for eksempel etter omnummerering) fortsatt gjelder for resten.<\/li><\/ul>"
+    ],
+    "ai_export.php": [
+        "<h3>AI-eksport<\/h3>",
+        "<p>Laster ned en tekstfil du kan gi en AI-assistent, så den kjenner databasestrukturen og programversjonen din. Ingenting lagres på serveren.<\/p>",
+        "<ul><li><strong>Bare databasestruktur:<\/strong> tabeller og kolonner; en liten fil, som regel nok.<\/li><li><strong>Med kildekode:<\/strong> også programkoden (flere MB), for feil i selve programmet.<\/li><li><strong>Trygt:<\/strong> ingen regnskapsdata, og passord og nøkler fra konfigurasjonen erstattes med ***.<\/li><\/ul>"
+    ],
+    "employee_edit.php": [
+        "<h3>Rediger ansatt<\/h3>",
+        "<p>Navn, kontaktopplysninger, bankkonto og start- og sluttdato for en ansatt.<\/p>",
+        "<ul><li><strong>CPR-nummer:<\/strong> skriv det som DDMMÅÅ-XXXX. Det krypteres før det lagres; la feltet stå tomt for å beholde nåværende nummer, eller kryss av for \"Fjern CPR-nummeret\".<\/li><li><strong>Nøkkelen:<\/strong> krypteringsnøkkelen er CPR_KEY i inc\/data\/env.ini, eller filen inc\/data\/cpr.key; ta vare på en kopi sammen med sikkerhetskopiene dine, ellers kan CPR-numrene ikke leses etter en gjenoppretting på en annen server.<\/li><\/ul>"
+    ]
+}

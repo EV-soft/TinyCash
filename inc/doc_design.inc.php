@@ -1,4 +1,4 @@
-<?php # /inc/doc_design.inc.php v:1.0.0 d:2026-11-04 i:evs
+<?php # /inc/doc_design.inc.php v:1.0.1 d:2026-11-24 i:evs
 // Designtilstand for kundevendte blanketter (faktura, tilbud, rykker, kontoudtog): blokke der placeres frit på et A4-papir, gemt
 // pr. layout i invoice_layout_blocks (layouttypen i invoice_layouts.doc_type, se inc/invoice_layouts.inc.php).
 // Gem-endpoint save_layout.php, layout-handlinger invoice_layout_action.php. invoice_view.php bruger kun JS'en og
@@ -192,6 +192,8 @@ function doc_design_css(): string {
     .il-bar { width:210mm; margin:0 auto 8px; display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:13px; }
     .il-bar select { padding:4px 6px; font-size:13px; max-width:260px; }
     .il-tools { margin-left:auto; display:flex; gap:6px; flex-wrap:wrap; }
+    .il-bar.il-inline { width:auto; margin:0; }
+    .il-inline .il-tools { margin-left:0; }
     .il-bar button[disabled] { opacity:.45; cursor:default !important; }
     #doc-coord { position:fixed; display:none; background:#333; color:#fff; padding:4px 8px; border-radius:4px; pointer-events:none; z-index:999999; font-size:12px; white-space:nowrap; }
     @media print {
@@ -230,9 +232,29 @@ function doc_flow_js(string $paper, string $grow): string {
 }
 
 // Layoutlinjen over papiret: vælg, opret (kopi), omdøb, standard, slet
-function doc_layout_bar(array $list, int $shown_id, string $hint): void {
-    echo '<div class="no-print il-bar">';
-    echo '<label for="ilSel"><i class="fa-solid fa-table-cells-large"></i> ' . lang('@Layout') . ':</label> ';
+// Blankettens knapper i to felter med ramme og label (htm_Field 'raw'): "Blanket" (send, udskriv, PDF ...) og "Layout"
+// (Designtilstand + layoutvalget). doc_fields_begin() før knapperne, doc_fields_end() efter - i stedet for doc_toolbar_()
+// + en separat layoutlinje.
+function doc_fields_begin(): void { ob_start(); }
+function doc_fields_end(array $lay, string $design_id, string $design_hint, string $layout_hint): void {
+    $form = '<div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">' . ob_get_clean() . '</div>';
+    echo '<div class="no-print" style="width:210mm; max-width:100%; margin:10px auto; display:flex; flex-wrap:wrap; gap:10px; align-items:stretch;">';
+    htm_Field('fa-file-lines', '@Paper form', 'doc_form', $form, 'raw', null, '', !empty($lay['on']) ? 'calc(55% - 5px)' : '100%', '', '', '', true);
+    if (!empty($lay['on'])) {
+        ob_start();
+        echo '<div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">';
+        htm_Button(icon: 'fa-pencil-ruler', labl: '@Design Mode', type: 'secondary', attr: 'onclick="docToggleDesign()" id="' . htmlspecialchars($design_id) . '" data-hint="' . htmlspecialchars($design_hint) . '"');
+        doc_layout_bar($lay['list'], $lay['id'], $layout_hint, true);
+        echo '</div>';
+        htm_Field('fa-table-cells-large', '@Layout', 'doc_layout', ob_get_clean(), 'raw', null, '', 'calc(45% - 5px)', '', '', '', true);
+    }
+    echo '</div>';
+}
+
+// $inline: inde i et felt (fx reminder_view.php's "Layout"-felt) - uden den faste A4-bredde
+function doc_layout_bar(array $list, int $shown_id, string $hint, bool $inline = false): void {
+    echo '<div class="no-print il-bar' . ($inline ? ' il-inline' : '') . '">';
+    if (!$inline) echo '<label for="ilSel"><i class="fa-solid fa-table-cells-large"></i> ' . lang('@Layout') . ':</label> ';      // (i et felt står "Layout" allerede som label)
     echo '<select id="ilSel" onchange="docLayoutShow(this.value)" data-hint="' . htmlspecialchars($hint) . '">';
     foreach ($list as $lid => $l) {
         echo '<option value="' . (int)$lid . '"' . ($lid === $shown_id ? ' selected' : '') . '>' . htmlspecialchars($l['name'] . ((int)$l['is_default'] === 1 ? ' ★' : '')) . '</option>';

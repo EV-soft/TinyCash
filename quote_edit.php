@@ -1,18 +1,8 @@
-<?php # /quote_edit.php v:1.3.1 d:2026-09-15 i:evs
-# NY FUNKTION: Tilbud/Ordrebekræftelse (bruger-anmodet). Opret/redigér et
-# tilbud - samme linje-redigerings-mønster som invoice_edit.php (produkt-
-# vælger, moms-beregning, samme JS), men skriver til de helt separate
-# quotes/quote_lines-tabeller (se db-setup/migrate_quotes.php for hvorfor).
-# Uforanderlighed: kun en KLADDE ('draft') kan redigeres/slettes her - er
-# tilbuddet først sendt, låses det (samme princip som en bogført faktura),
-# rettelser sker ved at genåbne det til kladde igen (quote_actions.php?
-# action=reopen) eller ved at oprette et nyt tilbud.
-# RETTET: linje-tabellen var hårdkodet til nøjagtigt 5 rækker (samme fund som
-# invoice_edit.php, se [[invoice-line-add-row-fix]]) - et tilbud med >5
-# reelle linjer kunne miste linje 6+ permanent ved et helt almindeligt Gem.
-# Viser nu altid alle eksisterende linjer + en dynamisk "Tilføj linje"-knap.
-# RETTET: fik samme fritekst-fallback som invoice_edit.php (line_desc[]) - en
-# linje uden tilknyttet produkt mistes ikke længere ved gem.
+<?php # /quote_edit.php v:1.3.3 d:2026-12-02 i:evs
+# Tilbud/Ordrebekræftelse: samme linje-redigering som invoice_edit.php (produktvælger, moms, JS), men i de separate
+# quotes/quote_lines-tabeller (se db-setup/migrate_quotes.php). Kun en kladde kan redigeres/slettes - et sendt tilbud
+# genåbnes (quote_actions.php?action=reopen). Alle linjer vises + "Tilføj linje"; fritekstlinjer bærer teksten i
+# line_desc[].
 require_once 'inc/db_connect.inc.php';
 require_once 'inc/auth.inc.php';
 require_once 'inc/php2htm.lib.php';
@@ -79,20 +69,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_quote'])) {
 
     $cust_id      = (int)$_POST['cust_id'];
     $qe_keep_cust = $quote_id > 0 ? (int)(DB::fetch_row(DB::query($conn, "SELECT cust_id FROM quotes WHERE quote_id = $quote_id"))[0] ?? 0) : 0;
-    if (!tc_customer_ok($conn, $cust_id, $qe_keep_cust)) redirect("quote_edit.php?id=$quote_id", '@Please choose a customer from the list.', 'error');      // RETTET: en kunde der ikke findes (eller ligger i papirkurven) blev godtaget - en bogført faktura stod da på debitorkontoen uden kunde
+    if (!tc_customer_ok($conn, $cust_id, $qe_keep_cust)) redirect("quote_edit.php?id=$quote_id", '@Please choose a customer from the list.', 'error');
     $quote_date   = DB::escape($conn, $_POST['quote_date']);
     $valid_until  = DB::escape($conn, $_POST['valid_until']);
-    if (!tc_is_date($quote_date) || ($valid_until !== '' && !tc_is_date($valid_until))) {      // RETTET: datoerne blev ikke kontrolleret
+    if (!tc_is_date($quote_date) || ($valid_until !== '' && !tc_is_date($valid_until))) {
         redirect("quote_edit.php?id=" . (int)($_POST['quote_id'] ?? 0), '@Please enter a valid date.', 'error');
     }
-    if ($valid_until !== '' && $valid_until < (string)($_POST['quote_date'] ?? '')) {      // RETTET: et tilbud der udløb før det blev givet
+    if ($valid_until !== '' && $valid_until < (string)($_POST['quote_date'] ?? '')) {      // (udløbsdatoen kan ikke ligge før tilbudsdatoen)
         redirect("quote_edit.php?id=" . (int)($_POST['quote_id'] ?? 0), '@The validity date cannot be before the quote date.', 'error');
     }
     $cust_ref     = DB::escape($conn, $_POST['cust_reference'] ?? '');
     $quote_note   = DB::escape($conn, $_POST['quote_note'] ?? '');
     $deliv_addr   = DB::escape($conn, $_POST['delivery_address'] ?? '');
     $proj_id      = (int)($_POST['proj_id'] ?? 0);
-    if (!tc_project_ok($conn, $proj_id, $proj_id)) $proj_id = 0;      // RETTET: et projekt-id der ikke findes, blev gemt (løs henvisning i projektregnskabet)
+    if (!tc_project_ok($conn, $proj_id, $proj_id)) $proj_id = 0;
     $proj_sql     = ($proj_id > 0) ? $proj_id : 'NULL';
     // Ingen udløbsdato = NULL. '' blev gemt og talte i opfølgningslisten og på oversigten som udløbet 01-01-1970
     $vu_sql       = $valid_until !== '' ? "'$valid_until'" : 'NULL';
@@ -117,13 +107,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_quote'])) {
         redirect($quote_id > 0 ? "quote_edit.php?id=$quote_id" : 'quote_list.php', lang('@Error saving to database:') . ' ' . htmlspecialchars((string)DB::error($conn)), 'error');      // (var en hvid side)
     }
 
-    // Linjer - ryd og genskriv, samme mønster som invoice_edit.php
-    // RETTET: denne løkke krævede FØR altid et gyldigt prod_id ("if ($pid <= 0 || $qty <= 0) continue;") - en
-    // fritekst-linje (intet tilknyttet produkt, fx fra en fremtidig batch-oprettelse svarende til
-    // time_actions.php's "Opret faktura af timer") ville blive sprunget helt over, og linjens EGEN tekst ville
-    // aldrig kunne bevares ved et almindeligt Gem her, selvom den findes i databasen. line_desc[] (et skjult felt
-    // uafhængigt af select'ens værdi, se build_quote_line_row nedenfor) bærer nu linjens faktisk gemte tekst, så
-    // en fritekst-linje hverken mistes eller ombyttes til selve select-værdien ved gem.
+    // Linjer - ryd og genskriv, samme mønster som invoice_edit.php. Fritekstlinjer (intet prod_id) bevares via line_desc[].
     // (som fakturaen: kun et tilbud der stadig er en kladde, får nye linjer - også hvis det blev sendt/accepteret imens)
     DB::begin_transaction($conn);
     DB::query($conn, "DELETE FROM quote_lines WHERE quote_id=$quote_id AND EXISTS (SELECT 1 FROM quotes WHERE quote_id=$quote_id AND status = 'draft')");
@@ -135,8 +119,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_quote'])) {
     if (isset($_POST['line_text']) && is_array($_POST['line_text'])) {
         foreach ($_POST['line_text'] as $k => $v) {
             $pid = isset($_POST['prod_id'][$k]) ? (int)$_POST['prod_id'][$k] : 0;
-            $qty = parse_dk_number($_POST['quantity'][$k]);
-            $prc = parse_dk_number($_POST['price_each'][$k]);
+            $qty = tc_line_num($_POST['quantity'][$k]);
+            $prc = tc_line_num($_POST['price_each'][$k]);
             $vat = parse_dk_number($_POST['line_vat'][$k]);
             $prod_row = DB::fetch_assoc(DB::query($conn, "SELECT prod_name FROM products WHERE prod_id=$pid"));
             $existing_desc = trim($_POST['line_desc'][$k] ?? '');
@@ -147,7 +131,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_quote'])) {
             } else {
                 $txt = DB::escape($conn, $_POST['line_text'][$k]);
             }
-            if ($qty <= 0 && ($pid > 0 || $existing_desc !== '')) $GLOBALS['tc_dropped_lines'] = ($GLOBALS['tc_dropped_lines'] ?? 0) + 1;      // RETTET: en udfyldt linje med antal 0 eller negativt forsvandt stille - nu en advarsel efter gem
+            if ($qty <= 0 && ($pid > 0 || $existing_desc !== '')) $GLOBALS['tc_dropped_lines'] = ($GLOBALS['tc_dropped_lines'] ?? 0) + 1;      // (en udfyldt linje med antal 0 eller negativt giver en advarsel efter gem)
             if ($qty <= 0 || ($pid <= 0 && $existing_desc === '')) continue;
             if (!DB::query($conn, "INSERT INTO quote_lines
                 (quote_id, line_text, quantity, price_each, line_vat_rate, prod_id, proj_id)
@@ -158,7 +142,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_quote'])) {
         }
     }
     DB::commit($conn);
-    if (!empty($GLOBALS['tc_dropped_lines'])) flash(sprintf(lang('@%d line(s) with a quantity of 0 or less were not saved - use a credit note to reduce an invoice.'), $GLOBALS['tc_dropped_lines']), 'warning');
+    if (!empty($GLOBALS['tc_dropped_lines'])) flash(sprintf(lang('@%d line(s) with a quantity of 0 or less were not saved.'), $GLOBALS['tc_dropped_lines']), 'warning');      // (et tilbud har ingen kreditnota)
+    tc_rounded_lines_flash();
     redirect("quote_edit.php?id=$quote_id", '@Changes saved successfully');
 }
 
@@ -166,9 +151,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_quote'])) {
 $quote_id = (int)($_GET['id'] ?? 0);
 $s = get_settings($conn);
 $module_projects = !empty($s['module_projects']) && $s['module_projects'] == '1';
-// RETTET: totalerne herunder viste altid en hardkodet "DKK"-etiket, uanset firmaets faktisk konfigurerede
-// bogføringsvaluta (tilbud understøtter ikke fremmed valuta, men SKAL vise den rigtige base-valuta, ikke altid
-// dansk).
+// Totalerne vises i firmaets bogføringsvaluta (tilbud har ikke fremmed valuta).
 $default_currency = $s['currency'] ?? 'DKK';
 
 if ($quote_id > 0) {
@@ -184,10 +167,6 @@ if ($quote_id > 0) {
         'status' => 'draft', 'delivery_address' => '', 'cust_reference' => '',
         'quote_note' => '', 'proj_id' => (int)($_GET['proj_id'] ?? 0),
     ];
-    // RETTET (samme fund som invoice_edit.php, se): $quote_lines blev aldrig sat for et NYT tilbud (kun i grenen
-    // ovenfor) - virkede tidligere kun ved en tilfældighed, fordi den hårdkodede 5-linjers-løkke udelukkende læste
-    // den via isset, som tåler en helt udefineret variabel. Et direkte count($quote_lines) (se $line_render_count
-    // nedenfor) gør ikke det samme.
     $quote_lines = [];
 }
 $is_locked = ($q['status'] !== 'draft');
@@ -233,7 +212,7 @@ htm_Field(icon:'fa-calendar',       labl:'@Quote Date',  name:'quote_date',  val
 htm_Field(icon:'fa-calendar-times', labl:'@Valid Until',  name:'valid_until', valu:$q['valid_until'], type:'date', extr:($is_locked ? 'readonly' : ''), hint:'@The quote is no longer considered valid after this date - shown as expired on the quote list.', echo:true);
 echo '</div>';
 
-htm_Field(icon:'fa-id-badge', labl:'@Customer Reference', name:'cust_reference', valu:$q['cust_reference'] ?? '', type:'text', extr:($is_locked ? 'readonly' : ''), hint:'@E.g. order number or contact person', echo:true);
+htm_Field(icon:'fa-id-badge', labl:'@Customer Reference', name:'cust_reference', valu:$q['cust_reference'] ?? '', type:'text', extr:($is_locked ? 'readonly' : 'maxlength="100"'),      /* (fakturaens felt er 100 tegn i MySQL - ellers fejlede omdannelsen til faktura) */ hint:'@E.g. order number or contact person', echo:true);
 htm_Field(icon:'fa-comment',  labl:'@Delivery Address',   name:'delivery_address', valu:$q['delivery_address'], type:'textarea', extr:($is_locked ? 'readonly' : ''), echo:true);
 
 echo '<h3 style="margin:20px 0 10px 0;">'.lang('@Quote Lines').'</h3>';
@@ -247,14 +226,9 @@ while ($p = DB::fetch_assoc($prod_res)) {
     $prod_price_map[$p['prod_id']] = ($p['prod_price'] !== null) ? (float)$p['prod_price'] : 0.00;
 }
 
-// RETTET: tabellen var hårdkodet til NØJAGTIGT 5 linjer, uden nogen "Tilføj linje"-knap OG uden at vise en 6.
-// Gem-håndteringen sletter altid alle linjer og genopretter dem udelukkende fra det, formularen indsender - et
-// tilbud med 6+ linjer kunne derfor miste linje 6+ permanent ved et helt almindeligt Gem.
+// Alle eksisterende linjer vises (gem sletter og genopretter ud fra formularen).
 $row_extr = $is_locked ? 'disabled' : '';
-// RETTET: line_text[] er reelt en produkt-<select>, ikke et frit tekstfelt - dens indsendte værdi er altid et
-// prod_id. Et separat, skjult line_desc[]-felt bærer nu linjens EGEN, faktisk gemte tekst uafhængigt heraf, så en
-// fritekst-linje (intet prod_id) hverken mistes eller ombyttes til "0" ved et almindeligt Gem - se
-// save-håndteringen ovenfor.
+// line_text[] er en produkt-<select> - det skjulte line_desc[] bærer linjens egen tekst.
 function build_quote_line_row($i, $prod_id, $line_qty, $line_price, $line_vat, $existing_line_text, $prod_opt, $row_extr) {
     $f_prod  = '<input type="hidden" name="prod_id[]" value="'.$prod_id.'">'
              . '<input type="hidden" name="line_desc[]" value="'.htmlspecialchars($existing_line_text, ENT_QUOTES).'">';
@@ -296,7 +270,7 @@ $template_row = build_quote_line_row('IDX', 0, '', '', tc_vat_std_rate(), '', $p
 $template_row_html = '<tr><td style="width:55%;">'.$template_row[0].'</td><td style="width:15%;">'.$template_row[1]
     .'</td><td style="width:15%;">'.$template_row[2].'</td><td style="width:15%;">'.$template_row[3].'</td></tr>';
 
-echo '<div style="margin:20px 0; padding:15px; background:#f8f9fa; border-radius:6px; max-width:350px; margin-left:auto;">
+echo '<div style="margin:20px 0; padding:15px; background:#f8f9fa; color:#333; border-radius:6px; max-width:350px; margin-left:auto;">      <!-- (fast lys boks: også mørk tekst - i mørkt tema stod subtotalen hvidt på lyst) -->
     <table style="width:100%; font-size:1.05em; border-collapse:collapse;">
         <tr><td style="padding:4px 0; color:#666;">'.lang('@Subtotal').':</td><td style="padding:4px 0; text-align:right; font-weight:bold;" id="total_sub">0,00</td><td style="padding:4px 0 4px 8px; color:#666; width:40px;">'.htmlspecialchars($default_currency).'</td></tr>
         <tr><td style="padding:4px 0; color:#666;">'.lang('@VAT Total').':</td><td style="padding:4px 0; text-align:right; font-weight:bold; color:#7f8c8d;" id="total_vat">0,00</td><td style="padding:4px 0 4px 8px; color:#666;">'.htmlspecialchars($default_currency).'</td></tr>
@@ -357,9 +331,10 @@ function calculateQuoteTotals() {
         vat += q * p * (v / 100);
     }
     const fmt = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
+    sub = tcRound2(sub);  vat = tcRound2(vat);      // (netto og moms afrundes hver for sig, som ved bogføringen - summen før afrunding kunne vise en øre for meget)
     document.getElementById('total_sub').innerText   = sub.toLocaleString(window.tcLocale || 'da-DK', fmt);
     document.getElementById('total_vat').innerText   = vat.toLocaleString(window.tcLocale || 'da-DK', fmt);
-    document.getElementById('total_grand').innerText = (sub + vat).toLocaleString(window.tcLocale || 'da-DK', fmt);
+    document.getElementById('total_grand').innerText = tcRound2(sub + vat).toLocaleString(window.tcLocale || 'da-DK', fmt);
 }
 
 document.addEventListener('input', function(e) {

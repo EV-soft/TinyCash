@@ -1,4 +1,4 @@
-<?php # /inc/cvr_lookup.inc.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /inc/cvr_lookup.inc.php v:1.3.2 d:2026-10-02 i:evs
 # NYT (BEK 811/2026-gennemgang, Bilag 3 "låste stamoplysninger", se
 # [[digital-standard-bookkeeping-registration-goal]]): selve CVR-opslags-
 # logikken (cache/kvote/cvrapi.dk-kald) udtrukket fra cvr_proxy.php til en

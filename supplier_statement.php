@@ -1,4 +1,4 @@
-<?php # /supplier_statement.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /supplier_statement.php v:1.3.1 d:2026-11-24 i:evs
 # NY FUNKTION: Leverandørkontoudtog - kronologisk oversigt over en
 # leverandørs bogførte udgifter (via supplier_id), med betalingsstatus.
 # Simplere end customer_statement.php's rigtige "løbende saldo"-udtog: en
@@ -45,9 +45,7 @@ echo '</div>';
 echo '</div>';
 htm_Card_end();
 
-// --- Data ---
-// RETTET: kladder (intet bilagsnummer) og indtægtsbilag talte med i forbrug, skyld og forfaldne - og fik en
-// "Betal nu"-knap som mark_expense_paid() alligevel afviser. Samme filter som aging_report.php's kreditorside.
+// --- Data --- kun bogførte udgifter, ikke indtægtsbilag (som aging_report.php's kreditorside).
 $res_e = DB::query($conn, "SELECT exp_id, exp_date, voucher_no, description, amount, due_date, paid_date
                             FROM expenses
                             WHERE supplier_id = $supplier_id AND is_cancelled = 0

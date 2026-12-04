@@ -1,14 +1,7 @@
-<?php # /invoice_archive_pdf.php v:1.3.1 d:2026-09-15 i:evs
-# NYT (bruger-anmodet lukning af BEK 811/2026-gennemgangens fund 2, se
-# [[digital-standard-bookkeeping-registration-goal]]): AJAX-endpoint der
-# STILLE gemmer en klient-genereret PDF-kopi af en bogført faktura til det
-# permanente arkiv (storage/invoices/, se inc/invoice_pdf_archive.inc.php) -
-# uden at sende nogen mail, i modsætning til send_invoice_action.php. Kaldes
-# automatisk fra invoice_view.php, hver gang en bogført faktura uden
-# allerede arkiveret PDF vises (se dens egen "selvhelbredende"-begrundelse) -
-# ikke kun når brugeren aktivt trykker "Send via Mail".
-// RETTET: display_errors=1 skrev enhver PHP-advarsel ind i JSON-svaret - browseren kunne så ikke læse
-// det ("Netværksfejl", stille fejlet arkivering). Fejl logges i stedet; svaret er ren JSON.
+<?php # /invoice_archive_pdf.php v:1.3.2 d:2026-11-24 i:evs
+# AJAX-endpoint, der gemmer en klient-genereret PDF-kopi af en bogført faktura i det permanente arkiv
+# (storage/invoices/, inc/invoice_pdf_archive.inc.php) - uden mail. Kaldes automatisk fra invoice_view.php, når en
+# bogført faktura uden arkiveret PDF vises. Fejl logges; svaret er ren JSON.
 ini_set('display_errors', 0);
 ini_set('log_errors', 1);
 error_reporting(E_ALL);

@@ -1,4 +1,4 @@
-<?php # /sequence_check.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /sequence_check.php v:1.3.2 d:2026-11-24 i:evs
 # Bilagsnummer-/fakturanummer-kontrol: verificerer at journal.voucher_no og
 # invoices.invoice_no hver danner en SAMMENHÆNGENDE talrække uden huller -
 # en af de første ting en revisor tjekker ("er noget blevet slettet uden om
@@ -36,11 +36,8 @@ function seq_compress_ranges(array $numbers): string {
     return implode(', ', $out);
 }
 
-// RETTET: array_unique() fjernede dubletterne FØR optællingen - et bilags- eller fakturanummer der var brugt TO
-// gange, blev aldrig rapporteret, og det er netop det en revisor leder efter (to bilag med samme nummer).
-// Huller som intervaller - range($min, $max) byggede hele rækken i hukommelsen (et spring til et nyt startnummer,
-// fx 1009 -> 99101, gav "98.096 manglende fakturaer" og kunne lægge siden ned). Et hul på over SEQ_JUMP numre er et
-// spring i nummerserien (nyt startnummer) og vises for sig, ikke som manglende numre.
+// Dubletter tælles (et nummer brugt to gange er netop hvad en revisor leder efter). Huller som intervaller - et hul
+// på over SEQ_JUMP numre er et spring i nummerserien (nyt startnummer) og vises for sig, ikke som manglende numre.
 const SEQ_JUMP = 1000;
 function seq_find_gaps(array $numbers): array {
     $all     = array_map('intval', $numbers);
@@ -119,7 +116,7 @@ htm_Note(lang('@This checks that voucher numbers (journal.voucher_no) and invoic
 
 seq_render_section(lang('@Voucher Number Sequence'), $voucher_gaps);
 seq_render_section(lang('@Invoice Number Sequence'), $invoice_gaps);
-// RETTET: kreditnotaernes egen nummerserie (credit_note_no, se next_credit_note_no()) blev ikke kontrolleret
+// Kreditnotaernes egen nummerserie (credit_note_no) kontrolleres også.
 $cn_res = @DB::query($conn, "SELECT credit_note_no FROM invoices WHERE credit_note_no IS NOT NULL");
 if ($cn_res) {
     $cn_nums = [];

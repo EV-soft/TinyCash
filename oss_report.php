@@ -1,4 +1,4 @@
-<?php # /oss_report.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /oss_report.php v:1.3.2 d:2026-11-15 i:evs
 // EU-OSS-angivelsen (EU-ordningen) for et kvartal: salg til private i andre EU-lande pr. land og momssats, med
 // grundlag og moms i regnskabets valuta og i EUR (ECB-kursen på kvartalets sidste dag, som OSS-reglerne kræver).
 // Viser også tærsklen på 10.000 EUR. Tallene indtastes i Skattestyrelsens OSS-løsning; betalingen sker samme sted.

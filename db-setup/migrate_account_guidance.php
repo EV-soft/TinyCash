@@ -1,4 +1,4 @@
-<?php # /db-setup/migrate_account_guidance.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /db-setup/migrate_account_guidance.php v:1.3.2 d:2026-11-20 i:evs
 chdir(dirname(__DIR__));
 require_once __DIR__ . '/../inc/auth.inc.php';
 if (!isset($_SESSION['user_role']) || $_SESSION['user_role'] !== 'admin') {
@@ -15,7 +15,7 @@ header('Content-Type: text/plain; charset=utf-8');
 // centralt vedligeholdt facitliste. Vises på account_edit.php (redigering),
 // chart_of_accounts.php (opslag, ikon m. tooltip) og journal_entry.php
 // (direkte ved selve konteringstidspunktet - den mest håndgribelige brug).
-echo "Motor: $db_type\n\n";
+echo (sprintf(lang('@Engine: %s'), $db_type) . "\n\n");
 
 $has_column = false;
 if (DB::is_sqlite()) {
@@ -27,15 +27,14 @@ if (DB::is_sqlite()) {
 }
 
 if ($has_column) {
-    echo "[SPRUNGET OVER] Kolonnen 'guidance' findes allerede på accounts.\n";
+    echo ('[' . lang('@SKIPPED') . '] ' . sprintf(lang("@The column '%s' already exists on %s."), 'guidance', 'accounts') . "\n");
 } else {
     $type = DB::is_sqlite() ? 'TEXT' : 'TEXT';
     if (DB::query($conn, "ALTER TABLE accounts ADD COLUMN guidance $type")) {
-        echo "[OK] Kolonnen 'guidance' tilføjet til accounts.\n";
+        echo ('[OK] ' . sprintf(lang("@The column '%s' was added to %s."), 'guidance', 'accounts') . "\n");
     } else {
-        echo "[FEJL] " . DB::error($conn) . "\n";
+        echo ('[' . lang('@ERROR') . '] ') . DB::error($conn) . "\n";
     }
 }
 
-echo "\nFaerdig. Valgfrit tekstfelt - ingen konti har en konteringsvejledning\n";
-echo "sat, foer de redigeres paa account_edit.php.\n";
+echo ("\n" . lang('@Done. Optional text field - no accounts have posting guidance until they are edited on account_edit.php.') . "\n");

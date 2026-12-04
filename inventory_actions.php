@@ -1,4 +1,4 @@
-<?php # /inventory_actions.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /inventory_actions.php v:1.3.4 d:2026-11-30 i:evs
 # fund 2+3 fra en produkt-/lagergennemgang - se [[inventory-bugs-review]]
 # v1.3.0: (2) tilføjet en rigtig delete_product-handling - der var før slet
 # ingen måde at slette et produkt på nogen steder i UI'et, den eneste
@@ -23,7 +23,7 @@ if ($action === 'delete_product') {
         // som alle logger ændringer af stamdata. Henter "før"-billedet FØR selve sletningen, samme mønster som
         // customer_edit.php/supplier_list.php's egne sletnings-logninger.
         $del_old_row = DB::fetch_assoc(DB::query($conn, "SELECT * FROM products WHERE prod_id = $del_id"));
-        if (!$del_old_row) redirect('inventory_status.php', '@Not found - it may already have been deleted.', 'error');      // RETTET: meldte succes, selv om intet fandtes (dobbeltklik, en anden fane)
+        if (!$del_old_row) redirect('inventory_status.php', '@Not found - it may already have been deleted.', 'error');
         // Bevar samme sikkerhedstjek som den tidligere ukoblede logik i invoice_actions.php havde: bloker sletning
         // hvis produktet er brugt på en fakturalinje, i stedet for at efterlade en løs fremmednøgle.
         // NYT: samme fejlklasse som batch 30 - dette tjek dækkede kun invoice_lines. Et slettet produkt kunne
@@ -39,12 +39,12 @@ if ($action === 'delete_product') {
             $chk = @DB::query($conn, "SELECT line_id FROM quote_lines WHERE prod_id = $del_id LIMIT 1");
             $in_use = ($chk && DB::num_rows($chk) > 0);
         }
-        if (!$in_use) {      // RETTET: en linjeskabelon med varen - indsat bagefter pegede linjen på en vare der ikke fandtes og gik tabt
+        if (!$in_use) {      // (også en linjeskabelon med varen)
             $chk = @DB::query($conn, "SELECT item_id FROM invoice_line_template_items WHERE prod_id = $del_id LIMIT 1");
             $in_use = ($chk && DB::fetch_assoc($chk));
         }
         if ($in_use) {
-            redirect('inventory_status.php', '@Cannot delete product: it is used on one or more invoice lines.', 'error');
+            redirect('inventory_status.php', '@Cannot delete product: it is used on an invoice, a quote, a recurring invoice or a line template.', 'error');
         }
         // En vare med beholdning eller lagerhistorik må ikke forsvinde: lagerværdien (bogført på varelagerkontoen) og
         // bevægelserne der forklarer den, ville pege på en vare der ikke findes - sæt beholdningen til 0 ved en optælling først
@@ -52,11 +52,15 @@ if ($action === 'delete_product') {
         if (abs((float)($del_old_row['prod_stock'] ?? 0)) >= 0.0005 || $has_moves) {
             redirect('inventory_status.php', '@Cannot delete product: it has stock or stock movements. A product with a history is kept for the documentation.', 'error');
         }
-        if (DB::query($conn, "DELETE FROM products WHERE prod_id = $del_id") && $del_old_row) {
-            log_action($conn, 'DELETE_PRODUCT', 'products', $del_id, $del_old_row, null);
+        // (beskeden "slettet" kom før også, når DELETE fejlede eller intet id var sendt)
+        $del_res = DB::query($conn, "DELETE FROM products WHERE prod_id = $del_id");
+        if (!$del_res || DB::affected_rows($conn, $del_res) < 1) {
+            redirect('inventory_status.php', lang('@Error saving to database:') . ' ' . htmlspecialchars((string)DB::error($conn)), 'error');
         }
+        log_action($conn, 'DELETE_PRODUCT', 'products', $del_id, $del_old_row, null);
+        redirect('inventory_status.php', '@Product deleted');
     }
-    redirect('inventory_status.php', '@Product deleted');
+    redirect('inventory_status.php', '@Not found - it may already have been deleted.', 'error');
 }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -65,12 +69,12 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 $prod_id = (int)($_POST['prod_id'] ?? 0);
 
-// Pris, kostpris og lager skal være gyldige tal ("abc" blev gemt som 0 kr), og priserne må ikke være negative
-// RETTET: en vare uden navn blev oprettet (prod_name er NOT NULL, men '' blev godtaget) - den var umulig at finde på fakturaen
+// Pris, kostpris og lager skal være gyldige tal ("abc" blev gemt som 0 kr), og priserne må ikke være negative.
+// En vare skal have et navn (ellers umulig at finde på fakturaen).
 if (in_array($action, ['create_product', 'update_product'], true) && trim((string)($_POST['prod_name'] ?? '')) === '') {
     redirect('product_edit.php' . ($prod_id > 0 ? "?id=$prod_id" : ''), '@Please enter a product name.', 'error');
 }
-// RETTET: salgskontoen blev ikke kontrolleret - en konto der ikke findes, gjorde at hver faktura med varen ikke kunne bogføres
+// Salgskontoen skal findes - ellers kan ingen faktura med varen bogføres.
 if (in_array($action, ['create_product', 'update_product'], true) && !empty($_POST['acc_id']) && !tc_account_ok($conn, (int)$_POST['acc_id'])) {
     redirect('product_edit.php' . ($prod_id > 0 ? "?id=$prod_id" : ''), '@The selected account does not exist in the chart of accounts.', 'error');
 }
@@ -79,16 +83,14 @@ if ($ia_bad('prod_price', 0) || $ia_bad('prod_stock', null) || $ia_bad('prod_cos
     redirect('product_edit.php' . ($prod_id > 0 ? "?id=$prod_id" : ''), '@Please enter a valid amount.', 'error');
 }
 
-// Forbered data fra formularen (uden prod_vat_rate, da momsen styres via kontoplanen)
-// RETTET: tomt SKU gemmes nu som NULL, ikke som en tom streng - forudsætning for at det rigtige UNIQUE-indeks kan
-// tillade et vilkårligt antal produkter uden SKU side om side (NULL <> NULL i et unikt indeks), i stedet for at de
-// alle ville kollidere med hinanden på den samme ''.
+// Forbered data fra formularen (uden prod_vat_rate, da momsen styres via kontoplanen). Tomt SKU gemmes som NULL, så
+// UNIQUE-indekset tillader mange varer uden SKU.
 $prod_sku_raw   = trim($_POST['prod_sku'] ?? '');
 $prod_sku_sql   = $prod_sku_raw !== '' ? "'" . DB::escape($conn, $prod_sku_raw) . "'" : 'NULL';
 $prod_name      = DB::escape($conn, $_POST['prod_name'] ?? '');
-$prod_stock     = parse_dk_number($_POST['prod_stock'] ?? 0);      // RETTET: (int) kappede en brøkdel af (fx 7,5 kg -> 7)
+$prod_stock     = parse_dk_number($_POST['prod_stock'] ?? 0);      // (brøkdele tilladt, fx 7,5 kg)
 $prod_min_stock = trim((string)($_POST['prod_min_stock'] ?? '')) === '' ? 0 : (int)ceil((float)tc_num($_POST['prod_min_stock'], 0));      // ("2,5" blev 2 - nu rundet op, så advarslen kommer i tide)
-$prod_price     = parse_dk_number($_POST['prod_price'] ?? 0);
+$prod_price     = parse_dk_money($_POST['prod_price'] ?? 0);      // (beløb: "1.250" er tusind kr.)
 $acc_id         = isset($_POST['acc_id']) ? (int)$_POST['acc_id'] : "NULL";
 
 // NYT: valgfri kostpris, samme "stille degradering hvis ikke migreret endnu"-mønster som andre nyere kolonner -
@@ -97,7 +99,7 @@ $acc_id         = isset($_POST['acc_id']) ? (int)$_POST['acc_id'] : "NULL";
 $has_cost_col = db_has_column($conn, 'products', 'prod_cost_price');
 $has_cost_col = $has_cost_col && field_visible_to_user($conn, 'product_edit.prod_cost_price');     // Skjult felt (ikke i formularen): den gemte kostpris bevares
 $prod_cost_raw = trim($_POST['prod_cost_price'] ?? '');
-$prod_cost_sql = $prod_cost_raw !== '' ? parse_dk_number($prod_cost_raw) : 'NULL';
+$prod_cost_sql = $prod_cost_raw !== '' ? parse_dk_money($prod_cost_raw) : 'NULL';
 
 // NYT: valgfrit kategori-/gruppefelt, samme "stille degradering hvis ikke migreret endnu"- mønster som kostprisen
 // ovenfor - prod_category findes kun efter db-setup/migrate_product_category.php er kørt.
@@ -112,17 +114,8 @@ $has_ean_col = db_has_column($conn, 'products', 'prod_ean');
 $prod_ean_raw = trim($_POST['prod_ean'] ?? '');
 $prod_ean_sql = $prod_ean_raw !== '' ? "'" . DB::escape($conn, $prod_ean_raw) . "'" : 'NULL';
 
-// RETTET: intet tjekkede nogensinde om prod_sku allerede var i brug af et ANDET produkt ved selve gemningen - kun
-// "Opret variant"-knappens FORESLÅEDE SKU var beskyttet mod kollision, men intet forhindrede brugeren i at ændre
-// det foreslåede SKU tilbage til noget der allerede var i brug, eller blot indtaste et eksisterende SKU manuelt på
-// et helt nyt produkt. Tomt SKU er stadig tilladt (nogle produkter har ingen endnu) - kun et REELT, ikke-tomt
-// duplikat afvises.
-// RETTET: dette SELECT-før-INSERT-tjek er i sig selv et kapløb - to næsten-samtidige indsendelser med samme SKU
-// kunne begge bestå SELECT'et FØR nogen af dem nåede at gemme, og ende med to produkter med samme SKU alligevel
-// (præcis den situation tjekket skulle forhindre). Det er derfor bevidst suppleret, ikke erstattet, af et rigtigt
-// UNIQUE-indeks i selve databasen (db-setup/migrate_product_sku_unique.php) - det tidlige tjek her giver stadig en
-// pæn fejlbesked i det normale tilfælde, mens indekset er den reelle garanti hvis to indsendelser rammer samtidigt
-// (fanget nedenfor som et databasefejl-fald, ikke en tavs succes).
+// Et SKU, der allerede bruges af en anden vare, afvises med en pæn besked. UNIQUE-indekset
+// (db-setup/migrate_product_sku_unique.php) er den reelle garanti ved to samtidige gem - fanget nedenfor som en fejl.
 if ($prod_sku_raw !== '') {
     $sku_check_sql = "SELECT prod_id FROM products WHERE prod_sku = '" . DB::escape($conn, $prod_sku_raw) . "'";
     if ($prod_id > 0) $sku_check_sql .= " AND prod_id != $prod_id";
@@ -153,14 +146,15 @@ if ($action === 'create_product') {
     if ($success) {
         $new_pid = (int)DB::insert_id($conn);
         log_action($conn, 'CREATE_PRODUCT', 'products', $new_pid, null, $after_row);
-        stock_log_move($conn, $new_pid, (float)$prod_stock, 'manual', date('Y-m-d'), ['note' => lang('@Opening stock')]);
+        // (varen er gemt; kun lagerloggen fejlede - vises som advarsel i stedet for en fejlside)
+        try { stock_log_move($conn, $new_pid, (float)$prod_stock, 'manual', date('Y-m-d'), ['note' => lang('@Opening stock')]); }
+        catch (Throwable $e) { flash(lang('@Error saving to database:') . ' ' . htmlspecialchars($e->getMessage()), 'warning'); }
     }
 }
 elseif ($action === 'update_product' && $prod_id > 0) {
     $before_row = DB::fetch_assoc(DB::query($conn, "SELECT * FROM products WHERE prod_id = $prod_id"));
-    // RETTET: beholdningen fra formularen blev skrevet som et FAST tal - blev der bogført en faktura (eller kom en
-    // webordre) mens formularen stod åben, forsvandt det salg fra lageret, når fx prisen blev gemt. Kun en
-    // ændring af feltet skrives nu - som en regulering (+/-) af den aktuelle beholdning.
+    // Kun en ændring af feltet skrives - som en regulering (+/-) af den aktuelle beholdning, så salg bogført mens
+    // formularen stod åben, ikke overskrives.
     if (!isset($_POST['prod_stock'])) {
         $stock_sql  = 'prod_stock = prod_stock';      // feltet ikke sendt: beholdningen røres ikke (ellers -hele beholdningen)
         $prod_stock = (float)($before_row['prod_stock'] ?? 0);
@@ -189,7 +183,8 @@ elseif ($action === 'update_product' && $prod_id > 0) {
         log_action($conn, 'UPDATE_PRODUCT', 'products', $prod_id, $before_row, $after_row);
         // En rettelse af beholdningen på varekortet logges som lagerbevægelse - ellers forklarede varekortets liste ikke beholdningen
         $after_stock = (float)(DB::fetch_row(DB::query($conn, "SELECT prod_stock FROM products WHERE prod_id = $prod_id"))[0] ?? 0);
-        stock_log_move($conn, $prod_id, round($after_stock - (float)($before_row['prod_stock'] ?? 0), 3), 'manual', date('Y-m-d'), ['note' => lang('@Changed on the product card')]);
+        try { stock_log_move($conn, $prod_id, round($after_stock - (float)($before_row['prod_stock'] ?? 0), 3), 'manual', date('Y-m-d'), ['note' => lang('@Changed on the product card')]); }
+        catch (Throwable $e) { flash(lang('@Error saving to database:') . ' ' . htmlspecialchars($e->getMessage()), 'warning'); }
     }
 }
 

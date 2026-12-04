@@ -1,25 +1,7 @@
-<?php # /storage_browser.php v:1.3.1 d:2026-09-15 i:evs
-# Filbrowser til de faste lager-mapper (backups/, storage/invoices,
-# storage/einvoices, storage/saf-t, doc/, images/, uploads/, json-data/) -
-# browse/download/slet. Begrænset til user_level 3, da mapperne bl.a.
-# indeholder fulde databasebackups og hele oversættelsessystemet
-# (languages.json, help_system.json). Sidebaren viser kun mapper der reelt
-# findes på disken. Bilagsfiler for allerede bogførte udgifter (voucher_no
-# sat) kan ikke slettes herfra (bogføringslov, 5-års opbevaring) - samme
-# spærring som i expense_edit.php.
-# Samme retentionsspærring gælder nu også storage/invoices/ og
-# storage/einvoices/ (§bogforingslov-compliance - stod tidligere kun noteret
-# som en ikke-lukket rest: "storage/invoices/, storage/einvoices/ m.fl. er
-# ikke gennemgået for samme problem"). Fakturaarkiv-filer har ingen egen
-# DB-kolonne med deres filnavn (i modsætning til expenses.attachment) - de
-# genkendes i stedet ved at udtrække det længste tal i filnavnet (svarer til
-# invoices.invoice_no, jf. export_oioubl.php's "OIOUBL_Invoice_{no}.xml"-
-# navngivning) og slå det op som en BOGFØRT faktura (inv_status != 'draft',
-# samme tjek export_oioubl.php/send_invoice_action.php selv bruger). Bevidst
-# den forsigtige/sikre fejlretning: et filnavn der tilfældigvis indeholder et
-# tal der matcher et rigtigt fakturanummer bliver låst selvom filen reelt
-# ikke er det arkiv, frem for omvendt (aldrig tillade sletning af en reel
-# lovpligtig arkivfil).
+<?php # /storage_browser.php v:1.3.5 d:2026-12-02 i:evs
+# Filbrowser til lagermapperne (backups, storage, doc, images, uploads, json-data) - niveau 3. Bilag til bogførte
+# udgifter og arkivfiler for bogførte fakturaer kan ikke slettes (5 års opbevaring). Arkivfiler genkendes på det
+# længste tal i filnavnet; et tilfældigt match låses hellere end at en lovpligtig fil kan slettes.
 ob_start();
 $rLev = 3;
 require_once 'inc/auth.inc.php';
@@ -46,9 +28,7 @@ if (!array_key_exists($current_key, $allowed_folders)) {
     $current_key = 'invoices';
 }
 $storage_dir = $allowed_folders[$current_key];
-// RETTET: også programmets egne filer kunne slettes herfra - json-data/languages.json (alle tekster),
-// standardkontoplanen, hjælpeteksterne, valutalisten og doc/. Bagefter virkede programmet ikke. De to mapper
-// kan nu kun ses og hentes.
+// Programmets egne mapper (json-data, doc) kan kun ses og hentes, ikke slettes.
 $readonly_folders = ['json-data', 'doc'];
 $msg_html = '';
 
@@ -56,10 +36,28 @@ if (!is_dir($storage_dir)) {
     mkdir($storage_dir, 0755, true);
 }
 
-function get_folder_stats($path) {
+// Må dette regnskab se filen? backups/ og uploads/ er fælles for alle regnskaber: kun dette regnskabs backups, og i
+// uploads/ kun de bilag dette regnskab kender (filerne er offentlige på deres URL - navnet må ikke vises for et andet regnskab)
+function storage_file_visible($conn, string $key, string $filename): bool {
+    static $mine = null;
+    if ($filename === '' || $filename[0] === '.') return false;
+    if ($key === 'backups') return tc_backup_is_mine($filename);
+    // images/logo.* er det første regnskabs logo - de øvrige regnskaber har deres i images/<regnskab>/ (tc_logo_dir())
+    if ($key === 'images' && tc_account_storage_subdir() !== '' && preg_match('/^logo\.(' . implode('|', TC_LOGO_EXTS) . ')$/i', $filename)) return false;
+    if ($key !== 'uploads' || !function_exists('account_list') || count(account_list(true)) < 2) return true;
+    if ($mine === null) {
+        $mine = [];
+        $r = DB::query($conn, "SELECT DISTINCT attachment FROM expenses WHERE attachment IS NOT NULL AND attachment <> ''");
+        while ($r && ($x = DB::fetch_row($r))) $mine[(string)$x[0]] = true;
+    }
+    return isset($mine[$filename]);
+}
+
+function get_folder_stats($path, string $key = '') {
+    global $conn;
     $stats = ['count' => 0, 'size' => 0, 'formatted_size' => '0 KB'];
     if (!is_dir($path)) return $stats;
-    $files = array_diff(scandir($path), ['.', '..', '.htaccess']);
+    $files = array_filter(array_diff(scandir($path), ['.', '..', '.htaccess']), fn($f) => storage_file_visible($conn, $key, (string)$f));
     foreach ($files as $file) {
         $file_path = $path . $file;
         if (is_file($file_path)) {
@@ -94,7 +92,7 @@ if (isset($_POST['action']) && $_POST['action'] === 'view_file' && !empty($_POST
     ob_clean();
     $filename = basename($_POST['file']);
     $target_file = $storage_dir . $filename;
-    if (file_exists($target_file)) {
+    if (storage_file_visible($conn, $current_key, $filename) && is_file($target_file)) {
         $ext = strtolower(pathinfo($target_file, PATHINFO_EXTENSION));
         
         if ($ext === 'pdf') {
@@ -119,8 +117,10 @@ if (isset($_POST['action']) && $_POST['action'] === 'view_file' && !empty($_POST
 function storage_file_is_locked_attachment($conn, $folder_key, $filename) {
     if ($folder_key === 'uploads') {
         $row = DB::fetch_assoc(DB::query($conn,
-            "SELECT exp_id FROM expenses WHERE attachment = '" . DB::escape($conn, $filename) . "' AND voucher_no IS NOT NULL LIMIT 1"));
-        return !empty($row);
+            "SELECT exp_id, voucher_no FROM expenses WHERE attachment = '" . DB::escape($conn, $filename) . "' ORDER BY voucher_no DESC LIMIT 1"));
+        if ($row) return !empty($row['voucher_no']);
+        // uploads/ er fælles for alle regnskaber: en fil, dette regnskab ikke kender, kan være et bogført bilag i et andet
+        return function_exists('account_list') && count(account_list(true)) > 1;
     }
 
     if ($folder_key === 'invoices' || $folder_key === 'einvoices') {
@@ -136,8 +136,9 @@ function storage_file_is_locked_attachment($conn, $folder_key, $filename) {
         // fakturanummer bliver låst selvom filen reelt ikke er arkivet -
         // aldrig omvendt.
         // Arkiverede kreditnotaer (inc/invoice_pdf_archive.inc.php): creditnote_<kreditnotanr>.pdf / creditnote_id<inv_id>.pdf
-        // og e-kreditnotaer (export_oioubl.php): OIOUBL_CreditNote_KN-<kreditnotanr>.xml
-        if (preg_match('/^creditnote_(id)?(\d+)\.pdf$/i', $filename, $cm) || preg_match('/^OIOUBL_CreditNote_KN-()(\d+)\.xml$/', $filename, $cm)) {
+        // og e-kreditnotaer (export_oioubl.php/export_peppol.php): OIOUBL_/PEPPOL_CreditNote_KN-<kreditnotanr>.xml - Peppol-kopien blev
+        // før slået op som et fakturanummer og var ikke låst, når intet fakturanummer var det samme
+        if (preg_match('/^creditnote_(id)?(\d+)\.pdf$/i', $filename, $cm) || preg_match('/^(?:OIOUBL|PEPPOL)_CreditNote_KN-()(\d+)\.xml$/', $filename, $cm)) {
             $where = $cm[1] !== '' ? "inv_id = " . (int)$cm[2] : "credit_note_no = " . (int)$cm[2];
             $row = @DB::fetch_assoc(DB::query($conn, "SELECT inv_id FROM invoices WHERE $where AND credit_ref IS NOT NULL LIMIT 1"));
             return !empty($row);
@@ -163,6 +164,8 @@ if (isset($_GET['delete']) && !empty($_GET['delete'])) {
         $msg_html = htm_Alert(text: lang('@The files of this folder belong to the program and cannot be deleted here.'), type: 'danger');
     } elseif (in_array($current_key, $readonly_folders, true)) {
         $msg_html = htm_Alert(text: lang('@The files of this folder belong to the program and cannot be deleted here.'), type: 'danger');
+    } elseif (!storage_file_visible($conn, $current_key, $filename)) {
+        $msg_html = htm_Alert(text: lang('@Error: File not found.'), type: 'danger');      // (et andet regnskabs fil)
     } elseif (storage_file_is_locked_attachment($conn, $current_key, $filename)) {
         $msg_html = htm_Alert(text: lang('@This file is linked to a posted expense or invoice and cannot be deleted (bookkeeping retention).'), type: 'danger');
     } elseif (file_exists($target_file)) {
@@ -183,11 +186,13 @@ if (isset($_GET['delete']) && !empty($_GET['delete'])) {
 if (isset($_GET['download']) && !empty($_GET['download'])) {
     $filename = basename($_GET['download']);
     $target_file = $storage_dir . $filename;
-    if ($filename !== '' && $filename[0] !== '.' && is_file($target_file)) {
+    if (storage_file_visible($conn, $current_key, $filename) && is_file($target_file)) {
         ob_clean();
         header('Content-Description: File Transfer');
         header('Content-Type: application/octet-stream');
-        header('Content-Disposition: attachment; filename="' . $filename . '"');
+        // (navnet stod råt i headeren: et " brød den, og æøå kom forkert ud - som mail_inbox.php: renset ASCII + filename* i UTF-8)
+        $dl_ascii = str_replace(['"', '\\'], '', (string)preg_replace('/[^\x20-\x7E]/', '_', $filename));
+        header("Content-Disposition: attachment; filename=\"$dl_ascii\"; filename*=UTF-8''" . rawurlencode($filename));
         header('Expires: 0');
         header('Cache-Control: must-revalidate');
         header('Pragma: public');
@@ -330,7 +335,7 @@ htm_Card_(capt: '@System Storage Browser', wdth: '');
                 $active_class = $is_active ? 'active' : '';
                 $icon = $is_active ? '📂' : '📁';
 
-                $folder_stats = get_folder_stats($path);
+                $folder_stats = get_folder_stats($path, $key);
                 $display_name = ucfirst($key);
 
                 echo "<li class='tree-item'>";
@@ -347,6 +352,7 @@ htm_Card_(capt: '@System Storage Browser', wdth: '');
     <div class="files-panel">
         <?php
         $files = is_dir($storage_dir) ? array_diff(scandir($storage_dir), ['.', '..', '.htaccess']) : [];
+        $files = array_filter($files, fn($f) => storage_file_visible($conn, $current_key, (string)$f));      // (backups/ og uploads/ er fælles - kun dette regnskabs filer)
         $table_data = [];
 
         foreach ($files as $file) {
@@ -442,8 +448,7 @@ htm_Card_(capt: '@System Storage Browser', wdth: '');
 </div>
 
 <script>
-// RETTET (§bugs-batch-22-review): denne sides eget fetch()-kald til sig selv
-// (herunder) kræver nu en gyldig CSRF-token, se inc/auth.inc.php.
+// CSRF-nøglen til sidens fetch()-kald til sig selv.
 const CSRF_TOKEN = <?php echo json_encode(csrf_token()); ?>;
 function openFileViewer(filename) {
     document.getElementById('viewerTitle').innerText = filename;

@@ -1,4 +1,4 @@
-<?php # /quote_duplicate.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /quote_duplicate.php v:1.3.4 d:2026-12-02 i:evs
 # NY (bruger-anmodet, "kan bogholderen ønske sig mere"): opretter en ny
 # tilbudskladde med samme kunde/linjer/projekt som et eksisterende tilbud
 # (uanset dettes egen status - draft/sent/accepted/rejected/converted er
@@ -30,12 +30,12 @@ if (!$src) { redirect("quote_list.php"); }
 $today       = date('Y-m-d');
 $valid_until = date('Y-m-d', strtotime('+30 days'));
 
-if (!tc_customer_ok($conn, (int)$src['cust_id'])) redirect("quote_view.php?id=$src_id", '@The customer is in the trash bin - restore the customer first.', 'error');      // RETTET: dannede et dokument til en kunde i papirkurven
+if (!tc_customer_ok($conn, (int)$src['cust_id'])) redirect("quote_view.php?id=$src_id", '@The customer is in the trash bin - restore the customer first.', 'error');
 $cust_id_sql  = (int)$src['cust_id'];
 $deliv_sql    = "'" . DB::escape($conn, $src['delivery_address'] ?? '') . "'";
 $note_sql     = "'" . DB::escape($conn, $src['quote_note'] ?? '') . "'";
 $cust_ref_sql = "'" . DB::escape($conn, $src['cust_reference'] ?? '') . "'";
-$proj_sql     = !empty($src['proj_id']) ? (int)$src['proj_id'] : 'NULL';
+$proj_sql     = tc_new_doc_proj_sql($conn, $src['proj_id'] ?? 0);      // (kun et aktivt projekt følger med)
 
 DB::begin_transaction($conn);
 
@@ -54,15 +54,20 @@ $new_id = DB::insert_id($conn);
 
 $lres = DB::query($conn, "SELECT * FROM quote_lines WHERE quote_id = $src_id ORDER BY line_id ASC");
 while ($l = DB::fetch_assoc($lres)) {
-    DB::insert($conn, 'quote_lines', [
+    $ql_ok = DB::insert($conn, 'quote_lines', [
         'quote_id'      => $new_id,
         'line_text'     => $l['line_text'],
         'quantity'      => $l['quantity'],
         'price_each'    => $l['price_each'],
         'line_vat_rate' => $l['line_vat_rate'],
         'prod_id'       => $l['prod_id'],
-        'proj_id'       => $l['proj_id'],
+        'proj_id'       => ($lp = tc_new_doc_proj_sql($conn, $l['proj_id'] ?? 0)) === 'NULL' ? null : (int)$lp,
     ]);
+    // (en afvist linje gav en kopi uden den - som invoice_duplicate.php)
+    if (!$ql_ok) {
+        $dup_err = (string)DB::error($conn);  DB::rollback($conn);
+        redirect('quote_list.php', lang('@Error saving to database:') . ' ' . htmlspecialchars($dup_err), 'error');
+    }
 }
 
 log_action($conn, 'DUPLICATE_QUOTE', 'quotes', $new_id, ['source_quote_id' => $src_id], ['cust_id' => $cust_id_sql, 'quote_date' => $today]);

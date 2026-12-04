@@ -1,4 +1,4 @@
-<?php # /db-setup/migrate_invoice_payments.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /db-setup/migrate_invoice_payments.php v:1.3.1 d:2026-11-20 i:evs
 // Skift til projektroden så auth.inc.php's CWD-relative includes ('inc/...')
 // virker når scriptet køres direkte fra db-setup/ (ellers 500).
 chdir(dirname(__DIR__));
@@ -14,7 +14,7 @@ header('Content-Type: text/plain; charset=utf-8');
 // faktura, i stedet for kun ét binært "betalt/ikke betalt"-flag. En faktura
 // markeres først 'paid' i invoices.inv_status, når summen af dens
 // indbetalinger dækker det fulde beløb.
-echo "Motor: $db_type\n\n";
+echo (sprintf(lang('@Engine: %s'), $db_type) . "\n\n");
 
 $table_exists = false;
 if (DB::is_sqlite()) {
@@ -26,7 +26,7 @@ if (DB::is_sqlite()) {
 }
 
 if ($table_exists) {
-    echo "[SPRUNGET OVER] Tabellen 'invoice_payments' findes allerede.\n";
+    echo ('[' . lang('@SKIPPED') . '] ' . sprintf(lang("@The table '%s' already exists."), 'invoice_payments') . "\n");
 } else {
     $sql = DB::is_sqlite()
         ? "CREATE TABLE invoice_payments (
@@ -48,11 +48,11 @@ if ($table_exists) {
               created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
           ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
     if (DB::query($conn, $sql)) {
-        echo "[OK] Tabellen 'invoice_payments' oprettet.\n";
+        echo ('[OK] ' . sprintf(lang("@The table '%s' was created."), 'invoice_payments') . "\n");
     } else {
-        echo "[FEJL] " . DB::error($conn) . "\n";
+        echo ('[' . lang('@ERROR') . '] ') . DB::error($conn) . "\n";
     }
 }
 
-echo "\nFærdig. Du kan nu bruge delvis betaling via bankafstemningen (reconcile_action.php).\n";
+echo ("\n" . lang('@Done. You can now use partial payment via the bank reconciliation (reconcile_action.php).') . "\n");
 ?>

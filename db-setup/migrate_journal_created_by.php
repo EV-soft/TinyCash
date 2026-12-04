@@ -1,4 +1,4 @@
-<?php # /db-setup/migrate_journal_created_by.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /db-setup/migrate_journal_created_by.php v:1.3.2 d:2026-11-20 i:evs
 // auth.inc.php bruger CWD-relative includes; chdir til roden så det virker fra db-setup/.
 chdir(dirname(__DIR__));
 require_once __DIR__ . '/../inc/auth.inc.php';
@@ -33,7 +33,7 @@ header('Content-Type: text/plain; charset=utf-8');
    ved selve CREATE TRIGGER-kaldet).
    ========================================================================== */
 
-echo "Motor: $db_type\n\n";
+echo (sprintf(lang('@Engine: %s'), $db_type) . "\n\n");
 
 function journal_has_column($conn, $col) {
     if (DB::is_sqlite()) {
@@ -50,27 +50,28 @@ function journal_has_column($conn, $col) {
 }
 
 if (journal_has_column($conn, 'created_by')) {
-    echo "[SPRUNGET OVER] Kolonnen 'created_by' findes allerede på journal.\n";
+    echo ('[' . lang('@SKIPPED') . '] ' . sprintf(lang("@The column '%s' already exists on %s."), 'created_by', 'journal') . "\n");
 } else {
     $type = DB::is_sqlite() ? 'INTEGER' : 'INT DEFAULT NULL';
     if (DB::query($conn, "ALTER TABLE journal ADD COLUMN created_by $type")) {
-        echo "[OK] Kolonnen 'created_by' tilføjet til journal.\n";
+        echo ('[OK] ' . sprintf(lang("@The column '%s' was added to %s."), 'created_by', 'journal') . "\n");
     } else {
-        echo "[FEJL] created_by: " . DB::error($conn) . "\n";
+        echo ('[' . lang('@ERROR') . '] created_by: ') . DB::error($conn) . "\n";
     }
 }
 
-echo "\nOpdaterer append-only-triggerne, så den nye kolonne også beskyttes...\n";
+echo ("\n" . lang('@Updating the append-only triggers so the new column is protected too...') . "\n");
 $trg_result = create_append_only_triggers($conn);
 if (!empty($trg_result['failed'])) {
-    echo "[FEJL] " . count($trg_result['failed']) . " trigger(e) kunne ikke (gen)oprettes:\n";
+    $n_failed = count($trg_result['failed']);
+    echo ('[' . lang('@ERROR') . '] ' . sprintf(lang('@%s trigger(s) could not be (re)created:'), $n_failed) . "\n");
     foreach ($trg_result['failed'] as $name => $msg) {
         echo "  - $name: $msg\n";
     }
-    echo "Tjek at databasebrugeren har TRIGGER-rettigheden (almindeligt begrænset på delt hosting).\n";
+    echo (lang('@Check that the database user has the TRIGGER privilege (often restricted on shared hosting).') . "\n");
 } else {
-    echo "[OK] " . $trg_result['created'] . " trigger(e) oprettet/opdateret.\n";
+    echo ('[OK] ' . sprintf(lang('@%s trigger(s) created/updated.'), $trg_result['created']) . "\n");
 }
 
-echo "\nFærdig. Nye bogførte posteringer får nu bruger-ID direkte på journal-raden, og bogførte journalposter kan ikke få dette felt ændret bagefter.\n";
+echo ("\n" . lang('@Done. New posted entries now get the user ID directly on the journal row, and this field cannot be changed afterwards on posted journal entries.') . "\n");
 ?>

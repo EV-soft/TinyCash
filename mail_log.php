@@ -1,4 +1,4 @@
-<?php # /mail_log.php v:1.0.0 d:2026-09-15 i:evs
+<?php # /mail_log.php v:1.0.2 d:2026-11-27 i:evs
 # NY FUNKTION (bruger-anmodet, "kan bogholderen ønske sig mere"): der fandtes
 # ingen ét-sted-oversigt over hvad der reelt er sendt af mail (fakturaer/
 # rykkere/kontoudtog/tilbudsopfølgning) - kun spredte enkeltfelter der hver
@@ -31,6 +31,9 @@ $f_to     = trim($_GET['to_email'] ?? '');
 $f_status = trim($_GET['status'] ?? '');
 $f_from   = trim($_GET['date_from'] ?? '');
 $f_to_dt  = trim($_GET['date_to'] ?? '');
+// En ugyldig dato (fx 2026-02-31) ignoreres - ellers viste periodevælgeren 01-01-1970; en omvendt periode vendes
+foreach (['f_from', 'f_to_dt'] as $ml_k) if ($$ml_k !== '' && !tc_is_date($$ml_k)) $$ml_k = '';
+if ($f_from !== '' && $f_to_dt !== '' && $f_from > $f_to_dt) [$f_from, $f_to_dt] = [$f_to_dt, $f_from];
 
 $where = [];
 // Tekstsøgning - LIKE gjorde % og _ i søgeteksten til jokertegn ("%" fandt alt, "a_b" også "axb")
@@ -65,8 +68,7 @@ if ($recent_fails > 0) {
 echo '<form method="get" style="display:flex; gap:10px; flex-wrap:wrap; align-items:end; margin-bottom:20px; padding:12px; background:var(--bg-panel); border-radius:6px;">';
 htm_Field(icon: 'fa-envelope', labl: '@Recipient', name: 'to_email', valu: $f_to, type: 'text', wdth: '200px');
 htm_Field(icon: 'fa-shield-halved', labl: '@Status', name: 'status', valu: $f_status, type: 'sele', opti: $status_options, wdth: '160px');
-htm_Field(icon: 'fa-calendar', labl: '@From', name: 'date_from', valu: $f_from, type: 'date', wdth: '150px');
-htm_Field(icon: 'fa-calendar', labl: '@To', name: 'date_to', valu: $f_to_dt, type: 'date', wdth: '150px');
+echo '<div style="padding-bottom:6px;">';  htm_PeriodPicker('date_from', 'date_to', $f_from, $f_to_dt, true);  echo '</div>';      // (én periodevælger i stedet for Fra/Til)
 htm_Button(labl: '@Filter', type: 'primary', attr: 'data-hint="'.lang('@Apply the filters above').'"');
 if ($f_to !== '' || $f_status !== '' || $f_from !== '' || $f_to_dt !== '') {
     htm_Button(labl: '@Clear', type: 'secondary', link: 'mail_log.php', attr: 'data-hint="'.lang('@Reset all filters').'"');

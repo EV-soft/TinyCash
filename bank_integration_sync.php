@@ -1,4 +1,4 @@
-<?php # /bank_integration_sync.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /bank_integration_sync.php v:1.3.1 d:2026-11-24 i:evs
 # v2.0.0: omskrevet mod Enable Banking (se bank_integration.php v2.0.0) -
 # felt-navne og pagineringen er forskellige fra GoCardless, se
 # inc/enablebanking.lib.php's header-kommentar.
@@ -40,9 +40,7 @@ if ($eb_error !== null) {
 
 $imported = 0;
 foreach ($transactions as $t) {
-    // RETTET: også VENTENDE transaktioner (status PDNG - fx en reserveret kortbetaling) blev hentet. Når banken
-    // senere bogfører dem, kommer de igen med et andet id - og stod så to gange i afstemningen (beløbet kan
-    // tilmed ændre sig). Kun bogførte transaktioner (BOOK) hentes; ventende kommer med, når de er bogført.
+    // Kun bogførte transaktioner (BOOK): en ventende (PDNG) kommer igen med et andet id, når den bogføres.
     if (isset($t['status']) && strtoupper((string)$t['status']) !== 'BOOK') continue;
     $tx_id = $t['transaction_id'] ?? $t['entry_reference'] ?? null;
     if (!$tx_id) continue; // ingen stabil id at deduplikere på - spring over frem for at risikere en dublet

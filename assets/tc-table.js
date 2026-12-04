@@ -1,4 +1,4 @@
-/* /assets/tc-table.js v:1.3.1 d:2026-09-15 i:evs */
+/* /assets/tc-table.js v:1.3.2 d:2026-12-02 i:evs */
 /* htm_Table(): sortering, fold af celler og CSV-eksport. */
     function sortTable(tableId, n) {
         var table = document.getElementById(tableId); if (!table) return;
@@ -12,15 +12,14 @@
         var allThs = Array.from(table.getElementsByTagName("th"));
         var colIdx = allThs.indexOf(th);
 
-        // RETTET: (1) boblesortering der flyttede én DOM-række ad gangen og startede forfra efter hver flytning - O(n^2)
-        // med DOM-opslag, så en tabel med et par hundrede rækker frøs browseren i sekunder; (2) beløb med valuta eller
-        // enhed ("-1.250,00 DKK", "1.250,00 kr.", "25 %") og tal med én decimal ("12,5") blev sorteret som TEKST.
-        // Nu: hver celles sorteringsværdi beregnes én gang, rækkerne sorteres som et array (stabilt) og sættes ind igen.
+        // Hver celles sorteringsværdi beregnes én gang, og rækkerne sorteres som et array (stabilt) - beløb med
+        // valuta/enhed ("-1.250,00 DKK", "25 %") og tal med én decimal sorteres som tal.
         function getCleanValue(cell) {
             if (!cell) return "";
             var text = cell.innerText.trim(); var lower = text.toLowerCase();
             if (lower.endsWith(" mb") || lower.endsWith(" kb")) {
-                var num = parseFloat(text.replace(/[^\d,.-]/g, "").replace(",", "."));
+                // (fmt_dk: "1.023,50 KB" - tusindtalspunktummet fjernes først; før blev det 1,023 og sorteret blandt de mindste)
+                var num = parseFloat(text.replace(/[^\d,.-]/g, "").replace(/\./g, "").replace(",", "."));
                 if (isNaN(num)) return 0;
                 return lower.endsWith(" mb") ? num * 1024 * 1024 : num * 1024;
             }
@@ -60,19 +59,9 @@
         }
     }
 
-    // RETTET (§bugs-batch-13-review): CSV/Excel-formel-injektion. En celle
-    // der starter med =, +, - eller @ kan af Excel/LibreOffice blive
-    // fortolket som en formel i stedet for tekst, hvis brugeren senere åbner
-    // den eksporterede CSV-fil - samme sårbarhedsklasse som allerede var
-    // rettet i export.php/inventory_export.php (server-side CSV-eksport),
-    // men ALDRIG i denne fælles klient-side eksportknap, som en lang række
-    // andre sider (audit_log.php, customer_statement.php, inventory_status.php
-    // m.fl.) genbruger via htm_Table(...,'fil.csv'). Data i cellerne kan
-    // stamme fra frit tekstfelter (kundenavn, banktekst osv.), som en bruger
-    // reelt kontrollerer.
-    // RETTET: alt der begyndte med "-" fik en apostrof foran (formel-værn) - også negative beløb ("-1.250,00 DKK"),
-    // som så blev tekst med en synlig ' i Excel og ikke kunne regnes med. Et tal (evt. med valuta/enhed) er ufarligt.
-    // (enhver ISO-valutakode, som sorteringen - "-1.250,00 CHF" fik en apostrof og blev tekst i Excel)
+    // CSV/Excel-formel-injektion: en celle der starter med =, +, - eller @ får en apostrof foran (cellerne kan
+    // rumme fritekst fra brugere). Et tal (evt. med ISO-valutakode/enhed, også negativt) er ufarligt og bevares,
+    // så det stadig kan regnes med i Excel.
     function csvSafe(v) {
         if (/^[-−]?\d{1,3}([.   ]\d{3})*(,\d+)?(\s*([a-z]{3}|kr\.?|%))?$|^[-−]?\d+(,\d+)?(\s*([a-z]{3}|kr\.?|%))?$/i.test(v)) return v;
         return (v.length > 0 && "=+-@".indexOf(v[0]) !== -1) ? "'" + v : v;

@@ -1,4 +1,4 @@
-<?php # /webhook_keys.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /webhook_keys.php v:1.3.3 d:2026-11-27 i:evs
 # NY SIDE (bruger-anmodet: "webhook til automatisk fakturaoprettelse fra
 # webshop/POS"): admin-side til at oprette/tilbagekalde API-nøgler til
 # webhook_invoice.php (se inc/webhook.lib.php for selve nøgleregistret).
@@ -42,11 +42,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['generate_key'])) {
     }
 }
 
-// RETTET: listen og "fortryd" omfattede ALLE regnskabers nøgler - en administrator i ét regnskab så og kunne
-// fortryde (lukke) et andet regnskabs webbutik / integration. Kun dette regnskabs nøgler (og gamle uden regnskab).
+// Kun dette regnskabs nøgler. En gammel nøgle uden regnskab går til det første regnskab (webhook_invoice.php) - den
+// hører kun til dér; før kunne alle regnskaber se og tilbagekalde den (samme regel som tc_backup_is_mine())
 function wk_mine(array $keys): array {
-    $cur = (string)($_SESSION['account_id'] ?? '');
-    return array_values(array_filter($keys, fn($k) => empty($k['account_id']) || (string)$k['account_id'] === $cur));
+    $cur   = (string)($_SESSION['account_id'] ?? '');
+    $all   = function_exists('account_list') ? account_list(true) : [];
+    $first = $cur === '' || !$all || (string)($all[0]['id'] ?? '') === $cur;
+    return array_values(array_filter($keys, fn($k) => empty($k['account_id']) ? $first : (string)$k['account_id'] === $cur));
 }
 if (isset($_GET['revoke'])) {
     $id = (string)$_GET['revoke'];
@@ -66,7 +68,7 @@ if (isset($_GET['revoke'])) {
 htm_Header(capt: '@Webhook API Keys', mwidth: 1000);
 showMenu();
 
-echo '<div style="max-width:1000px; margin:20px auto 0; padding:0 5px;">';
+echo '<div class="tc-on-page" style="max-width:1000px; margin:20px auto 0; box-sizing:border-box;">';
 echo '  <h1 style="margin:0; color: var(--text-main, #2c3e50); text-align:center;"><i class="fa-solid fa-link" style="color:var(--color-primary);"></i> ' . lang('@Webhook API Keys') . '</h1>';
 echo '</div>';
 

@@ -1,4 +1,4 @@
-<?php # /inc/php2htm.lib.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /inc/php2htm.lib.php v:1.3.3 d:2026-12-02 i:evs
 # htm_InputGroup omdøbt til htm_Field i hele projektet, på brugerens ønske
 # Inkluder de centraliserede hjælpemoduler.
 # core_utils.lib.php rummer lang() og andre ikke-HTML-byggende funktioner
@@ -33,9 +33,11 @@ function htm_Field($icon, $labl, $name, $valu='', $type='text', $opti=null, $ext
         }
         $clean_extr = trim(str_replace('bare', '', $clean_extr));
         $h = '<select name="'.$name.'" id="'.$name.'" style="'.$bare_style.'" '.$clean_extr.'>';
+        // (som den almindelige valgliste nedenfor: et allerede escapet navn escapes ikke igen - "Jensen & Søn" stod som
+        // "Jensen &amp; Søn" i htm_Select(), fx projekt- og leverandørvalget i bankafstemningen og udgiften)
         foreach ($opti as $k => $v) {
             $sel = ((string)$valu === (string)$k) ? 'selected' : '';
-            $h .= '<option value="'.htmlspecialchars((string)$k).'" '.$sel.'>'.htmlspecialchars((string)$v).'</option>';
+            $h .= '<option value="'.htmlspecialchars((string)$k, ENT_QUOTES, 'UTF-8', false).'" '.$sel.'>'.htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8', false).'</option>';
         }
         $h .= '</select>';
         if (!$echo) return $h;
@@ -47,6 +49,8 @@ function htm_Field($icon, $labl, $name, $valu='', $type='text', $opti=null, $ext
     static $id_counter = 0;
     $id_counter++;
     $unique_id = str_replace(array('[]', '[', ']'), '_', $name) . $id_counter;
+    // Et id i $extr bruges i stedet for det dannede (sider hvis JavaScript finder feltet på id) - ellers fik feltet to id'er
+    if (preg_match('/(^|\s)id=["\']([^"\']+)["\']/', (string)$extr, $id_m)) { $unique_id = $id_m[2];  $extr = str_replace(trim($id_m[0]), '', $extr); }
 
     $translated_label = lang($labl);
     $english_reference = ltrim($labl, '@');
@@ -57,21 +61,20 @@ function htm_Field($icon, $labl, $name, $valu='', $type='text', $opti=null, $ext
     $current_lang = strtolower(isset($_SESSION['lang']) ? $_SESSION['lang'] : 'da');
     $show_english_fallback = ($current_lang !== 'en' && strtolower($translated_label) !== strtolower($english_reference));
 
+    // Uden eget hint: en fælles hjælpetekst for feltet (inc/field_hints.inc.php). Findes ingen, vises intet hint - før stod
+    // der "English: <label>", som på dansk kun gentog labelen på engelsk.
+    if ($hint === '' && is_string($labl) && str_starts_with($labl, '@')) {
+        require_once __DIR__ . '/field_hints.inc.php';
+        $hint = tc_field_hint($labl);
+    }
     if ($hint > '') {
         $clean_hint = str_replace(array('<br>', '<br />', '<br/>'), "\n", lang($hint));
         if ($show_english_fallback) {
             $clean_hint .= "\n\n(English: " . $english_reference . ")";
         }
         $outer_hint_attr = ' data-hint="'.htmlspecialchars($clean_hint, ENT_QUOTES).'"';
-        // RETTET - $hint sad FØR kun på selve <div>/<fieldset>, aldrig direkte på <legend>. Et hover over
-        // caption-teksten BURDE i teorien allerede ramme det via closest([data-hint]) op til <fieldset>, men
-        // <legend> har en særlig, ikke-standard boksmodel (den "stikker hul" i fieldset'ets kant) som ikke alle
-        // browsere hit-tester ens - data-hint lægges derfor nu direkte på <legend> også, så det aldrig afhænger af
-        // den opførsel.
+        // data-hint også direkte på <legend> - dens særlige boksmodel hit-testes ikke ens i alle browsere.
         $legend_hint_attr = $outer_hint_attr;
-    }
-    elseif ($show_english_fallback) {
-        $legend_hint_attr = ' data-hint="'.htmlspecialchars("English: " . $english_reference, ENT_QUOTES).'"';
     }
 
     if (empty($translated_label)) {
@@ -84,13 +87,8 @@ function htm_Field($icon, $labl, $name, $valu='', $type='text', $opti=null, $ext
     else { $bord = ''; }
     $extr = trim(preg_replace('/(^|\s)frame(?=\s|$)/', ' ', $extr));
     
-    // RETTET: der stod bogstaveligt "..." her - formentlig et glemt/ufuldendt tilføjelse. Uden en eksplicit
-    // min-width kan et fieldset-element ikke krympe under sit eget indholds intrinsiske minimumsbredde (en
-    // velkendt, ikke-standard browser-kvirk) - når flere htm_Field-felter sidder i en display:flex-række med for
-    // lidt plads (fx et filterformular med 4+ felter), krymper den ydre boks her korrekt via flex-shrink, men
-    // fieldset'et INDENI nægter at følge med og flyder derfor ud over sin egen boks ind over naboen - "min-width:
-    // 0;" er den etablerede, veldokumenterede rettelse for netop dette (tillader hele flex-item-kæden at krympe
-    // reelt).
+    // min-width: 0 - ellers kan et fieldset ikke krympe under sit indholds bredde i en flex-række og flyder ind over
+    // naboen.
     $h = '<div'.$outer_hint_attr.' style="display:inline-block; width:'.$wdth.'; min-width: 0;">';
     // min-width:0 også her - selve fieldset-elementet er hvor browserens
     // "min-width:min-content"-standardstil reelt sidder (se kommentaren
@@ -119,20 +117,13 @@ function htm_Field($icon, $labl, $name, $valu='', $type='text', $opti=null, $ext
         $centering_css = ($align == 'center') ? 'margin-left:auto; margin-right:auto; float:none; display:table;' : '';
         $align_css = 'text-align: ' . $align . ';';
 
-        // RETTET - <legend> krymper som udgangspunkt til nøjagtig tekstens egen bredde, så selve
-        // hover-/hint-fladen stopper brat lige efter sidste bogstav. Ekstra padding-right giver et bredere, mere
-        // tilgivende hover-mål uden at ændre selve tekstens visuelle placering (venstre-/center-/højre-justeringen
-        // ovenfor er uændret, kun selve boksen er bredere).
+        // Ekstra padding-right på <legend> giver et bredere hover-mål for hint'et.
         $h .= '<legend'.$legend_hint_attr.' style="font-size:0.85rem; padding:2px 5px; color: var(--text-muted); margin:0; '. $align_css . $centering_css . $clean_legd . '">' . $i_h . $translated_label . '</legend>';
     }
 
     $p_a = ($plho !== '') ? " placeholder='".htmlspecialchars(lang($plho), ENT_QUOTES)."'" : '';
 
-    // RETTET: border:none skal have !important her, ellers overtrumfes den af den globale "input, select, textarea
-    // { border: 1px solid var(--border-color) !important; }"-regel i htm_page.lib.php (htm_Header) - uden dette
-    // vises der en synlig kant BÅDE på selve feltet og på fieldset'et udenom (dobbelt-ramme). CSS-reglen er: en
-    // !important-stylesheet-regel vinder over en inline style UDEN !important, selvom inline normalt har højere
-    // specificitet.
+    // border:none !important - ellers vinder den globale "input { border ... !important }"-regel, og feltet får dobbelt ramme.
     $s = 'width:100%; border:none !important; outline:none; background:transparent; font-family:inherit; font-size:1.1rem; margin:0; display:block; color:inherit;';
 
     if (preg_match('/style=["\']([^"\']+)["\']/', $extr, $style_match)) {
@@ -146,10 +137,8 @@ function htm_Field($icon, $labl, $name, $valu='', $type='text', $opti=null, $ext
         $h .= '<div style="'.$s.' font-weight:bold; min-height:1.2em; color: var(--text-main); box-sizing: border-box;">'.($valu ? $valu : '&nbsp;').'</div>'; 
     } elseif ($type == 'sele' && is_array($opti)) {
         $h .= '<select name="'.$name.'" id="'.$unique_id.'" style="'.$s.'" '.$clean_extr.'>';
-        // RETTET (SIKKERHED, stored XSS): værdi og tekst blev skrevet UESCAPET (kun den etiketløse variant ovenfor
-        // escapede) - et brugernavn fra et mislykket loginforsøg ("<script>...") i loginhistorikkens valgliste, eller
-        // et kundenavn fra en webbutiksordre i fakturaens kundeliste, kørte som script i en indlogget brugers browser.
-        // Eksisterende entiteter (&nbsp; o.l.) bevares (double_encode = false).
+        // Værdi og tekst escapes (stored XSS: brugernavne fra loginforsøg, kundenavne fra webordrer); eksisterende
+        // entiteter (&nbsp;) bevares (double_encode = false).
         foreach ($opti as $k => $v) {
             $h .= '<option value="'.htmlspecialchars((string)$k, ENT_QUOTES, 'UTF-8', false).'" '.($valu == $k ? 'selected' : '').'>'.htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8', false).'</option>';
         }
@@ -189,8 +178,7 @@ function htm_ProjektCodeField($conn, $selected_proj_id = null, $wdth = '100%'): 
 
     // Byg options-array
     $opts = ['' => lang('@No project')];
-    // RETTET: kun aktive projekter - en udgift/faktura på et siden afsluttet projekt mistede stille sin projektkobling
-    // ved næste gem (feltet blev sendt tomt), og projektets resultat ændrede sig. Det valgte projekt beholdes nu.
+    // Aktive projekter + det valgte, så en post på et afsluttet projekt beholder sin kobling ved gem.
     $res = DB::query($conn,
         "SELECT proj_id, proj_no, cust_id FROM projects WHERE is_active = 1 OR proj_id = " . (int)$selected_proj_id . " ORDER BY proj_no ASC"
     );
@@ -255,12 +243,7 @@ function htm_Shell_end($echo = true) {
     if ($echo) { echo $htm; } else { return $htm; }
 }
 
-# CSRF-BESKYTTELSE
-# RETTET: fandtes slet ikke noget sted i appen - bekræftet ved en fuld projekt-gennemsøgning. En ondsindet side
-# kunne derfor få en indlogget brugers browser til automatisk at indsende en formular til en hvilken som helst
-# POST-side i TinyCash (ændre firma-indstillinger, oprette en admin-bruger, slette en konto...) uden brugerens
-# vidende - SameSite=Lax beskytter kun mod passive tredjeparts-anmodninger (img/iframe/fetch), ikke mod at offeret
-# narres til at klikke et link eller en auto-indsendt formular på en ekstern side.
+# CSRF-BESKYTTELSE - SameSite=Lax beskytter ikke mod en auto-indsendt formular på en fremmed side.
 function csrf_token(): string {
     if (session_status() === PHP_SESSION_ACTIVE && empty($_SESSION['csrf_token'])) {
         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
@@ -280,14 +263,10 @@ function csrf_verify(): bool {
     return hash_equals($_SESSION['csrf_token'], $_POST['csrf_token']);
 }
 
-// RETTET: CSRF-værnet gjaldt kun POST - men en lang række handlinger udføres af et almindeligt LINK (GET): slet
-// bruger / konto / leverandør / momskode / bankpost, annullér eller slet en journalpost, kør afskrivninger,
-// annullér en udgift, generér / spring over / slå faste fakturaer til og fra, konvertér et tilbud, send en
-// faktura... Registret: script => de GET-parametre der udløser en handling (en værdi i 'read_only' er kun
-// læsning).
-// ÆNDRET: en handling udføres ikke længere som GET med csrf_token i URL'en. Filer der efter navnet er handlinger
-// (*_action(s).php, *_duplicate.php, send_*.php) behøver ikke stå her - se csrf_action_by_name; kun sider der både
-// vises og udfører en handling (fx customer_edit.php?del=) skal.
+// Sider der både vises og udfører en handling ved et GET-parameter (fx customer_edit.php?del=): script => de
+// parametre der udløser handlingen ('read_only' = kun læsning). Handlingen udføres som POST med CSRF-nøglen; filer
+// der efter navnet er handlinger (*_action(s).php, *_duplicate.php, send_*.php) behøver ikke stå her
+// (csrf_action_by_name).
 function csrf_get_actions(): array {
     return [
         'account_delete.php'          => ['params' => ['id']],
@@ -371,17 +350,8 @@ function flash_render($echo = true) {
     echo $htm;
 }
 
-# CARD START NY PARAMETER: $fold sætter et fold/luk-ikon yderst til højre i header-linjen, der åbner/lukker selve
-# card-kroppen. Bevidst IKKE en fuld port af forbilledet (som bruger jQuery/tablesorter, en Pmnu_-popup-menu,
-# dvl_pretty og globals der slet ikke findes i denne kodebase) - kun selve fold/luk-funktionen, som brugeren
-# eksplicit bad om, genbygget i almindelig vanilla JS (toggleCard i inc/htm_page.lib.php) og 100% bagudkompatibelt:
-# $fold er opt-in (default false), så alle 89 eksisterende kaldsteder er helt uændrede.
-# RETTET (bruger-fund, live-testet): $form_is_open/$fold_id var FØR en enkelt flad static værdi, ikke en stak -
-# virkede fint for sekventielle kort, men gik i stykker ved INDLEJREDE kort (fx backup.php's foldbare "Automatisk
-# Backup"-kort, som selv indeholder et helt almindeligt, ikke-foldbart kort via render_auto_backup_settings).
-# Omskrevet til en rigtig stak: hvert htm_Card_-kald pusher sin egen tilstand, hvert htm_Card_end popper kun den
-# ØVERSTE (sin egen), uanset hvor mange indlejrede kort der måtte være imellem - samme LIFO-rækkefølge som selve
-# HTML'ens egne tags naturligt følger.
+# CARD START: $fold sætter et fold/luk-ikon yderst til højre i header-linjen (toggleCard i assets, vanilla JS).
+# Tilstanden ligger på en stak, så indlejrede kort (fx backup.php) virker: htm_Card_end popper kun sit eget.
 function htm_Card_($capt, $wdth='600', $info='', $form=false, $echo = true, $tool = '', $fold = false, $bclr = '') {
     static $stack = [];
     static $fold_ix = 0;
@@ -410,56 +380,24 @@ function htm_Card_($capt, $wdth='600', $info='', $form=false, $echo = true, $too
         $entry['fold_id'] = 'cardBody' . $fold_ix;
         $icon_id = $entry['fold_id'] . '_icon';
         $chev = $fold_closed ? 'fa-chevron-right' : 'fa-chevron-down'; // samme par som htm_SectionStart() bruger
-        // RETTET: data-hint må ALDRIG sidde direkte på selve <i>-ikonet - FA
-        // tegner sin glyf via en CSS ::before-regel på <i>-elementet, og
-        // sitets globale hint-CSS ([data-hint]::before/::after { content:
-        // none !important; }) slår derfor selve ikonet usynligt, hvis
-        // data-hint ligger der. Hintet skal i stedet ligge på et omsluttende
-        // element (her et <span>), som alle andre ikon+hint-kombinationer i
-        // koden allerede gør det.
-        // "tc-fold-icon"-klassen har intet med udseende at gøre - den er
-        // udelukkende en JS-krog (htm_page.lib.php: updateToggleAllCardsButton()/
-        // toggleAllCards()), så "fold alle ud/sammen"-ikonet kan tælle og
-        // finde samtlige foldbare kort på siden uden at kende deres fold_id'er.
-        //
-        // RETTET (bruger-rapporteret: "ikke der de skulle placeres, men på
-        // card ved siden af fold-ikonen") - "fold alle ud/sammen" boede
-        // først som én knap i den flydende værktøjsbjælke; brugeren ville i
-        // stedet have et ens dobbeltpil-ikon på HVERT foldbart kort, lige
-        // ved siden af kortets eget fold-ikon. Starter skjult (display:none)
-        // - JS (updateToggleAllCardsButton()) viser det kun, når der er 3+
-        // foldbare kort på siden, og PHP kender ikke det tal her (kun kortet
-        // foran sig selv). Samme klik-funktion (toggleAllCards()) uanset
-        // hvilket af de identiske ikoner man klikker på.
+        // data-hint må ikke sidde på selve <i>-ikonet - den globale hint-CSS ([data-hint]::before) skjuler så FA-glyffen.
+        // "tc-fold-icon" er en JS-krog (toggleAllCards). "Fold alle"-ikonet sidder på hvert foldbart kort og vises af JS
+        // først ved 3+ foldbare kort på siden.
         $tool_html .= ($tool_html !== '' ? ' ' : '') . '<span class="tc-toggle-all-wrap" style="display:none;" data-expand-hint="'.htmlspecialchars(lang('@Expand all sections on this page'), ENT_QUOTES).'" data-collapse-hint="'.htmlspecialchars(lang('@Collapse all sections on this page'), ENT_QUOTES).'" data-hint="'.htmlspecialchars(lang('@Expand all sections on this page'), ENT_QUOTES).'"><i class="fa-solid fa-angles-down tc-toggle-all-icon" onclick="toggleAllCards(this)" style="cursor:pointer; color:var(--text-muted); margin-left:10px; font-size:1.1em;"></i></span>';
         $tool_html .= '<span data-hint="'.htmlspecialchars(lang('@Click to expand/collapse this card'), ENT_QUOTES).'"><i id="'.$icon_id.'" class="fa-solid '.$chev.' tc-fold-icon" onclick="toggleCard(\''.$entry['fold_id'].'\', this)" style="cursor:pointer; color:var(--text-muted); margin-left:10px; font-size:1.1em;"></i></span>';
-        // NY: selve titlen skal også kunne folde/lukke kortet, ikke kun det lille chevron-ikon. Peger på DEN SAMME
-        // ikon-reference (via id) som selve ikonets eget onclick, så pilens retning altid følger med uanset
-        // hvilket af de to man klikker på.
-        // RETTET - to separate ting: (1) selve <h2>-elementet fik aldrig sit eget data-hint - kun fold-ikonet
-        // havde ét - så hover over selve overskriften viste intet. Samme data-hint-tekst som ikonet, direkte på
-        // <h2>, plus "flex:1" (se $h2_style nedenfor) som lader selve <h2>-boksen fylde det blanke rum ud i stedet
-        // for at overlade det til justify-content.
+        // Titlen folder også kortet (samme ikon-reference som ikonets onclick, så pilen følger med); data-hint og flex:1
+        // på <h2>, så hele overskriften er klikflade.
         $capt_attr = ' onclick="toggleCard(\''.$entry['fold_id'].'\', document.getElementById(\''.$icon_id.'\'))" data-hint="'.htmlspecialchars(lang('@Click to expand/collapse this card'), ENT_QUOTES).'"';
     }
     $h2_style = 'margin:0; color: var(--text-main, #2c3e50);' . ($fold ? ' cursor:pointer; flex:1;' : '');
 
     $stack[] = $entry; // Push FØR resten af HTML'en, så et evt. indlejret htm_Card_-kald i callerens kode lægger sig oven på denne, ikke ved siden af den.
 
-    // RETTET: $capt landede uescaped direkte i en rigtig <h2> - ingen tag-udbrud nødvendig her, en dynamisk bygget
-    // $capt med rå brugerdata ville udføres med det samme. Ingen nuværende kalder sender bevidst HTML-markup i
-    // $capt (kun enkelte sender allerede htmlspecialchars'et brugerdata, fx project_view.php), så denne escaping
-    // er et no-op for alle andre.
+    // $capt escapes.
     $bg = ($bclr !== '') ? htmlspecialchars($bclr, ENT_QUOTES) : 'var(--bg-card)';
     echo '<div style="max-width:'.$w.'; margin: 20px auto; padding: 0 5px;"><div style="background: '.$bg.'; padding:25px; border-radius:8px; box-shadow:0 4px 15px rgba(0,0,0,0.1);">';
-    // RETTET - skillelinjen adskiller visuelt caption'en fra kortets BRØDTEKST, så den giver ingen mening at vise,
-    // når brødteksten er skjult (fold: 'closed', eller efter man selv har klappet kortet sammen). Selve
-    // caption-rækken får et forudsigeligt id ({fold_id}_caption), så toggleCard (htm_page.lib.php) kan slå
-    // border-bottom til/fra i takt med brødteksten, ikke kun ved selve sidens første indlæsning.
-    // RETTET - da skillelinjen ovenfor blev skjult i lukket fold-tilstand, stod margin-bottom/padding-bottom
-    // stadig tilbage uændret (de 25px, der oprindeligt var beregnet til at give linjen albuerum), så der blev ved
-    // med at se ud som tomt, reserveret rum uden nogen linje i det. toggleCard (htm_page.lib.php) holder dem i
-    // takt ved manuel fold/udfold.
+    // Skillelinje og afstand under caption'en skjules, når kortet er foldet; caption-rækken har id {fold_id}_caption,
+    // så toggleCard kan holde dem i takt.
     $divider = ($fold && $fold_closed) ? 'none' : '2px solid var(--color-primary)';
     $caption_spacing = ($fold && $fold_closed) ? 'margin-bottom:0; padding-bottom:0;' : 'margin-bottom:15px; padding-bottom:10px;';
     $caption_id_attr = $entry['fold_id'] ? ' id="'.$entry['fold_id'].'_caption"' : '';
@@ -557,7 +495,7 @@ function htm_Table($head, $data, $name='tbl', $limt=25, $html='', $echo=true, $c
         echo '    <button onclick="exportCsv(\''.$safeName.'\',\''.$safeExpo.'\')"
                     style="background:var(--color-success); color:white; border:none; padding:5px 12px;
                     border-radius:4px; cursor:pointer; font-size:13px; display:flex; align-items:center; gap:6px;"
-                    title="'.lang('@Download table as CSV file').'">
+                    data-hint="'.lang('@Download table as CSV file').'">
                     <i class="fa fa-download"></i> '.lang('@CSV').'
                   </button>';
     }
@@ -666,8 +604,8 @@ function htm_SectionStart($icon, $labl, $open=false, $colr='var(--color-primary)
     $indicator = $open ? 'fa-chevron-down' : 'fa-chevron-right';
     // Hvis show_toggle er aktiveret, indsættes knapperne automatisk i tool-delen
     if ($show_toggle) {
-        $toggle_btns = '<button type="button" onclick="toggleAllSections(true)" title="' . lang('@Expand All') . '" style="background:none; border:none; cursor:pointer; color:var(--text-muted); font-size:1em; padding:0;"><i class="fa fa-angle-double-down"></i></button>'
-                     . '<button type="button" onclick="toggleAllSections(false)" title="' . lang('@Collapse All') . '" style="background:none; border:none; cursor:pointer; color:var(--text-muted); font-size:1em; padding:0;"><i class="fa fa-angle-double-up"></i></button>';
+        $toggle_btns = '<button type="button" onclick="toggleAllSections(true)" data-hint="' . lang('@Expand All') . '" style="background:none; border:none; cursor:pointer; color:var(--text-muted); font-size:1em; padding:0;"><i class="fa fa-angle-double-down"></i></button>'
+                     . '<button type="button" onclick="toggleAllSections(false)" data-hint="' . lang('@Collapse All') . '" style="background:none; border:none; cursor:pointer; color:var(--text-muted); font-size:1em; padding:0;"><i class="fa fa-angle-double-up"></i></button>';
         $tool = $tool !== '' ? $tool . ' ' . $toggle_btns : $toggle_btns;
     }
     echo '<details '.$s.' ontoggle="this.querySelector(\'.section-arrow\').classList.toggle(\'fa-chevron-right\'); this.querySelector(\'.section-arrow\').classList.toggle(\'fa-chevron-down\');" style="margin-bottom:20px; border:2px solid var(--border-color); border-radius:8px; background: var(--bg-card);">';
@@ -686,11 +624,7 @@ function htm_SectionStart($icon, $labl, $open=false, $colr='var(--color-primary)
 function htm_SectionEnd($echo=true) {  
     if ($echo) { echo '</div></details>'; } else { return '</div></details>'; }
 }
-# ALERT
-# RETTET: understøttede FØR kun 'error' og alt-andet-er-'success' - hånd-rullede advarsels-/infobannere i mindst 11
-# filer opfandt derfor deres egen farvekode hver gang, i stedet for at kunne bruge denne fælles funktion.
-# 'warning'/'info' tilføjet, samme --bg-alert-*/--text-alert-*-mønster som 'success'/'error' allerede brugte (nu
-# rettet til rent faktisk at ligge inde i temablokkene, se inc/htm_page.lib.php).
+# ALERT - typerne success/error/warning/info med --bg-alert-*/--text-alert-* fra temaet.
 function htm_Alert($text, $type='success', $width=700, $echo=true) {
     if (empty($text)) return "";
     if (!$echo) ob_start();
@@ -710,20 +644,65 @@ function htm_Alert($text, $type='success', $width=700, $echo=true) {
 
 # NOTE (dæmpet forklarende tekst, typisk lige under et korts overskrift). $text er færdig HTML (allerede
 # lang()'et/escaped af kalderen); $styl lægges efter den dæmpede farve (fx 'font-size:0.9em; margin-top:-5px;').
+# PERIODEVÆLGER: ét felt der ligner en datovælger - i kalenderen klikkes to datoer (start og slut), og feltet viser
+# perioden. Under kalenderen genveje til de almindelige perioder (regnskabsåret følger fiscal_years). Datoerne sendes i
+# to skjulte felter med de gamle navne ($nf/$nt, fx 'from'/'to'), så siderne læser dem som før. Kalenderen er flatpickr
+# (cdnjs, låst version) - indlæses kun på sider med en periodevælger. $all: tilbyd "Hele perioden" (tomme datoer).
+function htm_PeriodPicker(string $nf, string $nt, string $from, string $to, bool $all = true, bool $echo = true, string $labl = '@Period', string $wdth = '270px') {
+    global $conn;
+    static $assets = false;
+    $t = time();
+    $q  = (int)ceil(date('n', $t) / 3);
+    $qs = date('Y', $t) . '-' . sprintf('%02d', ($q - 1) * 3 + 1) . '-01';
+    $pq = date('Y-m-d', strtotime("$qs -3 months"));
+    $fy = ($conn && function_exists('tc_fiscal_year_bounds')) ? tc_fiscal_year_bounds($conn) : [date('Y-01-01'), date('Y-12-31')];
+    $py = ($conn && function_exists('tc_fiscal_year_bounds')) ? tc_fiscal_year_bounds($conn, date('Y-m-d', strtotime($fy[0] . ' -1 day'))) : [(date('Y') - 1) . '-01-01', (date('Y') - 1) . '-12-31'];
+    $presets = [
+        [lang('@This month'),       date('Y-m-01', $t), date('Y-m-t', $t)],
+        [lang('@Last month'),       date('Y-m-01', strtotime('first day of last month', $t)), date('Y-m-t', strtotime('first day of last month', $t))],
+        [lang('@This quarter'),     $qs, date('Y-m-t', strtotime("$qs +2 months"))],
+        [lang('@Last quarter'),     $pq, date('Y-m-t', strtotime("$pq +2 months"))],
+        [lang('@This fiscal year'), $fy[0], $fy[1]],
+        [lang('@Last fiscal year'), $py[0], $py[1]],
+        [lang('@Last 12 months'),   date('Y-m-d', strtotime('-12 months +1 day', $t)), date('Y-m-d', $t)],
+    ];
+    if ($all) $presets[] = [lang('@Whole period'), '', ''];
+    $h = '';
+    // flatpickr's kode for sproget: norsk hedder 'no' dér, men 'nb' i appen - norsk (og portugisisk, der manglede) fik en engelsk kalender
+    $lc = strtolower((string)($_SESSION['lang'] ?? 'da'));
+    $lc = $lc === 'nb' ? 'no' : $lc;
+    if (!$assets) {
+        $assets = true;
+        $h .= '<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.css">'
+            . '<script src="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.js"></script>'
+            . (in_array($lc, ['da', 'de', 'sv', 'no', 'fi', 'nl', 'fr', 'es', 'pt', 'it', 'pl', 'et', 'lv', 'lt', 'is'], true)
+                ? '<script src="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/l10n/' . $lc . '.min.js"></script>' : '')
+            . '<script src="' . tc_asset('assets/tc-period.js') . '"></script>';
+    }
+    $show = ($from !== '' && $to !== '') ? date(CONF_DATE_FORMAT, strtotime($from)) . ' – ' . date(CONF_DATE_FORMAT, strtotime($to)) : '';
+    // Det synlige felt er et almindeligt htm_Field (ramme, label og ikon som de andre felter) - uden navn, så det ikke sendes
+    $data = 'readonly class="tc-period-in" style="cursor:pointer;"'
+          . ' data-from="' . htmlspecialchars($from) . '" data-to="' . htmlspecialchars($to) . '"'
+          . ' data-lang="' . htmlspecialchars($lc) . '" data-datefmt="' . htmlspecialchars(CONF_DATE_FORMAT) . '"'
+          . ' data-presets="' . htmlspecialchars(json_encode($presets, JSON_UNESCAPED_UNICODE)) . '"';
+    $field = htm_Field('fa-calendar', $labl, '__tc_period', $show, 'text', null, $data, '100%', '', $all ? '@Whole period' : '@Choose period', '', false);
+    $field = str_replace('name="__tc_period" ', '', $field);
+    $h .= '<span class="tc-period" style="display:inline-block; width:' . htmlspecialchars($wdth) . '; vertical-align:bottom;">' . $field
+        . '<input type="hidden" name="' . htmlspecialchars($nf) . '" value="' . htmlspecialchars($from) . '" data-p="from">'
+        . '<input type="hidden" name="' . htmlspecialchars($nt) . '" value="' . htmlspecialchars($to) . '" data-p="to">'
+        . '</span>';
+    if (!$echo) return $h;
+    echo $h;
+}
+
 function htm_Note($text, $styl = '', $echo = true) {
     $htm = '<p style="color:var(--text-muted);' . ($styl !== '' ? ' ' . $styl : '') . '">' . $text . '</p>';
     if (!$echo) return $htm;
     echo $htm;
 }
 
-# BANNER (venstre-kant-markeret, stående sidenotits)
-# RETTET: mindst 11 filer hånd-rullede samme venstre-kant-bannér-mønster (background: var(--bg-panel); border-left:
-# Npx solid var(--color-X); border-radius:4px;...) hver for sig, med små, utilsigtede forskelle (3-5px kantbredde,
-# forskellige paddings/margener). htm_Banner er BEVIDST en ANDEN funktion end htm_Alert ovenfor, ikke blot en
-# ekstra type dér - visuelt og semantisk forskellige formål: htm_Alert er en centreret, fuldt indrammet boks til et
-# ÉN-GANGS handlings-resultat (gem lykkedes/fejlede); htm_Banner er en venstrestillet, fuld-bredde, STÅENDE
-# notits/advarsel der sidder øverst på en side uafhængigt af nogen bestemt handling (fx "denne rapport er et
-# udkast").
+# BANNER (venstre-kant-markeret, stående sidenotits) - til forskel fra htm_Alert (centreret boks til ét
+# handlingsresultat) en fuld-bredde, stående notits øverst på en side (fx "denne rapport er et udkast").
 function htm_Banner($text, $type='warning', $echo=true) {
     if (empty($text)) return "";
     if (!$echo) ob_start();

@@ -1,4 +1,4 @@
-<?php # /account_card.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /account_card.php v:1.3.2 d:2026-11-24 i:evs
 # Kontokort: alle posteringer på ÉN konto i kronologisk rækkefølge med en
 # løbende saldo, forud for perioden opsummeret til en primo-linje. Det
 # naturlige "drill-down" fra saldobalancen (trial_balance.php) og fra
@@ -26,7 +26,7 @@ $s = get_settings($conn);
 $currency = $s['currency'] ?? 'DKK';
 
 $default_from = tc_fiscal_year_bounds($conn)[0];      // (regnskabsårets start - ikke altid 1. januar)
-$default_to   = date('Y-m-d');
+$default_to   = tc_fiscal_year_bounds($conn)[1];      // (hele regnskabsåret - periodevælgeren viser så "Dette regnskabsår")
 $from = $_GET['from'] ?? $default_from;
 $to   = $_GET['to']   ?? $default_to;
 if (!tc_is_date((string)$from)) $from = $default_from;      // (tc_is_date: "2026-02-31" bestod formattjekket)
@@ -50,17 +50,14 @@ showMenu();
 
 echo "<div style='max-width:1000px; margin:0 auto; padding:10px;'>";
 
-echo '<form method="get" style="margin-bottom:16px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">';
-echo '<label style="font-weight:bold; font-size:0.9em;">' . lang('@Account') . ':</label>';
+// Kontovælger og periode som felter med ramme og label (htm_Field / htm_PeriodPicker), på linje i bunden
+echo '<form method="get" style="margin-bottom:16px; display:flex; align-items:flex-end; gap:10px; flex-wrap:wrap;">';
 if (empty($acc_options)) {
     htm_Alert(lang('@No accounts found'), 'info');
 } else {
-    htm_Select('acc_id', $acc_options, (string)$acc_id, 'padding:6px; min-width:280px;', 'onchange="this.form.submit()"');
+    htm_Field(icon: 'fa-book', labl: '@Account', name: 'acc_id', valu: (string)$acc_id, type: 'sele', opti: $acc_options, extr: 'onchange="this.form.submit()"', wdth: '340px');
 }
-echo '<label style="font-weight:bold; font-size:0.9em;">' . lang('@From') . ':</label>';
-echo '<input type="date" name="from" value="' . htmlspecialchars($from) . '" style="padding:6px; border:1px solid var(--border-color); border-radius:4px;">';
-echo '<label style="font-weight:bold; font-size:0.9em;">' . lang('@To') . ':</label>';
-echo '<input type="date" name="to" value="' . htmlspecialchars($to) . '" style="padding:6px; border:1px solid var(--border-color); border-radius:4px;">';
+htm_PeriodPicker('from', 'to', $from, $to, false);      // (én periodevælger: kalender med to datoer + genveje)
 htm_Button('fa-filter', '@Filter', 'primary', '', '', 'type="submit"');
 echo '</form>';
 
@@ -85,7 +82,7 @@ if (!empty($acc_options) && $acc_id > 0) {
             WHERE l.acc_id = $acc_id AND j.jou_date < '$ps'$ac_pl_from"));
         $primo = (float)($primo_row['primo'] ?? 0);
 
-        $lines_sql = "SELECT j.jou_id, j.jou_date, j.jou_text, j.voucher_no, j.is_cancelled, l.amount
+        $lines_sql = "SELECT j.jou_id, j.jou_date, j.jou_text, j.trans_type, j.voucher_no, j.is_cancelled, l.amount
                        FROM ledger l JOIN journal j ON l.jou_id = j.jou_id
                        WHERE l.acc_id = $acc_id AND j.jou_date BETWEEN '$ps' AND '$pe'
                        ORDER BY j.jou_date ASC, j.jou_id ASC, l.led_id ASC";
@@ -117,7 +114,7 @@ if (!empty($acc_options) && $acc_id > 0) {
             $data[] = [
                 "<span style='$rowStyle'>" . date(CONF_DATE_FORMAT, strtotime($l['jou_date'])) . '</span>',
                 "<span style='$rowStyle'>#" . $l['jou_id'] . (!empty($l['voucher_no']) ? ' (' . lang('@Voucher') . ' ' . $l['voucher_no'] . ')' : '') . '</span>',
-                "<span style='$rowStyle'>" . htmlspecialchars($l['jou_text']) . '</span>',
+                "<span style='$rowStyle'>" . htmlspecialchars(journal_text_for_viewer($l['jou_text'], $l['trans_type'] ?? null)) . '</span>',
                 "<div style='text-align:right; color:green; $rowStyle'>$debit</div>",
                 "<div style='text-align:right; color:red; $rowStyle'>$credit</div>",
                 "<div style='text-align:right; font-weight:bold; $rowStyle'>" . fmt_dk($running) . '</div>',

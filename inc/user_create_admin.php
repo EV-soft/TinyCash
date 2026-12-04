@@ -1,4 +1,4 @@
-<?php # /inc/user_create_admin.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /inc/user_create_admin.php v:1.3.2 d:2026-12-02 i:evs
 // Da denne fil nu bliver "required" fra login.php, behøver vi ikke session_start eller db_connect igen.
 require_once 'inc/db_connect.inc.php'; 
 require_once 'inc/php2htm.lib.php';
@@ -8,10 +8,7 @@ $message = "";
 $check = DB::query($conn, "SELECT user_id FROM users WHERE user_role = 'admin' LIMIT 1");
 $adminExists = ($check && DB::num_rows($check) > 0);
 
-// 2. Logik: Opret administratoren
-// RETTET (§bugs-batch-22-review): kaldes fra login.php (som IKKE inkluderer
-// inc/auth.inc.php, der ellers håndhæver CSRF-tjekket globalt for alle
-// andre logget-ind sider) - tjekkes derfor eksplicit her.
+// 2. Logik: Opret administratoren. Kaldes fra login.php (uden auth.inc.php) - CSRF tjekkes derfor her.
 if (isset($_POST['create_admin']) && !$adminExists && !csrf_verify()) {
     http_response_code(403);
     die(lang('@Security check failed (CSRF). Please reload the page and try again.'));
@@ -20,20 +17,20 @@ if (isset($_POST['create_admin']) && !$adminExists) {
     $initials = DB::real_escape_string($conn, trim($_POST['username']));
     $pw = $_POST['password'] ?? '';
 
-    // RETTET: denne side - selve den ALLERFØRSTE adgangskode i systemet, på den ALLERFØRSTE admin-konto - havde
-    // INTET server-side tjek overhovedet, hverken for tomt felt eller mindstelængde (kun formularens
-    // "required"-attribut, som et håndlavet POST frit kan omgå). Samme 8-tegns mindstekrav som
-    // user_create.php/user_edit.php (se dem for baggrund).
+    // Tjekket på serveren: samme 8-tegns mindstekrav som user_create.php/user_edit.php.
     if (trim($initials) === '' || strlen($pw) < 8) {
+        // (et tomt brugernavn fik beskeden om adgangskodens længde)
         $message = "<div style='background:#f8d7da; color:#721c24; padding:15px; border-radius:4px; margin-bottom:20px;'>
-                    ❌ " . lang('@Password must be at least 8 characters long') . "</div>";
+                    ❌ " . (trim($initials) === '' ? lang('@Please enter a username.') : lang('@Password must be at least 8 characters long')) . "</div>";
         // $adminExists forbliver false her, så formularen vises igen.
+    } elseif (DB::fetch_assoc(DB::query($conn, "SELECT user_id FROM users WHERE LOWER(username) = LOWER('$initials')"))) {
+        // (som user_create.php: en almindelig bruger med samme navn gjorde login tvetydigt)
+        $message = "<div style='background:#f8d7da; color:#721c24; padding:15px; border-radius:4px; margin-bottom:20px;'>
+                    ❌ " . lang('@Username already exists') . "</div>";
     } else {
         $pass_hash = password_hash($pw, PASSWORD_DEFAULT);
         $role = 'admin';
-        // RETTET: samme fund som (user_create.php/user_edit.php), men i den EGENTLIGE første-admin-bootstrap-side,
-        // som blev overset dengang. Kun init_demo_data.php's hårdkodede demo-admin havde begge felter korrekte -
-        // denne, den RIGTIGE første-gangs-opsætningsside, gjorde ikke.
+        // user_level sættes ud fra rollen (role_to_level).
         $level = role_to_level($role);
         $sql = "INSERT INTO users (username, password_hash, user_role, user_level)
                 VALUES ('$initials', '$pass_hash', '$role', $level)";
@@ -47,7 +44,7 @@ if (isset($_POST['create_admin']) && !$adminExists) {
             $adminExists = true;
         } else {
             $message = "<div style='background:#f8d7da; color:#721c24; padding:15px; border-radius:4px; margin-bottom:20px;'>
-                        ❌ " . lang('@Error') . ": " . DB::error($conn) . "</div>";
+                        ❌ " . lang('@Error') . ": " . htmlspecialchars((string)DB::error($conn)) . "</div>";      // (MySQL-fejlen gentager det indtastede brugernavn - siden har intet login)
         }
     }
 }
@@ -64,7 +61,7 @@ htm_Header(lang('@Setup Administrator'));
                 <?php csrf_field(); ?>
                 <div style="margin-bottom: 15px;">
                     <label style="display:block; margin-bottom:5px; font-weight:bold;"><?php echo lang('@Initials (Username)'); ?>:</label>
-                    <input type="text" name="username" required placeholder="f.eks. tcAdmin" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:4px; box-sizing: border-box;">
+                    <input type="text" name="username" required placeholder="<?php echo htmlspecialchars(sprintf(lang('@e.g. %s'), 'tcAdmin')); ?>" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:4px; box-sizing: border-box;">
                 </div>
                 <div style="margin-bottom: 25px;">
                     <label style="display:block; margin-bottom:5px; font-weight:bold;"><?php echo lang('@Password'); ?>:</label>

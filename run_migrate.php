@@ -1,4 +1,4 @@
-<?php # /run_migrate.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /run_migrate.php v:1.3.2 d:2026-11-24 i:evs
 # v2.0.0: ALVORLIGT FUND - denne side (menuens "Database migration"-link)
 # kørte reelt kun ÉN eneste, gammel migration (migrate_cust_reference.php,
 # fra 2026-07-13) og var derfor stærkt forældet. De 17 øvrige migrationer
@@ -45,19 +45,18 @@ foreach ($migrations as $m) {
 
     $status_html = $applied
         ? '<span style="color:var(--color-success); font-weight:bold;"><i class="fa fa-check-circle"></i> ' . lang('@Applied') . '</span>'
-        : '<span style="color:var(--color-warning); font-weight:bold;"><i class="fa fa-exclamation-circle"></i> ' . lang('@Pending') . '</span>';
+        : '<span style="color:var(--text-warning); font-weight:bold;"><i class="fa fa-exclamation-circle"></i> ' . lang('@Pending') . '</span>';
 
     $run_label = $applied ? lang('@Run again') : lang('@Run now');
     $run_style = $applied ? 'background:var(--color-secondary);' : 'background:var(--color-primary);';
     $actions = '<a href="db-setup/' . htmlspecialchars($m['file']) . '" target="_blank" style="display:inline-block; padding:5px 12px; ' . $run_style . ' color:#fff; border-radius:4px; text-decoration:none; font-size:0.85em;">' . $run_label . '</a>';
 
-    $data[] = [htmlspecialchars($m['label']), htmlspecialchars($m['desc']), $status_html, $actions];
+    $data[] = [htmlspecialchars(lang('@' . $m['label'])), htmlspecialchars(lang('@' . $m['desc'])),      // (registret er engelsk - dansk og andre sprog via languages.json)
+                $status_html, $actions];
 }
 
 if ($pending_count > 0) {
-    // RETTET: htm_Banner (ny, se csrf-protection-added.md) er den rigtige funktion her - en STÅENDE sidenotits,
-    // ikke et engangs-handlings-resultat (det er htm_Alert's formål). Erstatter den tidligere håndrullede
-    // venstre-kant-boks.
+    // htm_Banner: en stående sidenotits (htm_Alert er til et handlingsresultat).
     htm_Banner("<i class='fa fa-exclamation-triangle'></i> " . sprintf(lang('@%d migration(s) not yet applied on this installation.'), $pending_count), 'warning');
 } else {
     htm_Alert(lang('@All known migrations are applied on this installation.'), 'success');

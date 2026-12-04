@@ -1,4 +1,4 @@
-/* /assets/tc-foot.js v:1.3.1 d:2026-09-15 i:evs */
+/* /assets/tc-foot.js v:1.3.2 d:2026-12-02 i:evs */
 /* sysAlert/sysPrompt, tooltip (data-hint), tabelsøgning og fold af kort - indlæses af htm_Footer() efter dialog-elementerne. */
     function sysAlert(message, title = "TinyCash") {
         var modal = document.getElementById("custom-alert");
@@ -47,11 +47,26 @@
         }
     });
 
+    // Tippen må indeholde formatering (<br>, <b> ...), men ikke andet: attributten afkodes af browseren, så tekst fra
+    // databasen eller en ekstern tjeneste (mailfejl, webbutikkens svar) blev før til rigtig HTML - fx <img onerror=...>
+    var TC_HINT_TAGS = {BR:1, B:1, STRONG:1, I:1, EM:1, U:1, SMALL:1, SPAN:1, CODE:1, UL:1, OL:1, LI:1, P:1, DIV:1};
+    function tcHintSafe(html) {
+        var tpl = document.createElement("template");      // (inaktiv: scripts kører ikke, billeder hentes ikke)
+        tpl.innerHTML = html;
+        tpl.content.querySelectorAll("*").forEach(function(el) {
+            if (!TC_HINT_TAGS[el.tagName]) { el.replaceWith(document.createTextNode(el.textContent)); return; }
+            Array.from(el.attributes).forEach(function(a) {
+                if (a.name !== "style" && a.name !== "class") el.removeAttribute(a.name);
+                else if (/url\s*\(|expression/i.test(a.value)) el.removeAttribute(a.name);
+            });
+        });
+        return tpl.innerHTML;
+    }
     (function() {
         const hb = document.getElementById("tc-hint");
         document.addEventListener("mouseover", function(e) {
             const t = e.target.closest("[data-hint]");
-            if (t && hb) { hb.innerHTML = t.getAttribute("data-hint"); hb.style.display = "block"; }
+            if (t && hb) { hb.innerHTML = tcHintSafe(t.getAttribute("data-hint")); hb.style.display = "block"; }
         });
         document.addEventListener("mousemove", function(e) {
             if (hb && hb.style.display === "block") {
@@ -77,6 +92,14 @@
         }
     }
     function clearSearch(id) { const i = document.getElementById(id + "_search"); if(i){ i.value = ""; filterTable(id); i.focus(); } }
+    // "Vælg alle" i en tabel med søgefelt markerer kun de rækker, søgningen viser - ellers fik fx alle forfaldne kunder en
+    // rykker, når listen var filtreret til én. Fravalg gælder alle, så en skjult markering ikke sendes med.
+    function tcCheckAll(selector, checked) {
+        document.querySelectorAll(selector).forEach(function(cb) {
+            var tr = cb.closest("tr");
+            if (!checked || !tr || tr.style.display !== "none") cb.checked = checked;
+        });
+    }
     // Fold/luk-ikon for htm_Card_(fold: true) - se inc/php2htm.lib.php.
     function toggleCard(id, btn) {
         const el = document.getElementById(id);
@@ -84,28 +107,18 @@
         const opening = el.style.display === "none";
         el.style.display = opening ? "" : "none";
         if (btn) { btn.classList.toggle("fa-chevron-down", opening); btn.classList.toggle("fa-chevron-right", !opening); }
-        // RETTET (bruger-rapporteret: skillelinjen under selve titel-rækken
-        // skal følge fold-tilstanden, ikke kun vises ved sidens første
-        // indlæsning) - se htm_Card_()s tilsvarende PHP-rettelse i php2htm.lib.php.
+        // Skillelinjen under titel-rækken følger fold-tilstanden (som htm_Card_() i php2htm.lib.php).
         const caption = document.getElementById(id + "_caption");
         if (caption) {
             caption.style.borderBottom = opening ? "2px solid var(--color-primary)" : "none";
-            // RETTET (bruger-rapporteret: asymmetrisk margin over/under
-            // caption i lukket tilstand, som om der stadig var reserveret
-            // plads til linjen) - de 15px/10px hørte til linjen og skal
-            // følge den, ikke blive stående som tomt rum.
+            // Afstanden under caption'en hører til linjen og følger den.
             caption.style.marginBottom = opening ? "15px" : "0";
             caption.style.paddingBottom = opening ? "10px" : "0";
         }
         updateToggleAllCardsButton();
     }
-    // RETTET (bruger-rapporteret: "ikke der de skulle placeres, men på card
-    // ved siden af fold-ikonen") - der findes ikke længere ÉN fælles knap
-    // (id="fab-toggle-cards") - htm_Card_() (php2htm.lib.php) tegner nu et
-    // ens dobbeltpil-ikon på HVERT foldbart kort, alle med samme
-    // "tc-toggle-all-icon"-klasse og pakket i en "tc-toggle-all-wrap"-span.
-    // Alle instanserne styres samlet herfra, så de altid viser præcis samme
-    // retning/tooltip, uanset hvilket af dem man klikker på.
+    // htm_Card_() tegner et ens "fold alle"-ikon på hvert foldbart kort (.tc-toggle-all-icon i .tc-toggle-all-wrap) -
+    // de styres samlet herfra, så de altid viser samme retning og hint.
     function toggleAllCards(el) {
         const icons = document.querySelectorAll(".tc-fold-icon");
         const anyClosed = Array.from(icons).some(i => i.classList.contains("fa-chevron-right"));
@@ -139,9 +152,18 @@
     // brødtekst) - men vi venter alligevel til hele siden er færdigparset,
     // så det er robust uanset hvor på siden et givet kort ligger.
     document.addEventListener("DOMContentLoaded", updateToggleAllCardsButton);
-    window.onscroll = function() {
-        const btn = document.getElementById("fab-scroll-top");
-        if (btn) {
-            if (document.body.scrollTop > 300 || document.documentElement.scrollTop > 300) { btn.style.display = "flex"; } else { btn.style.display = "none"; }
-        }
+    // Gå til top/midt/bund: vises, når siden kan rulles mere end 300px (ikke først efter man er begyndt at rulle)
+    window.tcGoTo = function (f) {
+        const h = document.documentElement.scrollHeight - window.innerHeight;
+        window.scrollTo({top: Math.max(0, Math.round(h * f)), behavior: 'smooth'});
     };
+    const tcGotoShow = function () {
+        const btn = document.getElementById("fab-scroll-top");
+        if (btn) btn.style.display = (document.documentElement.scrollHeight - window.innerHeight > 300) ? "flex" : "none";
+    };
+    window.onscroll = tcGotoShow;
+    window.addEventListener("resize", tcGotoShow);
+    window.addEventListener("load", tcGotoShow);
+    document.addEventListener("DOMContentLoaded", tcGotoShow);
+    // (siden bliver også længere/kortere uden at rulle - et kort foldes ud, en tabel filtreres)
+    if (window.ResizeObserver) document.addEventListener("DOMContentLoaded", function () { new ResizeObserver(tcGotoShow).observe(document.body); });

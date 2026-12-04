@@ -1,4 +1,4 @@
-<?php # /customer_statement.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /customer_statement.php v:1.3.3 d:2026-12-02 i:evs
 # Kundekontoudtog: en kronologisk oversigt pr. kunde over bogførte fakturaer
 # og registrerede indbetalinger, med løbende saldo - det klassiske
 # "kontoudtog"-princip. Kladder tæller ikke med (ikke reelle transaktioner
@@ -20,16 +20,14 @@ if ($cust_id <= 0) { redirect("sales_hub.php"); }
 $s   = get_settings($conn);
 $cur = $s['currency'] ?? 'DKK';
 
-$from = isset($_GET['from']) && $_GET['from'] !== '' ? $_GET['from'] : '';
-$to   = isset($_GET['to'])   && $_GET['to']   !== '' ? $_GET['to']   : '';
-// RETTET: periodedatoerne blev ikke kontrolleret - en ugyldig dato ("31-06-2026", "abc") blev sammenlignet som tekst
-// og vist som 01-01-1970, og udtoget viste stille den forkerte periode. En ugyldig dato ignoreres nu.
+$from = is_string($_GET['from'] ?? null) ? $_GET['from'] : '';      // (?from[]= gav en TypeError i datotjekket)
+$to   = is_string($_GET['to'] ?? null) ? $_GET['to'] : '';
+// En ugyldig periodedato ignoreres (ellers sammenlignet som tekst og vist som 01-01-1970).
 foreach (['from', 'to'] as $cs_k) if ($$cs_k !== '' && (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $$cs_k) || !checkdate((int)substr($$cs_k, 5, 2), (int)substr($$cs_k, 8, 2), (int)substr($$cs_k, 0, 4)))) $$cs_k = '';
 if ($from !== '' && $to !== '' && $from > $to) [$from, $to] = [$to, $from];      // (en omvendt periode gav et tomt udtog med "saldo primo" fra slutdatoen)
 
-// RETTET: al beregnings-logik (kronologisk begivenhedsliste, løbende saldo, "Saldo primo", åbne/forfaldne
-// fakturaer) udtrukket til get_customer_statement_data - se inc/customer_statement.inc.php for baggrunden.
-// customer_statement_send.php (den nye "Send på mail"-handling) genbruger nøjagtig samme funktion.
+// Beregningen ligger i get_customer_statement_data() (inc/customer_statement.inc.php) - delt med
+// customer_statement_send.php og brevvisningen.
 $stmt = get_customer_statement_data($conn, $cust_id, $from, $to);
 if ($stmt === null) { redirect("sales_hub.php"); }
 $cust              = $stmt['cust'];
@@ -65,8 +63,7 @@ echo '<div class="no-print" style="display:flex; flex-direction:column; gap:8px;
     // der lige nu er vist ($from/$to følger med i linket), så en bogholder der har filtreret til fx "denne måned"
     // sender præcis det, de kan se.
     if (!empty($cust['cust_email'])) {
-        // RETTET (XSS): addslashes() beskytter kun JS-strengen, ikke HTML-attributten - en gyldig e-mail som
-        // "x/onfocus=alert(1)/autofocus/"@x.dk (fx fra en webshop-ordre) brød ud af onclick="...". Nu også HTML-escapet.
+        // htm_confirm_js: e-mailen kan indeholde tegn, der ellers ville bryde ud af onclick-attributten.
         htm_Button(icon: 'fa-envelope', labl: '@Send by Mail', type: 'info', attr: 'onclick="' . htm_confirm_js(sprintf(lang('@Send this account statement to %s?'), $cust['cust_email']), "tcPost('customer_statement_send.php?id=$cust_id&from=" . urlencode($from) . '&to=' . urlencode($to) . "')") . '" data-hint="'.lang('@Email this account statement to the customer').'"');
     }
     htm_Button(icon: 'fa-file-lines', labl: '@Statement letter', type: 'primary', link: 'customer_statement_view.php?id=' . $cust_id . '&from=' . urlencode($from) . '&to=' . urlencode($to),
@@ -84,7 +81,7 @@ $bal_color = $total_outstanding > 0.01 ? 'var(--color-danger)' : ($total_outstan
 echo '<div style="flex:1; min-width:180px; text-align:center; padding:10px;">'
     . '<div style="font-size:0.8em; color:var(--text-muted); text-transform:uppercase;">' . lang('@Total Outstanding') . '</div>'
     . '<div style="font-size:1.6em; font-weight:bold; color:' . $bal_color . ';">' . fmt_dk($total_outstanding) . ' ' . $cur . '</div>'
-    . ($to !== '' ? '<div style="font-size:0.85em; color:var(--text-muted);">' . lang('@Closing Balance') . ' ' . htmlspecialchars(date(CONF_DATE_FORMAT, strtotime($to))) . ': ' . fmt_dk($stmt['closing_balance']) . ' ' . $cur . '</div>' : '')      // RETTET: saldoen ved periodens slutning
+    . ($to !== '' ? '<div style="font-size:0.85em; color:var(--text-muted);">' . lang('@Closing Balance') . ' ' . htmlspecialchars(date(CONF_DATE_FORMAT, strtotime($to))) . ': ' . fmt_dk($stmt['closing_balance']) . ' ' . $cur . '</div>' : '')      // (saldoen ved periodens slutning)
     . '</div>';
 echo '<div style="flex:1; min-width:180px; text-align:center; padding:10px;">'
     . '<div style="font-size:0.8em; color:var(--text-muted); text-transform:uppercase;">' . lang('@Open Invoices') . '</div>'
@@ -100,8 +97,7 @@ echo '<div class="no-print">';
 htm_Card_(capt: '@Filter', wdth: 1100);
 echo '<form method="get" action="customer_statement.php" style="display:flex; gap:15px; align-items:flex-end; flex-wrap:wrap;">';
 echo '<input type="hidden" name="id" value="' . $cust_id . '">';
-htm_Field(icon: 'fa-calendar', labl: '@From', name: 'from', valu: $from, type: 'date', wdth: '180px');
-htm_Field(icon: 'fa-calendar', labl: '@To',   name: 'to',   valu: $to,   type: 'date', wdth: '180px');
+echo '<div style="padding-bottom:6px;">';  htm_PeriodPicker('from', 'to', $from, $to, true);  echo '</div>';      // (én periodevælger i stedet for Fra/Til)
 echo '<div>';
 htm_Button(icon: 'fa-filter', labl: '@Show Period', type: 'primary', link: '', attr: 'data-hint="'.lang('@Filter the statement to the selected date range').'"');
 if ($from !== '' || $to !== '') {
@@ -120,7 +116,7 @@ $data    = [];
 
 if ($from !== '' && !empty($opening_balance)) {
     $data[] = [
-        date(CONF_DATE_FORMAT, strtotime($from)) . ' ' . lang('@or earlier'),
+        date(CONF_DATE_FORMAT, strtotime($from . ' -1 day')) . ' ' . lang('@or earlier'),      // (primo er alt FØR fra-datoen - fra-datoens egne poster står nedenfor)
         '<em>' . lang('@Opening Balance') . '</em>',
         '',
         '<strong>' . fmt_dk($opening_balance) . ' ' . $cur . '</strong>',

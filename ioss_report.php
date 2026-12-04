@@ -1,4 +1,4 @@
-<?php # /ioss_report.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /ioss_report.php v:1.3.2 d:2026-11-15 i:evs
 // IOSS-angivelsen (importordningen) for en måned: fjernsalg af varer sendt fra et land uden for EU til forbrugere i EU,
 // pr. modtagerland og momssats, i regnskabets valuta og i EUR (ECB-kursen på månedens sidste dag). Angives og betales
 // senest ved udgangen af den følgende måned i IOSS-løsningen - også en måned uden salg skal angives (en nulangivelse).

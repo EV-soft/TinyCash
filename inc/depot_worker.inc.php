@@ -1,12 +1,11 @@
-<?php # /inc/depot_worker.inc.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /inc/depot_worker.inc.php v:1.3.1 d:2026-11-24 i:evs
 
 /**
  * Scanner Bilagsdepotet og sikrer, at kildemapperne eksisterer.
  * @return array Struktur over fundne filer opdelt på kilder.
  */
 function getDepotFiles() {
-    // Definer hovedmappen til depotet i din storage-struktur (små bogstaver, engelsk)
-    // RETTET (flere regnskaber): depotet var fælles - regnskab B så (og kunne bogføre) regnskab A's kvitteringer
+    // Definer hovedmappen til depotet i din storage-struktur (små bogstaver, engelsk) - pr. regnskab.
     $depot_sub  = function_exists('tc_account_storage_subdir') ? tc_account_storage_subdir() : '';
     $base_depot = __DIR__ . '/../storage/voucher_depot/' . $depot_sub;
     

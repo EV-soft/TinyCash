@@ -1,4 +1,4 @@
-<?php # /customer_balance_check.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /customer_balance_check.php v:1.3.2 d:2026-11-13 i:evs
 # NY (bruger-anmodet, "kan bogholderen ønske sig mere"): lille JSON-endepunkt
 # der fortæller invoice_edit.php's kunde-dropdown, om den valgte kunde
 # allerede har en forfalden saldo - genbruger get_customer_statement_data()

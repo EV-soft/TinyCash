@@ -1,4 +1,4 @@
-<?php # /about.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /about.php v:1.3.3 d:2026-11-27 i:evs
 # v1.3.0: viser seneste linje fra inc/system_errors.log i systemstatus, hvis
 # den er under 24 timer gammel - kun for admin (level 3). Fuld besked i
 # data-hint ved hovering, kort udgave vist inline. Bruger-anmodet.
@@ -16,10 +16,7 @@ if (!defined('APP_VERSION')) {
 }
 
 // --- Effekt-kontrol af .htaccess ---
-// RETTET: (1) tjekket ramte db_connect.inc.php - en PHP-fil, der blot afvikles (tomt svar) og intet lækker - mens de
-// filer der REELT rummer hemmelighederne (inc/data/env.ini med kodeord og API-nøgler, og selve databasen) aldrig
-// blev prøvet: en Nginx-installation med åben env.ini fik "OK". (2) Adressen blev bygget af Host-headeren, så
-// serveren kunne narres til at kalde en vilkårlig vært (SSRF). Nu prøves de to filer, og kun på serveren selv.
+// Prøver de filer, der rummer hemmelighederne (env.ini, databasen) - og kun via 127.0.0.1, aldrig Host-headeren (SSRF).
 function check_security_lock() {
     $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
     $port  = (int)($_SERVER['SERVER_PORT'] ?? ($https ? 443 : 80));
@@ -27,10 +24,12 @@ function check_security_lock() {
     $host  = preg_replace('/[^A-Za-z0-9.:\-\[\]]/', '', (string)($_SERVER['HTTP_HOST'] ?? 'localhost'));
     $context = stream_context_create(['http' => ['ignore_errors' => true, 'timeout' => 1, 'header' => "Host: $host\r\n"],
                                       'ssl' => ['verify_peer' => false, 'verify_peer_name' => false]]);
-    // RETTET: kunne serveren ikke nås (fx kun IPv6 på loopback, eller en server med én tråd som php -S), blev det
-    // vist som "låst" - efter 2 x 1 sekunds ventetid. Nu: true = låst, false = åben, null = kunne ikke tjekkes.
+    // true = låst, false = åben, null = kunne ikke tjekkes (fx kun IPv6 på loopback eller en enkelttrådet php -S).
     $reached = false;
-    foreach (['/inc/data/env.ini', '/inc/data/tinycash.sqlite'] as $f) {
+    // (også nøglen til CPR-numrene, når den findes - en webserver der kun spærrer *.ini og *.sqlite, udleverede den)
+    $files = ['/inc/data/env.ini', '/inc/data/tinycash.sqlite'];
+    if (is_file(__DIR__ . '/inc/data/cpr.key')) $files[] = '/inc/data/cpr.key';
+    foreach ($files as $f) {
         $headers = @get_headers($base . $f, 1, $context);
         if ($headers === false) { if (!$reached) return null; continue; }      // (første kald fejlede: prøv ikke igen)
         $reached = true;
@@ -39,15 +38,21 @@ function check_security_lock() {
     return true;
 }
 
-$security_ok = check_security_lock();
+// (huskes 10 minutter i sessionen - tjekket er to HTTP-kald til serveren selv, op til 2 sekunder ved hver visning)
+$sec_cache = $_SESSION['about_security'] ?? null;
+if (is_array($sec_cache) && ($sec_cache['t'] ?? 0) > time() - 600) {
+    $security_ok = $sec_cache['ok'];
+} else {
+    $security_ok = check_security_lock();
+    $_SESSION['about_security'] = ['t' => time(), 'ok' => $security_ok];
+}
 
 // --- Seneste fejl fra fejlloggen, hvis den er "frisk" (under 24 timer gammel) ---
 // Kun vist for admin (level 3) - loggen kan indeholde interne detaljer
 // (SQL, tabelnavne, filstier) der ikke bør vises til almindelige brugere.
 $fresh_error = null;
 if ((int)($_SESSION['user_level'] ?? 1) >= 3) {
-    // RETTET: system_errors.log flyttet til inc/data/ (konsolidering af
-    // installationsspecifikke data) - gammel sti bevaret som fallback.
+    // Loggen ligger i inc/data/; den gamle sti er fallback for ældre installationer.
     $error_log_path = __DIR__ . '/inc/data/system_errors.log';
     if (!file_exists($error_log_path)) $error_log_path = __DIR__ . '/inc/system_errors.log';
     if (file_exists($error_log_path) && is_readable($error_log_path)) {
@@ -102,7 +107,7 @@ htm_Card_(capt: '@TinyCash Accounting System', wdth: '500'); // fold: kun releva
     </p>
 
     <?php
-    // NYT (bruger-anmodet): link til den nye AI-manual (docs/ai_manual.md,
+    // NYT (bruger-anmodet): link til den nye AI-manual (json-data/ai_manual.md,
     // se ai_manual.php) - en naturlig placering, da denne side allerede er
     // det sted en bruger går hen for at forstå "hvad er dette program".
     htm_Button(icon: 'fa-robot', labl: '@AI Manual', type: 'info', link: 'ai_manual.php',
@@ -158,7 +163,7 @@ htm_Card_(capt: '@TinyCash Accounting System', wdth: '500'); // fold: kun releva
                         <i class="fa fa-building" style="color:var(--color-primary); margin-right:6px;"></i>
                         <?php echo htmlspecialchars($acc['name'] ?? ($acc['id'] ?? '')); ?>
                         <span style="color:var(--text-muted); font-size:0.9em;">(<?php echo $acc_eng; ?>)</span>
-                        <?php if (!empty($acc['is_demo'])): ?><span style="color:var(--color-warning); font-size:0.85em;"> · <?php echo lang('@Demo'); ?></span><?php endif; ?>
+                        <?php if (!empty($acc['is_demo'])): ?><span style="color:var(--text-warning); font-size:0.85em;"> · <?php echo lang('@Demo'); ?></span><?php endif; ?>
                         <?php if ($acc_on): ?><span style="color:var(--color-success); font-size:0.85em;"> · <?php echo lang('@Active'); ?></span><?php endif; ?>
                     </li>
                     <?php endforeach; ?>
@@ -169,25 +174,15 @@ htm_Card_(capt: '@TinyCash Accounting System', wdth: '500'); // fold: kun releva
                 ✅ <?php echo lang('@Language:');
                 $current_l = $_SESSION['lang'] ?? 'da';
 
-                // RETTET: denne side havde sin EGEN, selvstændigt driftede kopi af inc/menu.inc.php's
-                // sprog->flag-tabel (kommentaren her hævdede fejlagtigt "nøjagtig kopi" - den var det ikke,
-                // manglede bl.a. 'nb'/'pt'/'es' og havde en forkert 'no'- nøgle i stedet for 'nb'). Læser nu
-                // 'flag'-feltet direkte fra languages.json (samme fælles kilde som inc/menu.inc.php nu bruger) i
-                // samme løkke der allerede slog 'native' op.
-                $lang_file = 'json-data/languages.json';
+                // Flaget læses fra languages.json - samme kilde som menuen.
                 $display_name = strtoupper($current_l); // Fallback
                 $fCode = $current_l; // Fallback hvis sproget ikke findes i tabellen
 
-                if (file_exists($lang_file)) {
-                    $lang_data = json_decode(file_get_contents($lang_file), true);
-                    if (!empty($lang_data['language'])) {
-                        foreach ($lang_data['language'] as $l) {
-                            if ($l['code'] == $current_l) {
-                                $display_name = $l['native'];
-                                $fCode = $l['flag'] ?? $current_l;
-                                break;
-                            }
-                        }
+                foreach (tc_lang_meta() as $l) {
+                    if ($l['code'] == $current_l) {
+                        $display_name = $l['native'];
+                        $fCode = $l['flag'] ?? $current_l;
+                        break;
                     }
                 }
                 
@@ -199,7 +194,7 @@ htm_Card_(capt: '@TinyCash Accounting System', wdth: '500'); // fold: kun releva
 
             <li>
                 <?php if ($security_ok === null): ?>
-                    <span style="color: #f39c12;">❔ </span><?php echo lang('@Security: Could not check whether the core files are locked - the server could not reach itself. Check manually that inc/data/ cannot be opened in a browser.'); ?>
+                    <span style="color: var(--text-warning);">❔ </span><?php echo lang('@Security: Could not check whether the core files are locked - the server could not reach itself. Check manually that inc/data/ cannot be opened in a browser.'); ?>
                 <?php elseif ($security_ok): ?>
                     <span style="color: #27ae60;">🛡️ </span><?php echo lang('@Security: Core files are locked (.htaccess)'); ?>
                 <?php else: ?>
@@ -225,7 +220,90 @@ htm_Card_(capt: '@TinyCash Accounting System', wdth: '500'); // fold: kun releva
     <small style="color: #9a9d9e;">&copy; <?php echo date('Y'); ?> 𝘓𝘐𝘊𝘌𝘕𝘚𝘌 & 𝘊𝘰𝘱𝘺𝘳𝘪𝘨𝘩𝘵 © EV-soft. All rights reserved.</small>
 </div>
 
-<?php 
+<?php
 htm_Card_end();
+
+// Funktionsoversigt: navn, kort tekst og status (y = bygget, p = delvist, n = ikke bygget)
+$about_feat = [
+    ['@Automatic bookkeeping', '@Upload receipts and invoices or mail them to the voucher inbox - AI reads the voucher (also PDF) and suggests the expense', 'y'],
+    ['@Stock', '@Products with stock, goods receipt, stock count, stock movements and the posted inventory value', 'y'],
+    ['@API integration', '@Webhook with API keys for draft invoices, and direct connections to WooCommerce, Shopify and PrestaShop', 'y'],
+    ['@Invoice / order / quote', '@Quotes and order confirmations, invoices, partial credit notes, several layouts with design mode, invoices in the customer\'s language', 'y'],
+    ['@Bank reconciliation', '@Import of CSV and CAMT, bank rules and suggestions learned from earlier reconciliations - PSD2 bank connection built, not yet tested with a real bank', 'y'],
+    ['@CRM', '@Customers with contact persons, account statements, credit limit and quote follow-up - no sales pipeline', 'p'],
+    ['@Annual accounts', '@Year-end closing and annual report (class B) - no direct reporting to the authorities', 'p'],
+    ['@Import / export', '@CSV, SAF-T (DK and NO), chart of accounts import, GDPR export, voucher archive and backup', 'y'],
+    ['@EAN invoice', '@OIOUBL 2.1 and Peppol BIS 3, validated against the official rules - sending needs your own access point agreement; receiving is not built', 'p'],
+    ['@Dimension / department', '@Projects on invoices, expense lines and entries - no other dimensions (e.g. department or car)', 'p'],
+    ['@Payroll', '@Posting of payslips from your payroll system (encrypted CPR) - the figures are entered; no tax calculation', 'p'],
+    ['@Debt collection', '@Not built', 'n'],
+    ['@Direct debit (Betalingsservice)', '@Not built - only a payment file to suppliers (CSV for the netbank)', 'n'],
+    ['@Production', '@Not built', 'n'],
+    ['@Reminders', '@Reminders with fees under the Interest Act, reminder letter, sending by post and in bulk - not sent automatically on a schedule', 'y'],
+    ['@Visual bookkeeping', '@Posting guidance per account - no colour coding', 'p'],
+    ['@Discount', '@Discount in percent per line and in line templates - no quantity discount', 'p'],
+    ['@Delivery addresses', '@Delivery address per invoice - no list of several fixed delivery addresses per customer', 'p'],
+    ['@Payment slip +71', '@FIK +71 on the invoice, so the reconciliation finds the invoice - also KID, OCR, RF and other countries\' references', 'y'],
+    ['@Subscription', '@Recurring invoices and recurring expenses, created automatically', 'y'],
+    ['@Auditor access', '@User levels (user, bookkeeper, admin), audit trail, sequence check, reconciliations and segregation of duties check', 'y'],
+    ['@Currency', '@Invoices in foreign currency, currency gain and loss, and a base currency other than DKK', 'y'],
+    ['@Support', '@Built-in help, AI manual and AI help - no phone support (TinyCash is self-hosted)', 'p'],
+    ['@Also in TinyCash', '@VAT return, EU sales list, OSS and IOSS, MitID and two-factor login, several ledgers, time tracking, fixed assets, accruals, CVR and VIES lookup, Nordic and European country packs, a ledger that cannot be changed afterwards and locked periods', 'y'],
+];
+htm_Card_(capt: '@What TinyCash can do', wdth: 700, fold: true);
+htm_Note(lang('@Overview of the functions:') . ' <i class="fa-solid fa-circle-check" style="color:var(--color-success);"></i> ' . lang('@built')
+    . ' · <i class="fa-solid fa-circle-half-stroke" style="color:var(--text-warning);"></i> ' . lang('@partly')
+    . ' · <i class="fa-solid fa-circle-xmark" style="color:var(--text-muted);"></i> ' . lang('@not built'), 'margin-top:0;');
+$about_icon = ['y' => 'fa-circle-check" style="color:var(--color-success);', 'p' => 'fa-circle-half-stroke" style="color:var(--text-warning);', 'n' => 'fa-circle-xmark" style="color:var(--text-muted);'];
+echo '<ul style="line-height:1.5; padding-left:0; margin:0; list-style:none;">';
+foreach ($about_feat as [$f_name, $f_text, $f_st]) {
+    echo '<li style="margin-bottom:6px; display:flex; gap:8px;"><i class="fa-solid ' . $about_icon[$f_st] . ' margin-top:4px;"></i><span><strong>' . lang($f_name) . '</strong><br>'
+       . '<span style="color:var(--text-muted); font-size:0.92em;">' . lang($f_text) . '</span></span></li>';
+}
+echo '</ul>';
+htm_Card_end();
+
+// Selvhost / betalingsaftale / hvad TinyCash ikke kan endnu - tre lister, der kan foldes
+$about_list = function (string $capt, string $note, array $items, string $icon) {
+    htm_Card_(capt: $capt, wdth: 700, fold: true);
+    htm_Note(lang($note), 'margin-top:0;');
+    echo '<ul style="line-height:1.6; padding-left:20px; margin:0;">';
+    foreach ($items as $it) echo '<li><i class="fa-solid ' . $icon . '" style="color:var(--color-primary); margin-right:6px;"></i>' . lang($it) . '</li>';
+    echo '</ul>';
+    htm_Card_end();
+};
+$about_list('@TinyCash - free when self-hosted', '@All functions are included when you run TinyCash on your own server.', [
+    '@All functions: invoicing, bank, VAT, payroll, stock, projects, fixed assets, accruals, web shops, several ledgers and all country packs',
+    '@You run the web host or server (PHP and a database), the updates and the migrations',
+    '@You take care of the backup - also a copy outside the server',
+    '@Some functions also need your own agreement with the provider of the function - see the next card',
+    '@Download: github.com/EV-soft/TinyCash',
+], 'fa-server');
+$about_list('@TinyCash - requires an agreement with the provider', '@These functions require your own, direct agreement with the provider of the function (an account, a key, maybe a payment to the provider) and its setup in inc/data/env.ini:', [
+    '@AI scan of vouchers and AI suggestions for translations (OpenAI)',
+    '@Automatic bank statements from the bank (PSD2 via Enable Banking)',
+    '@Log in with MitID (a MitID broker, e.g. Idura)',
+    '@Mailboxes for invoices, vouchers and suppliers (IMAP at a mail provider)',
+    '@Sending mail: invoices, reminders, account statements and the backup copy (SMTP at a mail provider)',
+    '@Later: e-invoices via Nemhandel/Peppol (an access point provider)',
+], 'fa-handshake');
+$about_list('@TinyCash cannot (yet)', '@Known gaps and ideas that are not built yet:', [
+    '@Receive e-invoices via Nemhandel/Peppol (only send them)',
+    '@Mileage log and employee expenses to be refunded',
+    '@Send reminders automatically on a fixed schedule',
+    '@Comments and questions on vouchers between the auditor and the bookkeeper',
+    '@Month-end closing with a common checklist',
+    '@A customer portal with the customer\'s own invoices and account statements',
+    '@Report VAT directly to the Danish Tax Agency',
+    '@Dimensions beyond projects (e.g. department or car)',
+    '@Keep the full backup separate per ledger (it includes the vouchers and invoices of all ledgers)',
+    '@Read the payment code from fields that plugins add in the web shop',
+    '@Separate mailboxes per ledger (today all ledgers read the same inboxes from env.ini)',
+    '@Hand over overdue invoices to debt collection',
+    '@Direct debit through Betalingsservice (PBS)',
+    '@Production (raw materials and finished goods)',
+    '@That one thing you are missing ... It can probably be made.',
+], 'fa-hourglass-half');
+
 htm_Footer();
 ?>

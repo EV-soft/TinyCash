@@ -1,4 +1,4 @@
-<?php # /db-setup/migrate_account_budgets.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /db-setup/migrate_account_budgets.php v:1.3.2 d:2026-11-20 i:evs
 chdir(dirname(__DIR__));
 require_once __DIR__ . '/../inc/auth.inc.php';
 if (!isset($_SESSION['user_role']) || $_SESSION['user_role'] !== 'admin') {
@@ -13,7 +13,7 @@ header('Content-Type: text/plain; charset=utf-8');
 // planlagt. Bevidst afgrænset til ÉT årligt beløb pr. konto (ikke månedlig
 // granularitet) - se budget_edit.php for selve redigeringen og
 // report_income.php for sammenligningen.
-echo "Motor: $db_type\n\n";
+echo (sprintf(lang('@Engine: %s'), $db_type) . "\n\n");
 
 $has_table = false;
 if (DB::is_sqlite()) {
@@ -25,7 +25,7 @@ if (DB::is_sqlite()) {
 }
 
 if ($has_table) {
-    echo "[SPRUNGET OVER] Tabellen 'account_budgets' findes allerede.\n";
+    echo ('[' . lang('@SKIPPED') . '] ' . sprintf(lang("@The table '%s' already exists."), 'account_budgets') . "\n");
 } else {
     $sql = DB::is_sqlite()
         ? "CREATE TABLE account_budgets (
@@ -41,13 +41,11 @@ if ($has_table) {
               PRIMARY KEY (acc_id, year)
            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
     if (DB::query($conn, $sql)) {
-        echo "[OK] Tabellen 'account_budgets' oprettet.\n";
+        echo ('[OK] ' . sprintf(lang("@The table '%s' was created."), 'account_budgets') . "\n");
     } else {
-        echo "[FEJL] " . DB::error($conn) . "\n";
+        echo ('[' . lang('@ERROR') . '] ') . DB::error($conn) . "\n";
     }
 }
 
-echo "\nFærdig. Sæt et årligt budget pr. konto på budget_edit.php - vises\n";
-echo "derefter automatisk som en afvigelseskolonne på report_income.php, når\n";
-echo "et bestemt årstal er valgt.\n";
+echo ("\n" . lang('@Done. Set an annual budget per account on budget_edit.php - it is then shown automatically as a variance column on report_income.php when a specific year is selected.') . "\n");
 ?>

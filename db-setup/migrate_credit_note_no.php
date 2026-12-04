@@ -1,4 +1,4 @@
-<?php # /db-setup/migrate_credit_note_no.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /db-setup/migrate_credit_note_no.php v:1.3.2 d:2026-11-20 i:evs
 chdir(dirname(__DIR__));
 require_once __DIR__ . '/../inc/auth.inc.php';
 if (!isset($_SESSION['user_role']) || $_SESSION['user_role'] !== 'admin') {
@@ -16,7 +16,7 @@ header('Content-Type: text/plain; charset=utf-8');
 // bogført, uforanderlig transaktion i samme øjeblik den oprettes. Denne
 // migration tilføjer en SEPARAT nummerserie (credit_note_no), parallel til
 // invoice_no_counter, så en kreditnota fremover kan vises som fx "KN-000001".
-echo "Motor: $db_type\n\n";
+echo (sprintf(lang('@Engine: %s'), $db_type) . "\n\n");
 
 $has_column = false;
 if (DB::is_sqlite()) {
@@ -28,13 +28,13 @@ if (DB::is_sqlite()) {
 }
 
 if ($has_column) {
-    echo "[SPRUNGET OVER] Kolonnen 'credit_note_no' findes allerede på invoices.\n";
+    echo ('[' . lang('@SKIPPED') . '] ' . sprintf(lang("@The column '%s' already exists on %s."), 'credit_note_no', 'invoices') . "\n");
 } else {
     $type = DB::is_sqlite() ? 'INTEGER' : 'INT';
     if (DB::query($conn, "ALTER TABLE invoices ADD COLUMN credit_note_no $type")) {
-        echo "[OK] Kolonnen 'credit_note_no' tilføjet til invoices.\n";
+        echo ('[OK] ' . sprintf(lang("@The column '%s' was added to %s."), 'credit_note_no', 'invoices') . "\n");
     } else {
-        echo "[FEJL] " . DB::error($conn) . "\n";
+        echo ('[' . lang('@ERROR') . '] ') . DB::error($conn) . "\n";
     }
 }
 
@@ -48,22 +48,22 @@ $sql_mysql = "CREATE TABLE IF NOT EXISTS credit_note_no_counter (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
 
 if (DB::query($conn, DB::is_sqlite() ? $sql_sqlite : $sql_mysql)) {
-    echo "[OK] Tabellen credit_note_no_counter findes/blev oprettet.\n";
+    echo ('[OK] ' . sprintf(lang('@The table %s exists/was created.'), 'credit_note_no_counter') . "\n");
 } else {
-    echo "[FEJL] Kunne ikke oprette credit_note_no_counter: " . DB::error($conn) . "\n";
+    echo ('[' . lang('@ERROR') . '] ' . sprintf(lang('@Could not create %s:'), 'credit_note_no_counter') . ' ') . DB::error($conn) . "\n";
     exit;
 }
 
 $existing = DB::fetch_assoc(DB::query($conn, "SELECT next_no FROM credit_note_no_counter WHERE id = 1"));
 if (!$existing) {
     if (DB::insert($conn, 'credit_note_no_counter', ['id' => 1, 'next_no' => 1])) {
-        echo "[OK] Tælleren seedet - næste tildelte kreditnota-nummer bliver 1.\n";
+        echo ('[OK] ' . lang('@Counter seeded - the next credit note number assigned will be 1.') . "\n");
     } else {
-        echo "[FEJL] Kunne ikke seede tælleren: " . DB::error($conn) . "\n";
+        echo ('[' . lang('@ERROR') . '] ' . lang('@Could not seed the counter:') . ' ') . DB::error($conn) . "\n";
         exit;
     }
 } else {
-    echo "[SPRUNGET OVER] Tælleren findes allerede (næste nummer: {$existing['next_no']}).\n";
+    echo ('[' . lang('@SKIPPED') . '] ' . sprintf(lang('@The counter already exists (next number: %s).'), $existing['next_no']) . "\n");
 }
 
 // Bagudkompatibilitet: eksisterende kreditnotaer (oprettet før denne
@@ -82,9 +82,7 @@ if ($res) {
     }
 }
 if ($backfilled > 0) {
-    echo "[OK] $backfilled eksisterende kreditnota(er) fik tildelt et nummer med tilbagevirkende kraft.\n";
+    echo ('[OK] ' . sprintf(lang('@%s existing credit note(s) were given a number retroactively.'), $backfilled) . "\n");
 }
 
-echo "\nFærdig. Nye kreditnotaer får fremover automatisk deres eget nummer\n";
-echo "(vist som 'KN-NNNNNN' på invoice_view.php/kundeudtog/faktura-oversigt),\n";
-echo "adskilt fra den almindelige fakturanummerserie.\n";
+echo ("\n" . lang("@Done. New credit notes now automatically get their own number (shown as 'KN-NNNNNN' on invoice_view.php/customer statement/invoice list), separate from the ordinary invoice number series.") . "\n");

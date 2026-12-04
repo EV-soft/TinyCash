@@ -1,22 +1,7 @@
-<?php # /inc/account.lib.php v:1.3.0 d:2026-08-30 i:evs
-# NY FUNKTION (bruger-anmodet, flere regnskaber pr. installation): hvert
-# regnskab er en helt separat database (egen SQLite-fil eller egen MySQL-
-# database) - denne fil er registret over hvilke regnskaber der findes.
-# Bevidst navngivet "account" (ikke en fordansket "regnskab"-stavning) i
-# selve koden - matcher den eksisterende konvention i kodebasen (engelske
-# funktions-/filnavne, danske UI-tekster via lang()). Selve begrebet hedder
-# fortsat "regnskab" i brugerfladen.
-#
-# Ren fil-I/O uden nogen DB-forbindelse, så filen trygt kan inkluderes fra
-# login.php FØR nogen database forbindes, og fra inc/db_connect.inc.php selv.
-# Findes inc/data/accounts.json ikke, returnerer alle læse-funktioner
-# tomt/null med det samme, og filen oprettes ALDRIG automatisk her - det er
-# det, der gør bagudkompatibiliteten for eksisterende ét-regnskabs-
-# installationer strukturel, ikke tilfældig (se inc/db_connect.inc.php).
-#
-# Indeholder ALDRIG legitimationsoplysninger - MySQL-poster har kun et
-# db_name, host/bruger/kodeord kommer altid fra env.inis ene, delte
-# [mysql_config]-sektion (se account_resolve_settings()).
+<?php # /inc/account.lib.php v:1.3.2 d:2026-11-28 i:evs
+# Registret over regnskaber (inc/data/accounts.json) - hvert regnskab er en separat database. Ren fil-I/O, så den
+# kan bruges fra login.php før nogen database forbindes. Mangler filen, er det en installation med ét regnskab (filen
+# oprettes aldrig her). Ingen legitimation: MySQL-poster har kun db_name; resten kommer fra env.ini.
 
 // (testpakken - TINYCASH_TEST_DB, kun cli/cli-server: et eget register i temp-mappen; ellers registrerede account_manage.php
 // testkørslens MySQL-database som et regnskab i det rigtige inc/data/accounts.json)
@@ -29,21 +14,21 @@ define('ACCOUNTS_SQLITE_DIR', __DIR__ . '/data/accounts');
 // Læser hele registreringen. Returnerer altid et array (tomt hvis filen
 // mangler eller er ugyldig JSON) - aldrig false/null - så kaldere ikke
 // behøver egne isset/is_array-tjek før de looper over resultatet.
-function _account_read_all(): array {
-    if (!file_exists(ACCOUNTS_REGISTRY_FILE)) return [];
+// Registret læses én gang pr. forespørgsel (det slås op flere gange pr. sidevisning - forbindelse, notesblok, logo,
+// lagermapper - og én gang pr. fil i backup-listen); en ændring gennem _account_update_all() rydder cachen.
+function _account_read_all(bool $refresh = false): array {
+    static $cache = null;
+    if ($refresh) { $cache = null;  return []; }
+    if ($cache !== null) return $cache;
+    $cache = [];
+    if (!file_exists(ACCOUNTS_REGISTRY_FILE)) return $cache;
     $raw = @file_get_contents(ACCOUNTS_REGISTRY_FILE);
-    if ($raw === false || trim($raw) === '') return [];
+    if ($raw === false || trim($raw) === '') return $cache;
     $data = json_decode($raw, true);
-    return is_array($data) ? $data : [];
+    return $cache = (is_array($data) ? $data : []);
 }
 
-// RETTET: den oprindelige _account_write_all tog kun en flock om selve SKRIVningen - men kalderen (account_save)
-// havde allerede LÆST den daværende tilstand FØR låsen blev taget (via en helt separat _account_read_all). To
-// samtidige skriv-forsøg (fx to admin-faner der opretter hvert sit nye regnskab omtrent samtidig) kunne derfor
-// begge læse den samme udgangstilstand, hver tilføje deres egen post til deres EGEN kopi i hukommelsen, og den
-// sidste af de to skriv-låse ville overskrive den først skrevne ændring fuldstændigt (klassisk
-// tabt-opdatering-kapløb) - den tabte regnskabspost ville derefter være lige så usynlig/utilgængelig som det
-// oprindelige "regnskabet forsvandt fra login-vælgeren"-gap.
+// Læs, ændr og skriv under én flock - ellers kan to samtidige ændringer af registret overskrive hinanden.
 function _account_update_all(callable $mutator): bool {
     $dir = dirname(ACCOUNTS_REGISTRY_FILE);
     if (!is_dir($dir)) @mkdir($dir, 0755, true);
@@ -72,6 +57,7 @@ function _account_update_all(callable $mutator): bool {
     }
     flock($fp, LOCK_UN);
     fclose($fp);
+    _account_read_all(true);
     return $ok;
 }
 

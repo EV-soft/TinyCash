@@ -1,4 +1,4 @@
-<?php # /budget_edit.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /budget_edit.php v:1.3.4 d:2026-11-30 i:evs
 # NY FUNKTION (bruger-anmodet, "kan bogholderen ønske sig mere"): der findes
 # slet ingen budgetfunktion i systemet - report_income.php viste kun faktiske
 # tal, uden sammenligning til noget planlagt. Bevidst afgrænset til ÉT
@@ -15,7 +15,9 @@ require_once 'inc/audit.inc.php';
 
 $has_table = db_has_table($conn, 'account_budgets');
 
-$year = isset($_GET['year']) ? (int)$_GET['year'] : (int)substr(tc_fiscal_year_bounds($conn)[1], 0, 4);      // (det igangværende regnskabsår, opkaldt efter sit slutår)
+$year = (int)substr(tc_fiscal_year_bounds($conn)[1], 0, 4);      // (det igangværende regnskabsår, opkaldt efter sit slutår)
+// (?year=abc gav år 0 - og gem-handlerens tilbagefald var netop $year, så budgetterne blev gemt under år 0 og aldrig vist igen)
+if (isset($_GET['year']) && (int)$_GET['year'] >= 1900 && (int)$_GET['year'] <= 2200) $year = (int)$_GET['year'];
 $msg = ''; $err = '';
 
 if ($has_table && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_budgets'])) {
@@ -23,30 +25,28 @@ if ($has_table && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_bu
     if ($post_year < 1900 || $post_year > 2200) $post_year = (int)$year;      // (et ugyldigt år blev til år 0)
     $budgets = (array)($_POST['budget'] ?? []);
     $bad_budget = [];
+    $bud_fail = 0;      // (fejlede skrivninger blev meldt som "gemt")
     foreach ($budgets as $acc_id => $raw) {
         $acc_id = (int)$acc_id;
-        if (!tc_account_ok($conn, $acc_id)) continue;      // RETTET: et budget kunne gemmes på en konto der ikke findes
-        // RETTET: et TOMT felt blev gemt som budget 0 - på alle konti ved første gem. "Intet budget" og "budget 0"
-        // kunne så ikke skelnes, og resultatopgørelsen viste hver udgiftskonto som overskredet. Tomt = intet budget.
+        if (!tc_account_ok($conn, $acc_id)) continue;
+        // Tomt felt = intet budget (ikke 0) - ellers står hver konto som overskredet.
         if (trim((string)$raw) === '') {
-            DB::query($conn, "DELETE FROM account_budgets WHERE acc_id = $acc_id AND year = $post_year");
+            if (!DB::query($conn, "DELETE FROM account_budgets WHERE acc_id = $acc_id AND year = $post_year")) $bud_fail++;
             continue;
         }
-        // RETTET: "abc" eller "1000 kr" blev gemt som budget 0 - kontoen stod så som overskredet. Ugyldigt felt springes over.
-        $amount = tc_num($raw);
+        // Et ugyldigt beløb springes over (gemmes ikke som 0).
+        $amount = tc_money($raw);
         if ($amount === null) { $bad_budget[] = $acc_id; continue; }
-        // Nulstiller til 0 i stedet for at slette rækken helt ved et tomt felt -
-        // enklere at slå op/nulstille senere end at genskabe en slettet række.
         $exists = DB::num_rows(DB::query($conn, "SELECT 1 FROM account_budgets WHERE acc_id = $acc_id AND year = $post_year")) > 0;
-        if ($exists) {
-            DB::query($conn, "UPDATE account_budgets SET budget_amount = $amount WHERE acc_id = $acc_id AND year = $post_year");
-        } else {
-            DB::query($conn, "INSERT INTO account_budgets (acc_id, year, budget_amount) VALUES ($acc_id, $post_year, $amount)");
-        }
+        $bud_ok = $exists
+            ? DB::query($conn, "UPDATE account_budgets SET budget_amount = $amount WHERE acc_id = $acc_id AND year = $post_year")
+            : DB::query($conn, "INSERT INTO account_budgets (acc_id, year, budget_amount) VALUES ($acc_id, $post_year, $amount)");
+        if (!$bud_ok) $bud_fail++;
     }
     log_action($conn, 'UPDATE_ACCOUNT_BUDGETS', 'account_budgets', $post_year, null, ['year' => $post_year, 'accounts_updated' => count($budgets)]);
     $year = $post_year;
-    $msg = lang('@Budgets saved successfully');
+    if ($bud_fail) $err = lang('@Error saving to database:') . ' ' . htmlspecialchars((string)DB::error($conn));      // (MySQL-fejlen gentager den indtastede tekst)
+    else $msg = lang('@Budgets saved successfully');
     if ($bad_budget) $msg .= ' ' . sprintf(lang('@%d field(s) did not contain a valid amount and were not saved (account %s).'), count($bad_budget), implode(', ', $bad_budget));
 }
 
@@ -66,8 +66,7 @@ if (!$has_table) {
 }
 
 echo '<form method="get" style="max-width:900px; margin:10px auto 0 auto; display:flex; gap:10px; align-items:flex-end;">';
-echo '<div><label style="font-size:0.85em; font-weight:bold; display:block;">' . lang('@Year') . '</label>';
-echo '<input type="number" name="year" value="' . $year . '" style="width:100px; padding:6px;"></div>';
+htm_Field(icon: 'fa-calendar', labl: '@Year', name: 'year', valu: (string)$year, type: 'number', wdth: '130px');
 htm_Button(labl: '@Show', type: 'primary', attr: 'data-hint="'.lang('@Show budgets for this year').'"');
 echo '</form>';
 

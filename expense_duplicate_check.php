@@ -1,4 +1,4 @@
-<?php # /expense_duplicate_check.php v:1.0.0 d:2026-09-15 i:evs
+<?php # /expense_duplicate_check.php v:1.0.2 d:2026-11-27 i:evs
 # NY (bruger-anmodet, "kan bogholderen ønske sig mere"): lille JSON-endepunkt
 # der advarer - blokerer IKKE - hvis en udgift med samme leverandør, beløb og
 # dato allerede findes, FØR brugeren gemmer. Klassisk fejlkilde: en kvittering
@@ -11,7 +11,7 @@ require_once 'inc/db_connect.inc.php';
 header('Content-Type: application/json; charset=utf-8');
 
 $supplier   = trim($_GET['supplier'] ?? '');
-$amount     = isset($_GET['amount']) ? parse_dk_number($_GET['amount']) : 0.0;      // RETTET: "1.250,00" blev til 1,25 - dubletter over 999 kr. blev aldrig fundet
+$amount     = isset($_GET['amount']) ? parse_dk_money($_GET['amount']) : 0.0;      // (beløbsfeltet er et tekstfelt: "1.500" er tusind kr., som når udgiften gemmes - parse_dk_number gav 1,50)
 $exp_date   = $_GET['exp_date'] ?? '';
 $exclude_id = isset($_GET['exclude_id']) ? (int)$_GET['exclude_id'] : 0;
 

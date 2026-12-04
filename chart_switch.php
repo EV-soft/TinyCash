@@ -1,4 +1,4 @@
-<?php # /chart_switch.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /chart_switch.php v:1.3.2 d:2026-11-25 i:evs
 # Skift til Erhvervsstyrelsens standardkontoplan - guidet: 1) vælg afløsere og dato, 2) se planen (saldo-
 # overførsel, hvad der flyttes), 3) udfør. Al logik i inc/chart_switch.inc.php.
 $rLev = 3;
@@ -106,7 +106,7 @@ if ($cs_conf) {
     $type_txt = fn($t) => lang('@' . ucfirst((string)$t));
     $opt_txt = ['move' => lang('@Move your account to number'), 'takeover' => lang('@Your account becomes the standard account'),
                 'alt' => lang('@Import the standard account as number'), 'keep' => lang('@Do nothing (choose another replacement below)')];
-    echo '<h3 style="margin:14px 0 4px;"><i class="fa-solid fa-triangle-exclamation" style="color:var(--color-warning);"></i> '
+    echo '<h3 style="margin:14px 0 4px;"><i class="fa-solid fa-triangle-exclamation" style="color:var(--text-warning);"></i> '
        . sprintf(lang('@Numbers used by your own accounts (%d)'), count($cs_conf)) . '</h3>';
     htm_Note(lang('@The standard account cannot be imported while your account has its number. An account without postings can be moved; an account with the same content can become the standard account (it keeps its history, but earlier reports show the new name); otherwise the standard account can be imported under a free number - SAF-T still sees it as the standard account.'), 'margin:0 0 8px; line-height:1.5;');
     echo '<form method="post">' . csrf_field(false) . '<input type="hidden" name="switch_date" value="' . htmlspecialchars($date) . '">';
@@ -144,6 +144,10 @@ foreach ($std as $no => $s) $by_family[cs_family((string)$s['acc_type'])][$no] =
 $role_txt = ['conf_acc_bank' => lang('@Bank'), 'conf_acc_debitor' => lang('@Debitors'), 'conf_acc_creditor' => lang('@Creditors'), 'conf_acc_sales' => lang('@Sales'),
              'conf_acc_vat' => lang('@Output VAT'), 'conf_acc_purchase_vat' => lang('@Input VAT'), 'conf_acc_fx' => lang('@Currency Gain/Loss'), 'conf_acc_bad_debt' => lang('@Bad debt'), 'conf_acc_reminder_fee' => lang('@Reminder fees'), 'conf_acc_inventory' => lang('@Inventory'), 'conf_acc_stock_adjust' => lang('@Stock adjustment'),
              'conf_acc_oss_sales' => lang('@EU-OSS Sales Account'), 'conf_acc_oss_vat' => lang('@EU-OSS VAT Account'), 'conf_acc_ioss_sales' => lang('@IOSS Sales Account'), 'conf_acc_ioss_vat' => lang('@IOSS VAT Account')];
+// Løn- og periodiseringskontiene har deres navn i definitionen (ellers stod den interne nøgle, fx conf_acc_pay_salary)
+require_once __DIR__ . '/inc/payroll.inc.php';
+require_once __DIR__ . '/inc/accrual.inc.php';
+foreach (PAYROLL_ACCOUNTS + ACCRUAL_ACCOUNTS as $k => $d) $role_txt[$k] = lang($d[2]);
 echo '<form method="post">' . csrf_field(false);
 echo '<div style="display:flex; gap:10px; align-items:center; margin:8px 0 12px;"><label style="font-weight:bold;">' . lang('@Switch date') . ':</label>'
    . '<input type="date" name="switch_date" value="' . htmlspecialchars($date) . '" required style="padding:6px; border:1px solid var(--border-color); border-radius:4px;">'

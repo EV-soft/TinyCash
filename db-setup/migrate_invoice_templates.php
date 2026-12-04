@@ -1,4 +1,4 @@
-<?php # /db-setup/migrate_invoice_templates.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /db-setup/migrate_invoice_templates.php v:1.3.2 d:2026-11-20 i:evs
 chdir(dirname(__DIR__));
 require_once __DIR__ . '/../inc/auth.inc.php';
 if (!isset($_SESSION['user_role']) || $_SESSION['user_role'] !== 'admin') {
@@ -12,7 +12,7 @@ header('Content-Type: text/plain; charset=utf-8');
 // enkelt-produkter (auto-udfylder ÉN linje) eller "Dupliker faktura" (kræver
 // en allerede eksisterende faktura). Se invoice_template_action.php for
 // selve brugen (gem/indsæt fra invoice_edit.php).
-echo "Motor: $db_type\n\n";
+echo (sprintf(lang('@Engine: %s'), $db_type) . "\n\n");
 
 if (DB::is_sqlite()) {
     $has_table = DB::query($conn, "SELECT name FROM sqlite_master WHERE type='table' AND name='invoice_line_templates'");
@@ -23,7 +23,7 @@ if (DB::is_sqlite()) {
 }
 
 if ($has_table) {
-    echo "[SPRUNGET OVER] Tabellen 'invoice_line_templates' findes allerede.\n";
+    echo ('[' . lang('@SKIPPED') . '] ' . sprintf(lang("@The table '%s' already exists."), 'invoice_line_templates') . "\n");
 } else {
     if (DB::is_sqlite()) {
         $ok1 = DB::query($conn, "CREATE TABLE invoice_line_templates (
@@ -61,11 +61,11 @@ if ($has_table) {
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     }
     if ($ok1 && $ok2) {
-        echo "[OK] Tabellerne 'invoice_line_templates'/'invoice_line_template_items' oprettet.\n";
+        echo ('[OK] ' . lang("@The tables 'invoice_line_templates'/'invoice_line_template_items' were created.") . "\n");
     } else {
-        echo "[FEJL] " . DB::error($conn) . "\n";
+        echo ('[' . lang('@ERROR') . '] ') . DB::error($conn) . "\n";
     }
 }
 
-echo "\nFærdig. Ingen skabeloner findes endnu - opret dem fra invoice_edit.php.\n";
+echo ("\n" . lang('@Done. No templates exist yet - create them from invoice_edit.php.') . "\n");
 ?>

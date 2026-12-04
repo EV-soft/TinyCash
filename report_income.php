@@ -1,10 +1,5 @@
-<?php # /report_income.php v:1.3.1 d:2026-09-15 i:evs
-# RETTET 2026-08-15: rapporten hentede FØR omsætning direkte fra
-# invoices/invoice_lines (status='paid') og udgifter fra den afkoblede
-# transactions-tabel, som expense_edit.php (det rigtige udgiftsflow) aldrig
-# skriver til - tallene afspejlede derfor IKKE den faktiske bogføring
-# (journal+ledger). Henter nu alt fra ledger/journal, ligesom resten af
-# systemets rapporter og posteringer. Se regnskabsloven-analysen 2026-08-15.
+<?php # /report_income.php v:1.3.3 d:2026-11-30 i:evs
+# Resultatopgørelsen hentes fra journal/ledger - den faktiske bogføring.
 require_once 'inc/auth.inc.php';
 require_once 'inc/db_connect.inc.php';
 require_once 'inc/menu.inc.php';
@@ -21,13 +16,13 @@ $currency = $s['currency'] ?? 'DKK';
 // db-setup/migrate_account_budgets.php - ét årligt beløb pr. konto, se budget_edit.php). Standard er stadig HELE
 // bogføringen (ingen filter, uændret fra før), præcis som banneret nedenfor allerede forklarer -
 // budget-sammenligningen vises kun når et konkret årstal vælges.
-$year_filter = (isset($_GET['year']) && trim($_GET['year']) !== '') ? (int)$_GET['year'] : null;
+$year_filter = (isset($_GET['year']) && is_string($_GET['year']) && trim($_GET['year']) !== '') ? (int)$_GET['year'] : null;
+if ($year_filter !== null && ($year_filter < 1900 || $year_filter > 2200)) $year_filter = null;      // ("abc" gav år 0 og en tom rapport - som budget_edit.php)
 // Året er regnskabsåret der slutter i det år (et forskudt regnskabsår 1/7-30/6 blev før skåret over ved nytår)
 [$fy_start, $fy_end] = $year_filter ? tc_fiscal_year_of($conn, $year_filter) : ['', ''];
 $date_sql = $year_filter ? "j.jou_date BETWEEN '$fy_start' AND '$fy_end'" : '1=1';
-// RETTET: årsafslutningens lukkepostering (dateret på årets sidste dag) nulstiller netop indtægts- og
-// udgiftskontiene - talte den med, viste et LUKKET år omsætning 0 og udgifter 0 (og "hele perioden" kun
-// det åbne år). Samme udelukkelse som trial_balance.php og inc/annual_report.lib.php.
+// Årsafslutningens lukkepostering nulstiller indtægts- og udgiftskontiene - den udelukkes (som trial_balance.php og
+// inc/annual_report.lib.php).
 $date_sql .= " AND (j.trans_type IS NULL OR j.trans_type != 'year_end_close')";
 
 $has_budget_table = db_has_table($conn, 'account_budgets');
@@ -65,7 +60,7 @@ $res_costs = DB::query($conn, "
     JOIN accounts a ON l.acc_id = a.acc_id
     WHERE a.acc_type = 'expense' AND $date_sql
     GROUP BY a.acc_id, a.acc_name
-    HAVING SUM(l.amount) != 0
+    HAVING ROUND(SUM(l.amount), 2) != 0
     ORDER BY a.acc_id ASC");
 
 // Moms: de to specifikke, konfigurerede momskonti - IKKE en generisk
@@ -111,8 +106,7 @@ if ($show_budget_cols) {
 echo "<div style='max-width:900px; margin:0 auto;'>";
 
     echo '<form method="get" style="display:flex; gap:10px; align-items:flex-end; margin-bottom:15px;">';
-    echo '<div><label style="font-size:0.85em; font-weight:bold; display:block;">' . lang('@Year') . '</label>';
-    echo '<input type="number" name="year" value="' . htmlspecialchars((string)($_GET['year'] ?? '')) . '" placeholder="' . lang('@All Time') . '" style="width:110px; padding:6px;"></div>';
+    htm_Field(icon: 'fa-calendar', labl: '@Year', name: 'year', valu: (string)($_GET['year'] ?? ''), type: 'number', plho: '@All Time', wdth: '140px');
     htm_Button(labl: '@Show', type: 'primary', attr: 'data-hint="'.lang('@Show the income statement for this year, or leave empty for all-time').'"');
     // NYT: denne side bygger selv sin tabel i hånden (ikke htm_Table), som ellers ville have givet en gratis
     // $expo-CSV-knap - se report_income_export.php, der genberegner PRÆCIS samme forespørgsler ud fra samme
@@ -136,7 +130,7 @@ echo "<div style='max-width:900px; margin:0 auto;'>";
     htm_Card_(lang('@Official Income Statement') . ($year_filter ? ' - ' . $year_filter . ($fy_start !== "$year_filter-01-01" ? ' (' . date(CONF_DATE_FORMAT, strtotime($fy_start)) . ' - ' . date(CONF_DATE_FORMAT, strtotime($fy_end)) . ')' : '') : ''), '600');
     ?>
     <table style="width:100%; border-collapse:collapse; font-family:sans-serif;">
-        <tr style="background:#f8f9fa; font-weight:bold; border-bottom: 2px solid #dee2e6;">
+        <tr style="background:#f8f9fa; color:#333; font-weight:bold; border-bottom: 2px solid #dee2e6;">
             <td style="padding:15px; text-transform: uppercase;"><?php echo lang('@REVENUE'); ?></td>
             <td style="padding:15px; text-align:right; color:#27ae60;">
                 <?php echo fmt_dk($revenue) . " " . $currency; ?>
@@ -149,7 +143,7 @@ echo "<div style='max-width:900px; margin:0 auto;'>";
 
         <tr style="height:10px;"><td colspan="<?php echo $show_budget_cols ? 4 : 2; ?>"></td></tr>
 
-        <tr style="background:#f8f9fa; font-weight:bold; border-bottom: 2px solid #dee2e6;">
+        <tr style="background:#f8f9fa; color:#333; font-weight:bold; border-bottom: 2px solid #dee2e6;">
             <td style="padding:15px; text-transform: uppercase;"><?php echo lang('@COSTS'); ?></td>
             <td style="padding:15px; text-align:right;"><?php echo lang('@AMOUNT'); ?></td>
             <?php if ($show_budget_cols): ?>
@@ -215,7 +209,7 @@ echo "<div style='max-width:900px; margin:0 auto;'>";
             </span>
         </div>
 
-        <div style="display:flex; justify-content: space-between; font-size:1.3em; font-weight:bold; background: #fdfdfd; padding: 10px; border-radius: 4px;">
+        <div style="display:flex; justify-content: space-between; font-size:1.3em; font-weight:bold; background: #fdfdfd; color:#2c3e50; padding: 10px; border-radius: 4px;">
             <span><?php echo ($vat_to_pay >= 0) ? lang('@VAT to pay:') : lang('@VAT to receive:'); ?></span>
             <span style="color:<?php echo ($vat_to_pay >= 0) ? '#e67e22' : '#27ae60'; ?>;">
                 <?php echo fmt_dk(abs($vat_to_pay)) . " " . $currency; ?>

@@ -16,12 +16,14 @@
     "company_id": {
         "label": "@Chamber of Commerce number (KvK)",
         "short": "KvK",
+        "example": "12345678",
         "regex": "^[0-9]{8}$",
         "registry": null,
         "checksum": null
     },
     "vat_id": {
         "prefix": "NL",
+        "example": "NL123456789B01",
         "regex": "^NL[0-9]{9}B[0-9]{2}$"
     },
     "zip": {

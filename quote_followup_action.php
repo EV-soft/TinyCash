@@ -1,4 +1,4 @@
-<?php # /quote_followup_action.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /quote_followup_action.php v:1.3.2 d:2026-11-24 i:evs
 # NY FUNKTION (bruger-anmodet, "kan bogholderen ønske sig mere"): sender en
 # opfølgnings-mail for et sendt, udløbet/snart-udløbende tilbud
 # (quote_followup.php) og opdaterer followup_sent_at/followup_count. Samme
@@ -21,8 +21,8 @@ function send_single_followup($conn, array $s, int $id): string {
 
     $sql = "SELECT q.quote_id, q.quote_no, q.valid_until, q.status, q.followup_count, q.followup_sent_at, q.cust_id,
                    c.cust_name, c.cust_email" . (il_column_exists($conn, 'customers', 'cust_language') ? ", c.cust_language" : "") . ",
-                   (SELECT COALESCE(SUM(quantity * price_each * (100 + line_vat_rate) / 100.0), 0) FROM quote_lines WHERE quote_id = q.quote_id) AS total
-            FROM quotes q JOIN customers c ON q.cust_id = c.cust_id WHERE q.quote_id = $id";
+                   " . quote_incl_sql() . " AS total
+            FROM quotes q JOIN customers c ON q.cust_id = c.cust_id WHERE q.quote_id = $id AND " . customers_active_filter($conn, 'c.');      // (ikke en kunde i papirkurven)
     $q = DB::fetch_assoc(DB::query($conn, $sql));
 
     // Kun sendte tilbud med en mailadresse kan følges op på - et draft/
@@ -46,7 +46,7 @@ function send_single_followup($conn, array $s, int $id): string {
         return 'already_sent_today';
     }
 
-    // RETTET: opfølgningen blev skrevet på den indloggede brugers sprog, ikke kundens - se reminder_action.php
+    // Opfølgningen skrives på kundens sprog (som reminder_action.php).
     $fu_lang_orig = $_SESSION['lang'] ?? 'da';
     require_once __DIR__ . '/inc/doc_paper.inc.php';
     $q['cust_language'] = doc_customer_lang($conn, (int)$q['cust_id']);      // (udenlandsk kunde uden valgt sprog: engelsk)

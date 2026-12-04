@@ -1,11 +1,12 @@
-<?php # /db-setup/demo_data_extended.core.php v:1.0.0 d:2026-11-05 i:evs
+<?php # /db-setup/demo_data_extended.core.php v:1.0.2 d:2026-11-30 i:evs
 # Udvidede demodata (bruger-anmodet: "data der muliggør aftestning af alt"): et samlet eventyr-scenarie, så hver side
 # og hvert flow har noget at vise - betalte, delvist betalte, forfaldne og rykkede fakturaer, EUR-faktura, rabat,
 # kreditnota, afskrivning, tilbud i alle statusser, leverandører med betalingsfil, udgifter (betalt, skyldig, splittet),
-# faste fakturaer/udgifter, timer, budgetter, banklinjer til afstemning, bankregler, linjeskabelon, kontaktpersoner.
+# faste fakturaer/udgifter, timer, budgetter, banklinjer til afstemning, bankregler, linjeskabelon, kontaktpersoner,
+# løn (medarbejdere og lønbilag), udgift fordelt på projekter, leverandørkreditnota, manuel postering med projektkode.
 # Bogfører gennem appens egne funktioner (invoice_post, invoice_register_payment, reconcile_one_bank_line,
 # invoice_create_credit, ledger_post), så tallene hænger sammen som i virkeligheden. Datoer er relative til i dag,
-# så "forfalden" og "udløber snart" passer, når scriptet køres. Kører kun én gang pr. regnskab (settings-markør);
+# så "forfalden" og "udløber snart" passer, når scriptet køres. Hvert scenarie kun én gang pr. regnskab (settings-liste);
 # et scenarie hvis tabel/kolonne mangler (migration ikke kørt), springes over.
 require_once __DIR__ . '/../inc/php2htm.lib.php';
 require_once __DIR__ . '/../inc/audit.inc.php';
@@ -67,11 +68,8 @@ function dx_expense($conn, array $e): int {
         'due_date' => $paid ? null : ($e['due'] ?? null), 'paid_date' => $paid ? $e['date'] : null,
         'created_by' => 1, 'is_cancelled' => 0,
     ]);
-    foreach ($e['lines'] ?? [] as $l) dx_insert($conn, 'expense_lines', ['exp_id' => $exp_id, 'account_id' => $l[0], 'amount' => $l[1], 'line_vat_rate' => $e['vat'] ?? 25, 'description' => $l[2] ?? null]);
-    $cb = journal_created_by_sql($conn);
-    $txt = DB::escape($conn, "Udgift ID $exp_id: " . ($income ? 'Indtægt' : 'Udgift') . ': ' . $e['supplier'] . (!empty($e['desc']) ? ' - ' . $e['desc'] : ''));
-    DB::query($conn, "INSERT INTO journal (jou_date, voucher_no, jou_text, trans_type, currency{$cb['col']}) VALUES ('{$e['date']}', $voucher, '$txt', 'expense', '" . DB::escape($conn, setting('currency', 'DKK')) . "'{$cb['val']})");
-    $jou_id = (int)DB::insert_id($conn);
+    foreach ($e['lines'] ?? [] as $l) dx_insert($conn, 'expense_lines', ['exp_id' => $exp_id, 'account_id' => $l[0], 'amount' => $l[1], 'line_vat_rate' => $e['vat'] ?? 25, 'description' => $l[2] ?? null, 'proj_id' => $l[3] ?? null]);
+    [$jou_id] = journal_insert($conn, (string)$e['date'], "Udgift ID $exp_id: " . ($income ? 'Indtægt' : 'Udgift') . ': ' . $e['supplier'] . (!empty($e['desc']) ? ' - ' . $e['desc'] : ''), 'expense', (int)$voucher);
     $sign = $income ? -1 : 1;
     $vat_acc  = $income ? (int)($s['conf_acc_vat'] ?? 6900) : (int)($s['conf_acc_purchase_vat'] ?? 6910);
     $counter  = $paid ? (int)($s['conf_acc_bank'] ?? 5000) : (int)($s['conf_acc_creditor'] ?? 4000);
@@ -90,7 +88,9 @@ function dx_expense($conn, array $e): int {
 // $log(tekst) skriver en linje i rapporten. Returnerer [ok, fejl].
 function seed_demo_data_extended($conn, ?callable $log = null): array {
     $log = $log ?? function (string $t) { echo $t . "\n"; };
-    if (setting(DX_MARKER, '') !== '') { $log('Udvidede demodata findes allerede (version ' . setting(DX_MARKER) . ') - intet gjort.'); return [0, 0]; }
+    // (markøren stoppede før hele scriptet - så kom nye scenarier aldrig med på et regnskab, der allerede havde demodata.
+    // Har regnskabet markøren, men ingen liste over gennemførte scenarier, er de oprindelige lavet: kun nye køres)
+    $dx_legacy = setting(DX_MARKER, '') !== '' && (json_decode((string)setting('demo_extended_done', '[]'), true) ?: []) === [];
     if (is_date_locked($conn, dx_date(-120))) { $log('STOP: der er en låsedato inden for de sidste 120 dage - demodata bogføres i den periode.'); return [0, 1]; }
     $ok = 0;  $err = 0;
     // Hvert scenarie i sin egen transaktion - undtagen dem med bankafstemning ($tx = false): reconcile_one_bank_line()
@@ -99,8 +99,8 @@ function seed_demo_data_extended($conn, ?callable $log = null): array {
     // Hvert gennemført scenarie huskes (settings 'demo_extended_done'), så en ny kørsel efter migrationen kun tager resten
     $skip = 0;
     $done = json_decode((string)setting('demo_extended_done', '[]'), true) ?: [];
-    $step = function (string $name, callable $fn, bool $tx = true) use ($conn, $log, &$ok, &$err, &$skip, &$done) {
-        if (in_array($name, $done, true)) { $log("FINDES $name"); return; }
+    $step = function (string $name, callable $fn, bool $tx = true, bool $new = false) use ($conn, $log, &$ok, &$err, &$skip, &$done, $dx_legacy) {
+        if (in_array($name, $done, true) || ($dx_legacy && !$new)) { $log("FINDES $name"); return; }
         if ($tx) DB::begin_transaction($conn);
         try {
             $fn();
@@ -329,6 +329,71 @@ function seed_demo_data_extended($conn, ?callable $log = null): array {
         $t = dx_insert($conn, 'invoice_line_templates', ['name' => 'Eventyrpakke (standard)', 'created_by' => 1, 'created_at' => date('Y-m-d H:i:s')]);
         foreach ([0, 1] as $n) { $p = $prod($n); dx_insert($conn, 'invoice_line_template_items', ['template_id' => $t, 'line_text' => $p['prod_name'], 'quantity' => 1, 'price_each' => $p['prod_price'], 'line_vat_rate' => 25, 'prod_id' => $p['prod_id'], 'discount_pct' => $n ? 10 : 0]); }
     });
+
+
+    // --- Nye scenarier (2026-11-23): løn, udgift fordelt på projekter, leverandørkreditnota, manuel postering med
+    // projektkode, bankregel med æøå. Kører også på et regnskab, der allerede har de øvrige demodata ($new = true).
+    $sup_id = fn(string $name) => (int)(DB::fetch_row(DB::prepare_and_execute($conn, "SELECT supplier_id FROM suppliers WHERE supplier_name = ? ORDER BY supplier_id LIMIT 1", [$name]))[0] ?? 0) ?: null;
+    $exp_acc = fn(int $a) => tc_account_ok($conn, $a) ? $a : (int)(DB::fetch_row(DB::query($conn, "SELECT MIN(acc_id) FROM accounts WHERE acc_type = 'expense'"))[0]);
+    $demo_proj = function (string $no, string $desc) use ($conn, $cust) {
+        $id = (int)(DB::fetch_row(DB::prepare_and_execute($conn, "SELECT proj_id FROM projects WHERE proj_no = ?", [$no]))[0] ?? 0);
+        return $id ?: dx_insert($conn, 'projects', ['proj_no' => $no, 'cust_id' => $cust(0), 'proj_start' => dx_date(-60), 'proj_description' => $desc, 'is_active' => 1, 'default_hourly_rate' => 850]);
+    };
+
+    // 12. Løn: medarbejdere (CPR, erstatningspersonnummer, fratrådt) og lønbilag (udbetalt, skyldigt med projekt, annulleret)
+    $step('Lønmodul: medarbejdere og lønbilag', function () use ($conn, $set, $demo_proj) {
+        require_once __DIR__ . '/../inc/payroll.inc.php';
+        foreach (payroll_ensure_schema($conn, DB::is_sqlite()) as $l) if (str_starts_with($l, '[' . lang('@ERROR'))) throw new Exception($l);
+        $set('module_payroll', '1');
+        $emp = function (array $r, string $cpr) use ($conn) {
+            $r += ['is_active' => 1, 'created_at' => date('Y-m-d H:i:s')];
+            if ($cpr !== '') $r['emp_cpr'] = payroll_cpr_encrypt($cpr);
+            return dx_insert($conn, 'employees', $r);
+        };
+        $a = $emp(['emp_no' => 'D01', 'emp_name' => 'Askepot Hansen', 'emp_email' => 'askepot@eventyr.example', 'emp_reg_no' => '1234', 'emp_account_no' => '0012345678', 'emp_start' => dx_date(-400)], '0101901234');
+        $k = $emp(['emp_no' => 'D02', 'emp_name' => 'Klods-Hans Jensen (udenlandsk, erstatningspersonnummer)', 'emp_start' => dx_date(-200)], '6101851234');
+        $emp(['emp_no' => 'D03', 'emp_name' => 'Rapunzel Tårnby (fratrådt)', 'emp_start' => dx_date(-700), 'emp_end' => dx_date(-90), 'is_active' => 0], '');
+        $prev = date('Y-m', strtotime('first day of last month'));  $prev_end = date('Y-m-t', strtotime('first day of last month'));
+        $cur  = date('Y-m');  $today = date('Y-m-d');
+        $slip = fn(int $e, string $per, string $d, float $g, float $atax, bool $paid, int $proj = 0) => payroll_post($conn, [
+            'emp_id' => $e, 'period' => $per, 'pay_date' => $d, 'gross' => $g, 'am_contrib' => round($g * 0.08, 2), 'a_tax' => $atax,
+            'atp_emp' => 99, 'atp_er' => 198, 'pension_emp' => round($g * 0.04, 2), 'pension_er' => round($g * 0.08, 2), 'holiday_pay' => round($g * 0.125, 2),
+            'paid_now' => $paid ? 1 : 0, 'bank_acc' => 0, 'proj_id' => $proj, 'note' => 'Demodata']);
+        $slip($a, $prev, $prev_end, 32000, 8900, true);                     // forrige måned, udbetalt fra banken
+        $slip($k, $prev, $prev_end, 24000, 6100, true);
+        $slip($a, $cur, $today, 32000, 8900, false, (int)$demo_proj('DEMO-' . date('Y') . '-01', 'Ombygning af slottet (demo)'));      // skyldig, på projekt
+        payroll_cancel($conn, $slip($k, $cur, $today, 2400, 600, false));    // fejlregistreret og annulleret
+    }, true, true);
+
+    // 13. Udgift fordelt på to projekter (projekt pr. linje)
+    $step('Udgift fordelt på to projekter', function () use ($conn, $demo_proj, $sup_id, $exp_acc) {
+        $p1 = $demo_proj('DEMO-' . date('Y') . '-01', 'Ombygning af slottet (demo)');
+        $p2 = $demo_proj('DEMO-' . date('Y') . '-02', 'Nyt tag på bagerbutikken (demo)');
+        dx_expense($conn, ['date' => dx_date(-7), 'supplier' => 'Trolden Transport', 'supplier_id' => $sup_id('Trolden Transport'), 'account_id' => $exp_acc(2400),
+            'amount' => 5000, 'desc' => 'Kranleje fordelt på to projekter', 'paid' => true, 'proj_id' => $p1,
+            'lines' => [[$exp_acc(2400), 3000, 'Kran til slottet', $p1], [$exp_acc(2400), 2000, 'Kran til bageriet', $p2]]]);
+    }, true, true);
+
+    // 14. Leverandørkreditnota (negativ skyldig udgift) - vises som advarsel i betalingsfilen
+    $step('Leverandørkreditnota (skal trækkes fra betalingen)', function () use ($conn, $sup_id, $exp_acc) {
+        dx_expense($conn, ['date' => dx_date(-3), 'supplier' => 'Klokkestøberiet ApS', 'supplier_id' => $sup_id('Klokkestøberiet ApS'), 'account_id' => $exp_acc(2220),
+            'amount' => -750, 'desc' => 'Kreditnota: for meget faktureret på vindebroen', 'due' => dx_date(4)]);
+    }, true, true);
+
+    // 15. Manuel postering med projektkode (tæller i projektoversigten)
+    $step('Manuel postering med projektkode', function () use ($conn, $demo_proj, $exp_acc) {
+        $p = $demo_proj('DEMO-' . date('Y') . '-02', 'Nyt tag på bagerbutikken (demo)');
+        [$j] = journal_insert($conn, dx_date(-4), 'Demo: materialer fra lageret til bagerens tag', 'manual', null, (int)$p);
+        ledger_post($conn, $j, $exp_acc(2100), 1800);
+        ledger_post($conn, $j, (int)setting('conf_acc_bank', 5000), -1800);
+    }, true, true);
+
+    // 16. Bankregel og banklinje med æøå (store/små bogstaver: "ØRSTED" og "Ørsted" er samme regel)
+    $step('Bankregel med æøå', function () use ($conn, $exp_acc) {
+        dx_need_table($conn, 'bank_match_rules');
+        if (!bank_rule_exists($conn, 'Ørsted')) dx_insert($conn, 'bank_match_rules', ['pattern' => 'Ørsted', 'acc_id' => $exp_acc(2300), 'created_by' => 1, 'created_at' => date('Y-m-d H:i:s')]);
+        dx_bank_line($conn, dx_date(-2), 'ØRSTED SALG & SERVICE A/S', -1325.50);
+    }, true, true);
 
     // Markøren sættes kun, når intet manglede - så kan scriptet køres igen efter migrationen og tage resten
     if ($skip === 0) $set(DX_MARKER, '1 (' . date('Y-m-d') . ')', false);

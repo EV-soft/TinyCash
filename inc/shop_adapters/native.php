@@ -1,4 +1,4 @@
-<?php # /inc/shop_adapters/native.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /inc/shop_adapters/native.php v:1.3.2 d:2026-11-24 i:evs
 # Adapter "TinyCash JSON": TinyCash' eget format (det webhook_invoice.php altid har taget imod) - udvidet med
 # returneringer, linjetyper uden varenummer, priser inkl. moms, betalt-flag, dato og total. Bagudkompatibel:
 # de gamle felter (sku, quantity, price_each, vat_rate) virker uændret.
@@ -24,9 +24,7 @@
 #   "note": "..."
 # }
 
-// RETTET: (float) af et beløb sendt som TEKST med decimalkomma ("12,50") gav 12 - ørerne forsvandt stille - og
-// (bool) af teksten "false" gav SAND (ordren blev registreret som betalt). Tal og ja/nej læses nu robust.
-// shop_num() / shop_bool() bor nu i inc/shop.inc.php (fælles for alle adaptere)
+// shop_num() / shop_bool() (inc/shop.inc.php, fælles for alle adaptere) læser "12,50" og "false" korrekt.
 
 function shop_adapter_native(string $raw, array $headers, array $shop): array {
     $p = json_decode($raw, true);

@@ -1,16 +1,7 @@
-<?php # /backup_test_restore.php v:1.3.1 d:2026-09-15 i:evs
-# NY FUNKTION (bruger-anmodet, "kan bogholderen ønske sig mere", runde 30):
-# backup_restore_worker.php's gendannelse er reelt DESTRUKTIV på den rigtige
-# database (DROP TABLE + import, se dens egen kommentar) - der fandtes
-# ingen måde at bekræfte at en backup-fil rent faktisk KAN gendannes, uden
-# at være klar til at overskrive alt. Denne side importerer i stedet den
-# uploadede dump til en HELT NY, midlertidig SQLite-fil (en separat PDO-
-# forbindelse, aldrig $conn/$pdo/$db) og verificerer den - rører ALDRIG den
-# rigtige database. KUN SQLite: en MySQL-testgendannelse ville kræve
-# CREATE DATABASE-rettigheder, som den almindelige forbindelseskonto ikke
-# nødvendigvis har på delt hosting - vises i stedet en tydelig, ærlig
-# "ikke understøttet"-besked (samme "aldrig lad som om noget virker, når
-# det ikke gør"-princip som resten af sessionen).
+<?php # /backup_test_restore.php v:1.3.4 d:2026-11-30 i:evs
+# Testgendannelse: importerer en backup til en NY, midlertidig SQLite-fil (egen PDO-forbindelse) og verificerer den -
+# rører aldrig den rigtige database. Kun SQLite: en MySQL-test kræver CREATE DATABASE-rettighed, som delt hosting
+# sjældent giver - så siger siden det ærligt.
 set_time_limit(300);
 require_once 'inc/auth.inc.php';
 require_once 'inc/db_connect.inc.php';
@@ -27,9 +18,7 @@ function btr_cleanup($dir) {
         new RecursiveDirectoryIterator($dir, RecursiveDirectoryIterator::SKIP_DOTS),
         RecursiveIteratorIterator::CHILD_FIRST
     );
-    // RETTET: @ foran unlink/rmdir - en enkelt fil Windows endnu ikke har frigivet sin lås på (fx SQLite's egen
-    // -journal-fil, lige efter forbindelsen er lukket) må ikke kunne stoppe HELE den rekursive oprydning halvvejs
-    // og efterlade resten af den midlertidige mappe liggende.
+    // @ foran unlink/rmdir: en fil Windows endnu ikke har frigivet (fx SQLite's -journal) må ikke stoppe oprydningen.
     foreach ($files as $fileinfo) {
         $fileinfo->isDir() ? @rmdir($fileinfo->getRealPath()) : @unlink($fileinfo->getRealPath());
     }
@@ -42,8 +31,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['backup_file'])) {
     if (!DB::is_sqlite()) {
         $result = ['ok' => false, 'message' => lang('@Test restore is only supported for SQLite installations - a MySQL test would require CREATE DATABASE privileges the normal connection account may not have.')];
     } else {
-        $extractDir = 'temp_test_restore/';
-        if (!is_dir($extractDir)) mkdir($extractDir, 0755);
+        // Under temp_restore/, hvis .htaccess spærrer webadgang - temp_test_restore/ havde ingen, og det ukrypterede dump og
+        // test-databasen lå frit tilgængelige, mens testen kørte
+        $extractDir = 'temp_restore/test_restore/';
+        btr_cleanup($extractDir);      // (rester fra en afbrudt test må ikke blandes ind)
+        if (!is_dir($extractDir)) mkdir($extractDir, 0755, true);
 
         $zip = new ZipArchive();
         if ($zip->open($_FILES['backup_file']['tmp_name']) !== TRUE) {
@@ -66,10 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['backup_file'])) {
                     try {
                         $testPdo = new PDO('sqlite:' . $testDbPath);
                         $testPdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-                        // RETTET: uden en eksplicit transaktion udfører SQLite en fsync-tung commit PR. enkelt
-                        // INSERT i dumpet - et dump med blot nogle få hundrede rækker tog over 80 sekunder at
-                        // importere. En engangs BEGIN/COMMIT omkring HELE importen gør det til én samlet commit i
-                        // stedet, konsekvent hurtigere.
+                        // Én transaktion om hele importen - ellers laver SQLite en fsync pr. INSERT (minutter for få hundrede rækker).
                         $testPdo->exec('PRAGMA synchronous = OFF');
                         $testPdo->beginTransaction();
                         $testPdo->exec($sql);
@@ -97,7 +86,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['backup_file'])) {
                             $result = ['ok' => true, 'message' => lang('@This backup imported successfully into a temporary, isolated database and all core tables are queryable. Your live database was never touched.'), 'tables' => $tables];
                         }
                     } catch (Exception $e) {
-                        $result = ['ok' => false, 'message' => lang('@The dump failed to import:') . ' ' . $e->getMessage()];
+                        $result = ['ok' => false, 'message' => lang('@The dump failed to import:') . ' ' . htmlspecialchars($e->getMessage())];      // (fejlen citerer et stykke af dumpen - kundenavne m.m. - og vises som HTML)
                     }
                     btr_cleanup($extractDir);
                 }

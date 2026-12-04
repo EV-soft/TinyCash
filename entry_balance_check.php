@@ -1,4 +1,4 @@
-<?php # /entry_balance_check.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /entry_balance_check.php v:1.3.2 d:2026-11-24 i:evs
 # Bilagsbalance-kontrol: verificerer at HVERT ENKELT bilag (jou_id) selv
 # balancerer til 0 - en mere finkornet kontrol end trial_balance.php's
 # aggregerede primo/ultimo-tjek. To ubalancerede bilag kan sagtens udligne
@@ -41,7 +41,7 @@ if ($bad_res) {
     while ($r = DB::fetch_assoc($bad_res)) {
         $lines = [];
         if ((int)$r['line_count'] > 0) {
-            // RETTET: LEFT JOIN - også linjer på en konto der ikke findes i kontoplanen vises
+            // LEFT JOIN - også linjer på en konto, der ikke findes i kontoplanen.
             $lres = DB::query($conn, "SELECT l.acc_id, COALESCE(a.acc_name, '" . DB::escape($conn, '⚠ ' . lang('@not in the chart of accounts')) . "') AS acc_name, l.amount
                 FROM ledger l LEFT JOIN accounts a ON l.acc_id = a.acc_id
                 WHERE l.jou_id = " . (int)$r['jou_id'] . " ORDER BY l.led_id ASC");

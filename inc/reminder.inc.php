@@ -1,4 +1,4 @@
-<?php # /inc/reminder.inc.php v:1.0.0 d:2026-11-04 i:evs
+<?php # /inc/reminder.inc.php v:1.0.2 d:2026-11-28 i:evs
 // Fælles for rykkermailen (reminder_action.php) og rykkerblanketten (reminder_view.php): fakturaens rykkerdata,
 // restbeløb, gebyr efter renteloven § 9b og teksten - så mail og blanket altid siger det samme.
 
@@ -23,17 +23,17 @@ function rf_ensure_schema($conn, bool $is_sqlite): array {
             : "CREATE TABLE invoice_fees (fee_id INT AUTO_INCREMENT PRIMARY KEY, inv_id INT NOT NULL, fee_date DATE NOT NULL,
                    amount DECIMAL(12,2) NOT NULL, reminder_no INT, voucher_no INT, created_by INT, created_at DATETIME, INDEX (inv_id)
                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-        $out[] = $ok ? "[OK] Tabellen 'invoice_fees' oprettet - rykkergebyrer bogføres nu." : "[FEJL] invoice_fees: " . DB::error($conn);
+        $out[] = $ok ? ('[OK] ' . lang("@The table 'invoice_fees' was created - reminder fees are now posted.")) : ('[' . lang('@ERROR') . '] invoice_fees: ') . DB::error($conn);
     } else {
-        $out[] = "[SPRUNGET OVER] Tabellen 'invoice_fees' findes allerede.";
+        $out[] = ('[' . lang('@SKIPPED') . '] ' . sprintf(lang("@The table '%s' already exists."), 'invoice_fees'));
     }
     $acc = rf_account($conn);
     if (tc_account_ok($conn, $acc)) {
-        $out[] = "[SPRUNGET OVER] Gebyrkontoen $acc findes allerede.";
-    } elseif (DB::insert($conn, 'accounts', ['acc_id' => $acc, 'acc_name' => 'Rykkergebyrer', 'acc_type' => 'income', 'vat_rate' => 0])) {
-        $out[] = "[OK] Konto $acc 'Rykkergebyrer' (indtægt, momsfri) oprettet.";
+        $out[] = ('[' . lang('@SKIPPED') . '] ' . sprintf(lang('@The fee account %s already exists.'), $acc));
+    } elseif (DB::insert($conn, 'accounts', ['acc_id' => $acc, 'acc_name' => lang('@Reminder fees'), 'acc_type' => 'income', 'vat_rate' => 0])) {      // (kontonavnet var dansk i alle lande)
+        $out[] = '[OK] ' . sprintf(lang("@Account %s '%s' (income, VAT exempt) created."), $acc, lang('@Reminder fees'));
     } else {
-        $out[] = "[FEJL] Konto $acc: " . DB::error($conn);
+        $out[] = ('[' . lang('@ERROR') . '] ' . sprintf(lang('@Account %s:'), $acc) . ' ') . DB::error($conn);
     }
     return $out;
 }
@@ -47,18 +47,12 @@ function rf_post_fee_steps($conn, int $inv_id, float $amount, int $reminder_no, 
     if ($amount <= 0) return 0;
     $inv = DB::fetch_assoc(DB::query($conn, "SELECT invoice_no FROM invoices WHERE inv_id = $inv_id"));
     if (!$inv) throw new Exception(lang('@The invoice does not exist.'));
-    $voucher = next_voucher_no($conn);
-    $cb  = journal_created_by_sql($conn);
-    $txt = DB::escape($conn, sprintf(lang('@Reminder fee, reminder no. %d, invoice #%s'), $reminder_no, $inv['invoice_no']));
-    if (DB::query($conn, "INSERT INTO journal (jou_date, jou_text, trans_type, voucher_no, currency{$cb['col']})
-                          VALUES ('" . DB::escape($conn, $date) . "', '$txt', 'reminder_fee', $voucher, '" . DB::escape($conn, setting('currency', 'DKK')) . "'{$cb['val']})") === false) {
-        throw new Exception(DB::error($conn));
-    }
-    $jou = (int)DB::insert_id($conn);
+    [$jou, $voucher] = journal_insert($conn, $date, sprintf(lang('@Reminder fee, reminder no. %d, invoice #%s'), $reminder_no, $inv['invoice_no']), 'reminder_fee');
     ledger_post($conn, $jou, (int)setting('conf_acc_debitor', 8100), $amount);
     ledger_post($conn, $jou, rf_account($conn), -$amount);
-    DB::insert($conn, 'invoice_fees', ['inv_id' => $inv_id, 'fee_date' => $date, 'amount' => $amount, 'reminder_no' => $reminder_no,
-        'voucher_no' => $voucher, 'created_by' => (int)($_SESSION['user_id'] ?? 0), 'created_at' => date('Y-m-d H:i:s')]);
+    // Gebyret tæller kun i fakturaens restbeløb (og kan kun tilbageføres) via invoice_fees - uden rækken stod det i debitor alene
+    if (!DB::insert($conn, 'invoice_fees', ['inv_id' => $inv_id, 'fee_date' => $date, 'amount' => $amount, 'reminder_no' => $reminder_no,
+        'voucher_no' => $voucher, 'created_by' => (int)($_SESSION['user_id'] ?? 0), 'created_at' => date('Y-m-d H:i:s')])) throw new Exception(lang('@Error saving to database:') . ' ' . DB::error($conn));
     log_action($conn, 'POST_REMINDER_FEE', 'invoices', $inv_id, null, ['amount' => $amount, 'reminder_no' => $reminder_no, 'voucher_no' => $voucher]);
     return $voucher;
 }

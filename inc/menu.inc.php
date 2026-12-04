@@ -1,46 +1,21 @@
-<?php # /inc/menu.inc.php v:1.3.1 d:2026-09-15 i:evs
-# v1.10.0: Menu-strukturen udtrukket til get_menu_structure() (genbruges nu
-# af den nye menu_visibility.php, tilføjet under System -> Maintenance), +
-# niveau-synlighed er nu konfigurerbar pr. menu-punkt (tabellen
-# menu_visibility, ny admin-side) i stedet for hårdkodet i showMenu() selv.
-# Bruger-anmodet.
-# v1.9.0: Maintenance (undermenu med 7 punkter) flyttet op over
-# Brugerstyring/2FA/Storage Browser - som en flyout-undermenu placeret nær
-# bunden af System-menuen risikerede den at blive skåret af i bunden af
-# vinduet (Fejllog/Revisionsspor, de to sidste punkter, var svære at se).
-# Bruger-rapporteret.
-# v1.8.0: tilføjet my_2fa.php under System (to-faktor-login, fra
-# forslagslisten, §Sikkerhed)
-# v1.7.0: tilføjet bank_integration.php under Accounting (rigtig
-# bankintegration/PSD2, fra forslagslisten)
-# v1.6.0: tilføjet recurring_invoices.php under Sales (nye gentagne/faste
-# fakturaer, fra forslagslisten)
-# v1.5.0: tilføjet reminders.php under Sales (ny rykkerfunktion for forfaldne
-# fakturaer, bruger-anmodet, fra forslagslisten)
-# v1.4.0: tilføjet audit_log.php under System -> Maintenance (ny revisionsspor-
-# visning, bruger-anmodet)
-# v1.3.0: #tc-sidebar z-index hævet fra 9200 til 10001 - logud-knappen nederst
-# blev delvist skjult bag floating-action-bar (bruger-rapporteret); desuden
-# niveau-knap flyttet til visnings-gruppen i topnav og logud-knappen forenklet
-// Selve menu-træet, udtrukket til sin egen funktion (v1.10.0) - genbruges nu
-// af BÅDE showMenu() (rendering) OG menu_visibility.php (den nye admin-side
-// til at styre hvilke punkter der vises pr. brugerniveau). Før lå hele
-// strukturen kun inline i showMenu(), så en separat "liste alle menu-
-// punkter"-side ville have skullet vedligeholde sin egen kopi og uundgåeligt
-// glide ud af sync med den ægte menu over tid. $conn kan være null (fx før
-// login) - modul-baserede punkter (Projekter) udelades i så fald.
+<?php # /inc/menu.inc.php v:1.3.4 d:2026-12-02 i:evs
+# Menuen: get_menu_structure() + showMenu(); synligheden pr. niveau styres af tabellen menu_visibility.
+// Menutræet ét sted - bruges både af showMenu() og menu_visibility.php, så de ikke glider fra hinanden. $conn kan
+// være null (før login) - modulbaserede punkter udelades så.
 function get_menu_structure($conn): array {
-    $module_projects = false;
+    $module_projects = false;  $module_payroll = false;
     // Momsangivelse og årsrapport følger landepakken (tc_pack_feature); siderne spærrer selv via require_country_feature
-    $has_vat_report = true;  $has_annual = true;  $has_oss = false;  $has_ioss = false;  $has_eu_list = false;
+    $has_vat_report = true;  $has_annual = true;  $has_oss = false;  $has_ioss = false;  $has_eu_list = false;  $has_saft = false;
     if ($conn) {
         $company_settings = get_settings($conn);
         $module_projects  = !empty($company_settings['module_projects']) && $company_settings['module_projects'] == '1';
+        $module_payroll   = !empty($company_settings['module_payroll']) && $company_settings['module_payroll'] == '1';      // (Løn vises kun med modulet slået til)
         $has_vat_report   = tc_pack_feature('vat_report');
         $has_annual       = tc_pack_feature('annual_report');
         $has_oss          = tc_pack_feature('oss');
         $has_ioss         = ioss_registered();      // (kun når virksomheden har et IOSS-nummer - ordningen er sjælden)
         $has_eu_list      = tc_pack_feature('eu_sales_list');
+        $has_saft         = tc_pack_feature('saft_dk') || tc_pack_feature('saft_no');      // (dansk eller norsk SAF-T - export_saft.php)
     }
 
     $menu = [
@@ -50,31 +25,34 @@ function get_menu_structure($conn): array {
         // (se inc/notepad.inc.php + inc/htm_page.lib.php's htm_Footer()).
         'sales'      => ['label' => '📄 ' . lang('@Sales'),      'hint' => lang('@Manage invoices and customers'),
             'submenu' => [
+                // Grupperet: fakturaer - tilbud - kunder og opfølgning (før én lang liste uden opdeling)
                 'sales_hub.php'              => '🚀 ' . lang('@Sales Hub Dashboard'),
-                'invoice_edit.php?id=0'      => '➕ ' . lang('@Create New Invoice'),
+                'invoice_edit.php?id=0'      => '✳️ ' . lang('@Create New Invoice'),
+                'recurring_invoices.php'     => '🔁 ' . lang('@Recurring Invoices'),
+                'mail_inbox.php?box=invoice' => '🗂️ ' . lang('@Invoice Copies Inbox'),
+                '---_s1'                     => '---',
                 // NYT (bruger-anmodet): Tilbud/Ordrebekræftelse - se
                 // db-setup/migrate_quotes.php for den fulde begrundelse.
                 'quote_list.php'             => '📝 ' . lang('@Quotes'),
-                'quote_edit.php?id=0'        => '➕ ' . lang('@Create New Quote'),
+                'quote_edit.php?id=0'        => '✳️ ' . lang('@Create New Quote'),
+                // NYT: parallel til reminders.php, blot for udløbne/snart-udløbne SENDTE tilbud i stedet for
+                // forfaldne fakturaer - se db-setup/migrate_quote_followup.php.
+                'quote_followup.php'         => '📨 ' . lang('@Quote Follow-up'),
+                '---_s2'                     => '---',
                 // NYT: "Indkøb" har et direkte underpunkt til leverandørlisten (supplier_list.php), men "Salg"
                 // havde intet tilsvarende direkte punkt til kundelisten - kun den kombinerede fakturaoversigt
                 // (sales_hub.php, allerede linket ovenfor). Kundelisten lever selv inde i sales_hub.php (der
                 // findes ingen separat customer_list.php), så punktet her peger på samme side med et anker
                 // (#c_card, sales_hub.php's kundekort-formular-id) direkte til kundesektionen, i stedet for at
                 // duplikere kundelisten i en helt ny fil.
-                'sales_hub.php#c_card'       => '👥 ' . lang('@Customers'),
+                'sales_hub.php#c_card'       => '🤝 ' . lang('@Customers'),
                 'reminders.php'              => '⏰ ' . lang('@Payment Reminders'),
-                // NYT: parallel til reminders.php, blot for udløbne/snart-udløbne SENDTE tilbud i stedet for
-                // forfaldne fakturaer - se db-setup/migrate_quote_followup.php.
-                'quote_followup.php'         => '📨 ' . lang('@Quote Follow-up'),
                 // NYT: masse-udsendelse af kontoudtog til alle kunder med en åben saldo - hidtil kunne
                 // customer_statement_send.php kun sende ét kontoudtog ad gangen, manuelt pr. kunde.
                 'customer_statements.php'    => '📊 ' . lang('@Account Statements'),
                 // NYT: ingen side kunne samle ALT om én kunde til ét dokument til en GDPR-indsigtsanmodning - se
                 // filens egen kommentar for hvorfor sletning/anonymisering bevidst ikke er en del af det.
                 'customer_data_export.php'   => '🔒 ' . lang('@Customer Data Export (GDPR)'),
-                'recurring_invoices.php'     => '🔁 ' . lang('@Recurring Invoices'),
-                'mail_inbox.php?box=invoice' => '🗂️ ' . lang('@Invoice Copies Inbox'),
             ]],
         'expenses'   => ['label' => '🛒 ' . lang('@Purchases'),   'hint' => lang('@Manage expenses, vouchers and supplier invoices'),
             'submenu' => [
@@ -95,64 +73,38 @@ function get_menu_structure($conn): array {
                 'picking_list.php'           => '📋 ' . lang('@Picking and Packing List'),
                 'stock_receipt.php'          => '📥 ' . lang('@Goods Receipt'),
                 'stock_count.php'            => '🧮 ' . lang('@Stock Count'),
-                'product_edit.php?id=0'      => '➕ ' . lang('@Create New Product'),
+                'product_edit.php?id=0'      => '✳️ ' . lang('@Create New Product'),
+            ]],
+        // Løn (model A - lønbilag fra et lønsystem bogføres; inc/payroll.inc.php). Fortroligt: kun niveau 3 som standard.
+        'payroll'    => ['label' => '💵 ' . lang('@Payroll'),     'hint' => lang('@Payslips and employees'),
+            'submenu' => [
+                'payslip_list.php'           => '📃 ' . lang('@Payslips'),
+                'payslip_edit.php'           => '✳️ ' . lang('@Register Payslip'),
+                'employee_list.php'          => '🧑 ' . lang('@Employees'),
             ]],
         'accounting' => ['label' => '💰 ' . lang('@Accounting'),  'hint' => lang('@Ledger, banking, reports and settings'),
             'submenu' => [
-                // RETTET (bruger-anmodet): et menu-punkt der selv åbner endnu en
-                // undermenu (en "flyout") placeres nu ØVERST i sin forældre-liste
-                // - ikke fordi det er vigtigere, men fordi flyout'en (i top-
-                // navigations-tilstand) altid åbner ud for SIN EGEN vandrette
-                // position i den overliggende dropdown (se .sub-submenu's
-                // "top:0" i CSS'en). Jo længere nede i listen punktet står, jo
-                // højere nede på skærmen begynder flyout'en - og med seks
-                // undermenu-punkter (Rapporter) kunne den nemt løbe ud over
-                // vinduets underkant på et almindeligt skærmhøjde. Placeret
-                // øverst giver flyout'en mest mulig plads nedad.
+                // Et punkt med egen flyout står øverst i sin liste - flyout'en åbner ud for punktets egen position og ville ellers
+                // løbe ud over vinduets underkant.
                 'reports' => ['label' => '📊 ' . lang('@Reports') . ' <span style="float:right">▶</span>',
                     'submenu' => array_merge(
                         [
-                            // RETTET: et punkt der selv åbner en flyout placeres ØVERST i sin forældre-liste -
-                            // flyout'en (i top-navigations-tilstand) åbner altid ud for SIN EGEN vandrette
-                            // position i den overliggende dropdown, så jo længere nede i listen den står, jo
-                            // højere nede på skærmen begynder den - og med seks undermenu-punkter kunne Revision
-                            // nemt løbe ud over vinduets underkant hvis den lå nederst (hvor den stod FØR).
+                            // Revision rummer kun kontrollerne - kontokort/saldobalance er almindelige rapporter (nedenfor), og logfilerne er
+                            // samlet under System -> Logfiler.
                             'audit' => ['label' => '🔍 ' . lang('@Audit') . ' <span style="float:right">▶</span>',
                                 'submenu' => [
-                                    'account_card.php'             => '🗒️ ' . lang('@Account Card'),
-                                    'trial_balance.php'             => '🧮 ' . lang('@Trial Balance'),
                                     'sequence_check.php'            => '🔢 ' . lang('@Sequence Number Check'),
                                     'entry_balance_check.php'       => '⚖️ ' . lang('@Journal Entry Balance Check'),
                                     'subledger_reconciliation.php'  => '🔗 ' . lang('@Subledger Reconciliation'),
-                                    // NYT (bruger-anmodet, "kan bogholderen
-                                    // ønske sig mere", runde 26): samme
-                                    // afstemningsprincip som Subledger
-                                    // Reconciliation ovenfor, blot mod den
-                                    // FAKTISKE saldo på selve bankkontoudtoget
-                                    // - se bank_balance_check.php's egen
-                                    // kommentar.
                                     'bank_balance_check.php'        => '🏦 ' . lang('@Bank Balance Reconciliation'),
-                                    // NYT: samme afstemnings-princip som Subledger Reconciliation ovenfor, blot
-                                    // for momskontiene - se vat_reconciliation.php's egen kommentar.
                                     'vat_reconciliation.php'        => '🧾 ' . lang('@VAT Reconciliation'),
                                     'segregation_audit.php'         => '👀 ' . lang('@Segregation of Duties Audit'),      // (fire-øjne-princippet - 👤 var mørkegrå på den mørke menu)
-                                    // NYT: login_log-tabellen blev allerede skrevet til ved hvert login-forsøg,
-                                    // men var usynlig - se login_history.php's egen kommentar.
-                                    'login_history.php'             => '🔐 ' . lang('@Login History'),
-                                    // NYT: mail_log-tabellen udfyldes nu automatisk af den fælles sendTinyMail -
-                                    // se mail_log.php's egen kommentar.
-                                    'mail_log.php'                  => '📧 ' . lang('@Sent Mail Log'),
-                                    // NYT: "Slet" på en kunde/leverandør er nu en gendannelig blødsletning - se
-                                    // filens egen kommentar.
-                                    'trash_bin.php'                 => '🗑️ ' . lang('@Trash Bin'),
-                                    // NYT: kun fulde systembackups fandtes - ingen måde at hente et rent
-                                    // bilagsarkiv for ét regnskabsår til revisor/bogføringslovens 5-års
-                                    // opbevaringspligt - se filens egen kommentar.
+                                    // bilagsarkivet for ét regnskabsår til revisor/bogføringslovens 5-års opbevaringspligt
                                     'voucher_archive_export.php'    => '🗃️ ' . lang('@Voucher Archive Export'),
                                 ]],
+                            'account_card.php'        => '🗒️ ' . lang('@Account Card'),
+                            'trial_balance.php'       => '🧮 ' . lang('@Trial Balance'),
                         ],
-                        ['ledger_view.php'        => '📖 ' . lang('@General Ledger'),
-                         'journal_entry.php'      => '✍️ ' . lang('@Manual Journal Entry')],
                         $has_vat_report ? ['vat_report.php' => '🧾 ' . lang('@VAT Report')] : [],
                         $has_eu_list ? ['eu_sales_list.php' => '📋 ' . lang('@EU sales without VAT')] : [],
                         $has_oss ? ['oss_report.php' => '🇪🇺 ' . lang('@EU-OSS Return')] : [],
@@ -160,21 +112,29 @@ function get_menu_structure($conn): array {
                         [
                             'aging_report.php'       => '📆 ' . lang('@Aging Report'),
                             'report_income.php'      => '📊 ' . lang('@Profit & Loss Report'),
-                            // NYT: budget_edit.php -.php's nye afvigelseskolonne.
                             'budget_edit.php'        => '🎯 ' . lang('@Account Budgets'),
                             'balance_sheet.php'      => '⚖️ ' . lang('@Balance Sheet'),
                         ],
-                        $has_annual ? ['annual_report.php' => '📜 ' . lang('@Annual Report')] : []
+                        $has_annual ? ['annual_report.php' => '📜 ' . lang('@Annual Report')] : [],
+                        // SAF-T til myndighederne (dansk eller norsk) - før kun at finde via Indstillinger
+                        $has_saft ? ['export_saft.php' => '📤 ' . lang('@SAF-T Export')] : []
                     )],
                 '---_1'                      => '---',
+                // Hovedbog og Diverse postering er det daglige arbejde, ikke rapporter - og årsafslutningen manglede i menuen
+                'ledger_view.php'            => '📖 ' . lang('@General Ledger'),
+                'journal_entry.php'          => '✍️ ' . lang('@Manual Journal Entry'),
+                'year_end_close.php'         => '📅 ' . lang('@Year-end closing'),
+                '---_4'                      => '---',
                 'bank_import_step1.php'      => '📥 ' . lang('@Import Bank File'),
                 'bank_integration.php'       => '🏦 ' . lang('@Bank Integration (PSD2)'),
                 'reconcile_list.php'         => '⚖️ ' . lang('@Bank Reconciliation'),
-                'bank_rules.php'             => '🔮 ' . lang('@Bank Matching Rules'),
-                'settings_fees.php'          => '⚙️ ' . lang('@Fee Rules'),
+                'bank_rules.php'             => '🧲 ' . lang('@Bank Matching Rules'),
+                'settings_fees.php'          => '⚙️ ' . lang('@Bank Fee Rules'),      // (bankgebyrer ved afstemningen - ikke rykkergebyrer)
                 '---'                        => '---',
                 'fixed_asset_list.php'       => '🏗️ ' . lang('@Fixed Assets'),
+                'accruals.php'               => '📆 ' . lang('@Accruals'),
                 'chart_of_accounts.php'      => '📑 ' . lang('@Chart of Accounts'),
+                'vat_codes.php'              => '🧾 ' . lang('@VAT Codes & Rates'),      // (bogføringsopsætning ved kontoplanen - stod under System)
             ]],
         /* 'production' => ['label' => '🛠️ ' . lang('@Production'),  'hint' => lang('@Production lines and management'),
             'submenu' => [
@@ -182,8 +142,7 @@ function get_menu_structure($conn): array {
             ]], */ 
         'system'     => ['label' => '⚙️ ' . lang('@System'),      'hint' => lang('@Settings and user management'),
             'submenu' => [
-                // RETTET: "Vedligeholdelse" åbner selv en flyout med otte punkter - endnu mere udsat for at løbe
-                // ud over vinduets underkant end Rapporter, og derfor placeret allerøverst.
+                // "Vedligeholdelse" har en flyout med otte punkter - derfor allerøverst.
                 'maintenance'              => ['label' => '🛠️ ' . lang('@Maintenance') . ' <span style="float:right">▶</span>',
                     'submenu' => [
                         'backup.php'              => '📥 ' . lang('@Backup Management'),
@@ -195,22 +154,28 @@ function get_menu_structure($conn): array {
                         'run_migrate.php'         => ['label' => '📦 ' . lang('@Database migration'),         'hint' => lang('@Update database structure')],
                         'db-setup/migrate_engine.php' => ['label' => '🔀 ' . lang('@Convert Database Engine'),  'hint' => lang('@Convert the ledger between SQLite and MySQL')],
                         'translation_manager.php' => '🌐 ' . lang('@Language Editor'),
-                        'error_log.php'           => '⚠️ ' . lang('@Error Log'),
-                        'audit_log.php'           => '📜 ' . lang('@Audit Log'),
                         'menu_visibility.php'     => '👁️ ' . lang('@Menu Visibility'),
+                    ]],
+                // De fire logfiler samlet ét sted - login-historik og mail-log stod før under Regnskab -> Rapporter -> Revision
+                'logs'                     => ['label' => '📜 ' . lang('@Logs') . ' <span style="float:right">▶</span>',
+                    'submenu' => [
+                        'audit_log.php'           => '📜 ' . lang('@Audit Log'),
+                        'login_history.php'       => '🔐 ' . lang('@Login History'),
+                        'mail_log.php'            => '📧 ' . lang('@Sent Mail Log'),
+                        'error_log.php'           => '⚠️ ' . lang('@Error Log'),
                     ]],
                 '---_2'                      => '---',
                 'account_manage.php'         => '🗂️ ' . lang('@Accounts'),
                 'company_settings.php'       => '🏢 ' . lang('@Settings'),
-                'vat_codes.php'              => '🧾 ' . lang('@VAT Codes & Rates'),
                 'user_list.php'              => '🔑 ' . lang('@User Management'),
-                'my_2fa.php'                 => '🔐 ' . lang('@Password and Two-Factor Login'),      // (også skift af eget kodeord)
                 'storage_browser.php'        => '📁 ' . lang('@Storage Browser'),
                 'webhook_keys.php'           => '🔗 ' . lang('@Webhook API Keys'),
                 'shop_connections.php'       => '🛒 ' . lang('@Web Shops'),
+                // slettede kunder og leverandører - stod under Revision
+                'trash_bin.php'              => '🗑️ ' . lang('@Trash Bin'),
                 '---_3'                      => '---',
                 'ai_help.php'                => 'ℹ️ ' . lang('@AI support'),
-                // NYT: offentlig, login-fri AI-manual (se docs/ai_manual.md) - en ekstern AI/support-chatbot kan
+                // NYT: offentlig, login-fri AI-manual (se json-data/ai_manual.md) - en ekstern AI/support-chatbot kan
                 // hente den direkte, men et menu-link her gør den nem at finde/dele for en administrator.
                 'ai_manual.php'              => '🤖 ' . lang('@AI Manual'),
                 'about.php'                  => 'ℹ️ ' . lang('@About TinyCash'),
@@ -218,16 +183,18 @@ function get_menu_structure($conn): array {
         'logout.php' => ['label' => '🚪 ' . lang('@Logout'), 'hint' => ''],
     ];
 
+    if (!$module_payroll) unset($menu['payroll']);
+
     if ($module_projects) {
         $new_menu = [];
         foreach ($menu as $key => $val) {
             $new_menu[$key] = $val;
-            if ($key === 'accounting') {
+            if ($key === 'inventory') {      // (tillægsmodulerne Projekter og Løn står samlet efter Lager, før Regnskab)
                 $new_menu['projects'] = ['label' => '📁 ' . lang('@Projects'),
                     'hint'    => lang('@Project tracking — hours, expenses and invoicing per customer project'),
                     'submenu' => [
                         'project_view.php'      => '📊 ' . lang('@Project Overview'),
-                        'project_edit.php?id=0' => '➕ ' . lang('@New Project'),
+                        'project_edit.php?id=0' => '✳️ ' . lang('@New Project'),
                         // NYT (bruger-anmodet): Timeregistrering - kræver selv
                         // Projekt-modulet aktivt, se db-setup/migrate_time_tracking.php.
                         'time_list.php'         => '⏱️ ' . lang('@Time Tracking'),
@@ -237,7 +204,119 @@ function get_menu_structure($conn): array {
         $menu = $new_menu;
     }
 
-    return $menu;
+    return tc_menu_apply_hints($menu, tc_menu_hints());
+}
+
+// Hint (data-hint) til hvert menupunkt - samlet her, så selve menutræet ovenfor forbliver læsbart. Et punkt, der allerede
+// har sit eget 'hint', beholder det. Et nyt menupunkt får sit hint ved at tilføje det her.
+function tc_menu_hints(): array {
+    return [
+        // Salg
+        'sales_hub.php'              => lang('@Overview of invoices and customers - status, amounts due and quick actions'),
+        'invoice_edit.php?id=0'      => lang('@Start a new draft invoice'),
+        'recurring_invoices.php'     => lang('@Invoices that are created automatically as drafts every month, quarter or year'),
+        'mail_inbox.php?box=invoice' => lang('@Copies of sent invoices in the mail box'),
+        'quote_list.php'             => lang('@All quotes and order confirmations with their status'),
+        'quote_edit.php?id=0'        => lang('@Start a new quote'),
+        'quote_followup.php'         => lang('@Sent quotes that have expired or are about to expire - send a follow-up'),
+        'sales_hub.php#c_card'       => lang('@The customer list - create, edit and see the balance of each customer'),
+        'reminders.php'              => lang('@Overdue invoices - send payment reminders'),
+        'customer_statements.php'    => lang('@Send account statements to customers with an open balance'),
+        'customer_data_export.php'   => lang('@Collect all data about one customer for a GDPR access request'),
+        // Indkøb
+        'expense_list.php'           => lang('@All registered expenses and supplier invoices'),
+        'expense_edit.php?id=0'      => lang('@Register a new expense with its voucher'),
+        'recurring_expenses.php'     => lang('@Expenses that repeat, e.g. rent and subscriptions'),
+        'supplier_list.php'          => lang('@The supplier list'),
+        'supplier_payment_export.php'=> lang('@Export unpaid supplier invoices as a file for payment in the bank'),
+        'mail_inbox.php?box=voucher' => lang('@Vouchers received by mail - turn them into expenses'),
+        // Lager
+        'inventory_status.php'       => lang('@Stock levels and products below their minimum'),
+        'picking_list.php'           => lang('@Lists of the goods to pick and pack for orders'),
+        'stock_receipt.php'          => lang('@Register goods arriving in stock and update the cost price'),
+        'stock_count.php'            => lang('@Enter a stock count and post the inventory value'),
+        'product_edit.php?id=0'      => lang('@Create a new product'),
+        // Løn
+        'payslip_list.php'           => lang('@Posted payslips per month and what is owed to the authorities'),
+        'payslip_edit.php'           => lang('@Post the figures from a payslip from your payroll system'),
+        'employee_list.php'          => lang('@The employees'),
+        // Projekter
+        'project_view.php'           => lang('@Projects with their income, expenses and hours'),
+        'project_edit.php?id=0'      => lang('@Create a new project'),
+        'time_list.php'              => lang('@Log hours and invoice them per project'),
+        // Regnskab - rapporter og revision
+        'reports'                    => lang('@Reports on the bookkeeping'),
+        'audit'                      => lang('@Checks an auditor would make'),
+        'sequence_check.php'         => lang('@Check that voucher and invoice numbers have no gaps'),
+        'entry_balance_check.php'    => lang('@Check that every voucher balances (debit = credit)'),
+        'subledger_reconciliation.php' => lang('@Compare the debtor and creditor accounts with the open invoices and expenses'),
+        'bank_balance_check.php'     => lang('@Compare the bank account with the balance on the bank statement'),
+        'vat_reconciliation.php'     => lang('@Compare the VAT accounts with the VAT on invoices and expenses'),
+        'segregation_audit.php'      => lang('@Who has both registered and posted the same entries (four-eyes principle)'),
+        'voucher_archive_export.php' => lang('@Export all vouchers of a fiscal year for the auditor or the 5-year retention'),
+        'account_card.php'           => lang('@All postings on one account with a running balance'),
+        'trial_balance.php'          => lang('@The balance of every account for a period'),
+        'vat_report.php'             => lang('@The VAT return for a period'),
+        'eu_sales_list.php'          => lang('@Sales to businesses in other EU countries without VAT (EU sales list)'),
+        'oss_report.php'             => lang('@The EU-OSS return - VAT on sales to consumers in other EU countries'),
+        'ioss_report.php'            => lang('@The monthly IOSS return for goods sent from outside the EU'),
+        'aging_report.php'           => lang('@Amounts owed by customers and to suppliers, by how long they are overdue'),
+        'report_income.php'          => lang('@Income, expenses and result - compared with the budget'),
+        'budget_edit.php'            => lang('@A yearly budget per account'),
+        'balance_sheet.php'          => lang('@Assets, liabilities and equity on a date'),
+        'annual_report.php'          => lang('@The annual report for a fiscal year'),
+        'export_saft.php'            => lang('@The SAF-T file for the tax authorities'),
+        // Regnskab - daglig bogføring, bank og opsætning
+        'ledger_view.php'            => lang('@All vouchers in the general ledger - reverse a manual entry here'),
+        'journal_entry.php'          => lang('@Post an entry by hand with debit and credit lines'),
+        'year_end_close.php'         => lang('@Close a fiscal year: transfer the result to equity and lock the period'),
+        'bank_import_step1.php'      => lang('@Import a bank statement (CSV or CAMT)'),
+        'bank_integration.php'       => lang('@Fetch bank transactions automatically from your bank'),
+        'reconcile_list.php'         => lang('@Match imported bank lines with invoices and accounts'),
+        'bank_rules.php'             => lang('@Rules that suggest an account from the text of a bank line'),
+        'settings_fees.php'          => lang('@Fees that payment providers deduct before the payout'),
+        'fixed_asset_list.php'       => lang('@Fixed assets and their depreciation'),
+        'accruals.php'               => lang('@Spread an expense or income over several months'),
+        'chart_of_accounts.php'      => lang('@The accounts, their type and VAT rate'),
+        'vat_codes.php'              => lang('@VAT codes, rates and the VAT accounts they post to'),
+        // System
+        'maintenance'                => lang('@Backup, restore, database migration and other maintenance'),
+        'backup.php'                 => lang('@Take and download backups, and set up automatic backup'),
+        'backup_restore.php'         => lang('@Restore the database from a backup'),
+        'backup_test_restore.php'    => lang('@Check that a backup can be restored, without touching the database'),
+        'translation_manager.php'    => lang('@Translate the texts of the program'),
+        'menu_visibility.php'        => lang('@Choose which menu items each user level sees'),
+        'logs'                       => lang('@Audit log, login history, sent mail and errors'),
+        'audit_log.php'              => lang('@Who changed what and when'),
+        'login_history.php'          => lang('@Successful and failed logins'),
+        'mail_log.php'               => lang('@Mails sent from the program'),
+        'error_log.php'              => lang('@Errors logged by the program'),
+        'account_manage.php'         => lang('@Several ledgers (companies) in one installation'),
+        'company_settings.php'       => lang('@Company details, posting accounts, VAT and modules'),
+        'user_list.php'              => lang('@Users, roles and two-factor login'),
+        'storage_browser.php'        => lang('@Browse the files of the program: archives, vouchers and backups'),
+        'webhook_keys.php'           => lang('@API keys for external systems that create invoices'),
+        'shop_connections.php'       => lang('@Connect a web shop - its orders become invoices'),
+        'trash_bin.php'              => lang('@Deleted customers and suppliers - restore or delete permanently'),
+        'ai_help.php'                => lang('@Ask the AI assistant about TinyCash'),
+        'ai_manual.php'              => lang('@The manual for AI assistants and support'),
+        'about.php'                  => lang('@Version and information about TinyCash'),
+    ];
+}
+
+// Lægger hints på menutræet: et tekstpunkt bliver ['label', 'hint'], et punkt med undermenu får også sit hint
+function tc_menu_apply_hints(array $items, array $hints): array {
+    foreach ($items as $k => $v) {
+        if (strpos((string)$k, '---') !== false) continue;
+        if (is_array($v)) {
+            if (isset($v['submenu'])) $v['submenu'] = tc_menu_apply_hints($v['submenu'], $hints);
+            if (empty($v['hint']) && isset($hints[$k])) $v['hint'] = $hints[$k];
+            $items[$k] = $v;
+        } elseif (isset($hints[$k])) {
+            $items[$k] = ['label' => $v, 'hint' => $hints[$k]];
+        }
+    }
+    return $items;
 }
 
 // Standardsynlighed for et menu-punkt, INDEN der er gemt nogen eksplicit
@@ -246,9 +325,9 @@ function get_menu_structure($conn): array {
 // (som forudfylder sine afkrydsningsfelter herfra for punkter uden en gemt
 // række endnu), så de to aldrig kan glide fra hinanden.
 function get_menu_visibility_defaults(string $url): array {
-    if (in_array($url, ['accounting', 'system'], true)) return [1 => false, 2 => true, 3 => true];
-    if (in_array($url, ['production', 'system'], true)) return [1 => false, 2 => false, 3 => true];
-    if (in_array($url, ['settings_fees.php','chart_of_accounts.php','user_list.php','storage_browser.php','journal_entry.php','sequence_check.php','entry_balance_check.php','subledger_reconciliation.php','bank_balance_check.php','vat_reconciliation.php','budget_edit.php','segregation_audit.php','login_history.php','mail_log.php','voucher_archive_export.php','trash_bin.php','maintenance'], true)) return [1 => false, 2 => false, 3 => true];
+    if ($url === 'accounting') return [1 => false, 2 => true, 3 => true];
+    if (in_array($url, ['production', 'system', 'payroll'], true)) return [1 => false, 2 => false, 3 => true];      // (løn er fortroligt)
+    if (in_array($url, ['settings_fees.php','chart_of_accounts.php','user_list.php','storage_browser.php','journal_entry.php','sequence_check.php','entry_balance_check.php','subledger_reconciliation.php','bank_balance_check.php','vat_reconciliation.php','budget_edit.php','segregation_audit.php','login_history.php','mail_log.php','voucher_archive_export.php','trash_bin.php','maintenance','logs','year_end_close.php','export_saft.php'], true)) return [1 => false, 2 => false, 3 => true];
     return [1 => true, 2 => true, 3 => true];
 }
 
@@ -279,7 +358,7 @@ function showMenu() {
     $uLev = isset($_SESSION['user_level']) ? (int)$_SESSION['user_level'] : 1;
 
     $adminExists = true;
-    if ($conn) {
+    if ($conn && ($_SESSION['user_role'] ?? '') !== 'admin') {      // (en indlogget administrator er svaret - intet opslag)
         $res = @DB::query($conn, "SELECT COUNT(*) FROM users WHERE user_role = 'admin'");
         if ($res) {
             $row = DB::fetch_row($res);
@@ -293,24 +372,22 @@ function showMenu() {
         $company_name     = trim($company_settings['company_name'] ?? '');
     }
 
-    // Backup-advarsel - RETTET - beregningen lå FØR kun nede ved selve #top-nav-renderingen, som CSS'en
-    // (body.sidebar-mode #top-nav { display:none}) skjuler HELT, når brugeren har skiftet til sidepanel-visning -
-    // #tc-sidebar-blokken havde aldrig fået sin egen kopi af advarslen. Flyttet herop, så BEGGE menu-visninger kan
-    // bruge samme beregnede $days_old/$alert_msg, i stedet for at risikere at de to kopier glider fra hinanden
-    // over tid.
-    $days_old = 0;
+    // Backup-advarslen beregnes her én gang til begge menuvisninger (topmenu og sidepanel).
+    $days_old = 0;  $no_backup = false;
     if ($conn) {
-        $b_res = @DB::query($conn, "SELECT setting_value FROM settings WHERE setting_key = 'last_backup_time'");
-        if ($b_res && $b_row = DB::fetch_assoc($b_res)) {
-            $days_old = (int)floor((time() - (int)$b_row['setting_value']) / 86400);
+        $b_last = setting('last_backup_time', '');      // (fra indstillingerne, der allerede er læst - før et ekstra opslag pr. side)
+        if ($b_last !== '' && $b_last !== null) {
+            $days_old = (int)floor((time() - (int)$b_last) / 86400);
         } else {
-            $days_old = 999;
+            $days_old = 999;  $no_backup = true;
         }
     }
     $show_backup_warning = ($days_old > 10);
-    $backup_alert_msg = $show_backup_warning
-        ? sprintf(lang('@Warning: Backup is').' %d '.lang('@days old. Remember that you can lose everything you have created since then.'), $days_old)
-        : '';
+    // Hele sætninger som nøgler (tallet midt i én nøgle - ordstillingen kan oversættes), og ingen backup endnu siges som det
+    // er: før stod der "Backup er 999 dage gammel" på en ny installation
+    $backup_alert_msg = !$show_backup_warning ? ''
+        : ($no_backup ? lang('@Warning: No backup has been made yet. Remember that you can lose everything you have created.')
+                             : sprintf(lang('@Warning: The backup is %d days old. Remember that you can lose everything you have created since then.'), $days_old));
     // Kort udgave til den lodrette sidepanel-strimmel (kun første sætning,
     // afledt af $backup_alert_msg selv i stedet for en ny oversættelsesnøgle)
     // - den fulde tekst er for lang til at stå læsbart i en smal, roteret
@@ -324,13 +401,10 @@ function showMenu() {
     $menu = get_menu_structure($conn);
 
     if (!$adminExists) {
-        // Bootstrap-punkt, bevidst UNDTAGET fra det konfigurerbare synligheds-system nedenfor - uden en
-        // admin-konto endnu må dette punkt aldrig kunne skjules, ellers kunne man reelt låse sig selv ude af at
-        // kunne oprette den allerførste admin via menuen.
-        // RETTET: pegede på user_edit.php?id=0 - en ren REDIGERINGS-side (UPDATE... user_create.php er den
-        // egentlige opret-side, og har nu samme "ingen admin findes endnu"-undtagelse.
+        // Bootstrap-punkt, bevidst UNDTAGET fra det konfigurerbare synligheds-system nedenfor - uden en admin-konto endnu må
+        // det aldrig kunne skjules, ellers kunne man låse sig ude. user_create.php har samme "ingen admin endnu"-undtagelse.
         $menu['system']['submenu'] = array_merge(
-            ['user_create.php' => '🆕 ' . lang('@Create First Admin')],
+            ['user_create.php' => ['label' => '🆕 ' . lang('@Create First Admin'), 'hint' => lang('@Create the first administrator')]],
             $menu['system']['submenu']
         );
     }
@@ -339,11 +413,7 @@ function showMenu() {
     $current_box  = isset($_GET['box']) ? $_GET['box'] : '';
 
     // ── Hjælpefunktion: er dette menu-punkt aktivt? ──────────────────────────
-    // RETTET: tjekkede kun ÉT niveau af undermenu-nøgler - virkede fint mens hvert punkt i fx Regnskab's undermenu
-    // var en direkte.php-fil, men en NESTET undermenu (samme mønster som System -> Vedligeholdelse allerede
-    // brugte) har kun nøglen "reports"/"maintenance" på dette niveau, ikke de faktiske sidenavne længere nede - så
-    // det yderste menu-punkt ("Regnskab") mistede sin aktiv-markering når man besøgte fx balance_sheet.php.
-    // Rekursiv nu, så den finder $current_page uanset hvor dybt den er nestet.
+    // Rekursiv, så et forældrepunkt også er aktivt for en side i en indlejret undermenu.
     $isActiveItem = function($url, $config) use (&$isActiveItem, $current_page, $current_box) {
         if ($current_page === $url) return true;
         if (!isset($config['submenu'])) return false;
@@ -373,12 +443,7 @@ function showMenu() {
     // af siden selv (auth.inc.php + $rLev). Se menu_visibility.php's egen
     // advarselstekst.
     $overrides = get_menu_visibility_overrides($conn);
-    // RETTET: "Opret første admin"-punktet blev allerede tvangsindsat i $menu['system']['submenu'] ovenfor "uden
-    // at kunne skjules" - men det hjalp intet, hvis selve FORÆLDRE-kategorien "system" er skjult for brugerens
-    // niveau (get_menu_visibility_defaults returnerer [1=>false,2=>true,3=>true] for den) - præcis niveau 1 er det
-    // mest sandsynlige niveau for en bruger der reelt står uden nogen admin. Hele "System"-sektionen (og dermed
-    // bootstrap-punktet i den) blev derfor aldrig vist til netop den bruger, exemption'en var lavet til at
-    // beskytte.
+    // Uden admin vises "System" for alle niveauer - ellers ville bootstrap-punktet være skjult for netop niveau 1.
     $isAllowed = function($url) use ($uLev, $overrides, $adminExists) {
         if (!$adminExists && $url === 'system') return true;
         $allowedByLevel = $overrides[$url] ?? get_menu_visibility_defaults($url);
@@ -405,14 +470,8 @@ function showMenu() {
     $themeIcons   = ['light' => '☀️', 'custom' => '✨', 'dark' => '🌙'];
     $currentIcon  = $themeIcons[$currentTheme] ?? '☀️';
     $current_l    = $_SESSION['lang'] ?? 'da';
-    // RETTET: $fMap var en hardkodet, ufuldstændig sprog->flag-tabel (kun 8 af 13 sprog dækket) med en reel fejl -
-    // svensk hedder 'sv' i languages.json, men $fMap havde kun 'se'=>'se' (ikke en gyldig sprogkode her), så
-    // svensk faldt igennem til at bruge 'sv' direkte som ISO-landekode, som reelt er El Salvador, ikke Sverige.
-    // Alle tre erstattet af et 'flag'-felt direkte på hvert sprog i languages.json - indlæses nu ÉN gang her og
-    // genbruges af begge dropdown-render-blokke nedenfor (fjerner samtidig to redundante gen-indlæsninger af samme
-    // fil).
-    $lang_file    = 'json-data/languages.json';
-    $lang_data    = file_exists($lang_file) ? json_decode(file_get_contents($lang_file), true) : null;
+    // Flagene læses fra languages.json ('flag' pr. sprog) én gang og deles af begge dropdowns.
+    $lang_data    = ['language' => tc_lang_meta()];      // (sproglisten uden tekster - se tc_lang_cache())
     $flagMap      = [];
     if (!empty($lang_data['language'])) {
         foreach ($lang_data['language'] as $l) { $flagMap[$l['code']] = $l['flag'] ?? $l['code']; }
@@ -420,11 +479,13 @@ function showMenu() {
     $fCode        = $flagMap[$current_l] ?? $current_l;
     $uLevI        = (int)$uLev;
     $userName     = htmlspecialchars($_SESSION['user_name'] ?? 'User');
-    // RETTET (bruger-anmodet terminologiskift): "Beginner/Experienced/Developer"
-    // beskrev niveauerne som brugerens erfaring - matcher samme skift i
-    // menu_visibility.php's kolonneoverskrifter (se dér for begrundelsen).
+    // Niveauerne beskriver visningen, ikke brugerens erfaring (som menu_visibility.php).
     $levNames     = [1 => lang('@Minimal View'), 2 => lang('@Custom View'), 3 => lang('@Maximum View')];
     $currentName  = $levNames[$uLevI] ?? lang('@Unknown');
+    // Dobbeltknap: brugerens egen opsætning (adgangskode, to-faktor, MitID - stod under System, skjult for niveau 1) | Log ud
+    $userBtn = fn(string $cls) => '<div class="tc-userbtn ' . $cls . '">'
+        . '<a href="my_2fa.php" class="tc-ub-set" data-hint="' . htmlspecialchars(lang('@Password and Two-Factor Login')) . '"><small>' . $userName . '</small><b>⚙️ ' . lang('@Setup') . '</b></a>'
+        . '<a href="logout.php" class="tc-ub-out" data-hint="' . htmlspecialchars(lang('@Log out and end the session')) . '"><small>&nbsp;</small><b>🚪 ' . lang('@Logout') . '</b></a></div>';      // (hintet var visningsniveauets navn - en rest fra da niveauknappen sad her)
     $thHint       = ($currentTheme === 'dark')
         ? lang('@Dark theme: Use Ctrl+A if there is no contrast.')
         : lang('@Change color theme (Light ➔ Custom ➔ Dark)');
@@ -441,69 +502,72 @@ function showMenu() {
     echo '<script src="' . tc_asset('assets/tc-menu.js') . '"></script>';
 
     // ═════════════════════════════════════════════════════════════════════════ RENDER-HJÆLPER: sub-menu items
-    // (bruges af BEGGE layouts) ═════════════════════════════════════════════════════════════════════════ Renderes
-    // direkte — kaldes inline nedenfor
-    // RETTET: denne funktion var FØR hårdkodet til præcis ét niveau af "flyout i flyout" - når den stødte på et
-    // punkt med sin egen 'submenu', rendrede den dets børn via en separat, ikke-rekursiv inline foreach, som antog
-    // børnene altid var almindelige links. Det virkede fint for Rapporter (kun ét sådant niveau nogen steder i
-    // træet indtil nu), men ville rendre en 4.-niveau-undermenu (Revision, som selv indeholder
-    // revisions-værktøjerne) som ét stort, ugyldigt link i stedet for endnu en flyout.
-    $renderSubItems = function($submenu, $mode) use (&$renderSubItems, $isSubAllowed, $current_page, $ctxAttrs) {
+    // (bruges af BEGGE layouts) - rekursiv, så undermenuer kan nestes vilkårligt dybt.
+    // Er dette link den aktuelle side? Præcist filnavn (strpos() matchede fx invoice_edit.php i
+    // recurring_invoice_edit.php); mail_inbox.php skelner mellem bilags- og fakturaindbakken som $isActiveItem.
+    $isActiveLink = function($subUrl) use ($current_page, $current_box) {
+        if (basename(strtok((string)$subUrl, '?')) !== $current_page) return false;
+        if ($current_page !== 'mail_inbox.php') return true;
+        return (strpos((string)$subUrl, 'box=invoice') !== false) === ($current_box === 'invoice');
+    };
+    // Returnerer HTML (tom streng = intet synligt punkt). En skillestreg kommer kun MELLEM to synlige punkter - før blev
+    // den altid udskrevet, så skjulte punkter gav to streger i træk eller en streg nederst i undermenuen.
+    $renderSubItems = function($submenu, $mode) use (&$renderSubItems, $isSubAllowed, $isActiveItem, $isActiveLink, $ctxAttrs): string {
         // $mode: 'top' eller 'sidebar'
+        $out = '';  $pendingSep = false;
+        $sep = $mode === 'top' ? '<hr class="tc-menu-sep">' : '<hr>';
         foreach ($submenu as $subUrl => $subVal) {
             if (!$isSubAllowed($subUrl)) continue;
 
-            // Separator
+            // Separator - udskydes til næste synlige punkt
             if (strpos($subUrl, '---') !== false) {
-                if ($mode === 'top')
-                    echo '<hr style="border:0; border-top:1px solid rgba(255,255,255,0.2); margin:5px 0;">';
-                else
-                    echo '<hr>';
+                if ($out !== '') $pendingSep = true;
                 continue;
             }
+            $html = '';
 
             // Endnu en flyout-undermenu (Sub-sub, Sub-sub-sub, osv.) - de
             // enkelte punkter heri tjekkes stadig individuelt for niveau-
             // synlighed ($isSubAllowed), samme princip uanset nestings-dybde.
             if (is_array($subVal) && isset($subVal['submenu'])) {
-                // RETTET: top-tilstands-labels bærer selv en indlejret "▶" (i et <span style="float:right">, til
-                // visning i selve dropdown-linjen) - strip_tags fjerner kun SELVE span-taggen, ikke pil-TEGNET som
-                // stod inde i den (det er tekstindhold, ikke opmærkning). Fjerner nu også selve tegnet, så kun ét
-                // pil-symbol (det tilføjede) er tilbage, uanset om en fremtidig label selv indeholder et eller ej.
+                // Fjerner også selve "▶"-tegnet fra labelen (strip_tags fjerner kun span'en) - så der kun står én pil.
                 $ssLabel = trim(str_replace('▶', '', strip_tags($subVal['label'] ?? '')));
                 $ssKeyAttr = $ctxAttrs($subUrl, true);
+                $inner = $renderSubItems($subVal['submenu'], $mode);
+                if ($inner === '') continue;      // (alle punkter skjult - ingen tom undermenu)
+                $ssActive = $isActiveItem($subUrl, $subVal);      // (den aktuelle side ligger herinde)
+                $ssHint = !empty($subVal['hint']) ? ' data-hint="'.htmlspecialchars($subVal['hint']).'"' : '';
                 if ($mode === 'top') {
-                    echo '<div class="has-sub" style="position:relative;">';
-                    echo '<a href="#" class="dropdown-item"'.$ssKeyAttr.' style="background:rgba(0,0,0,0.1);">'.($subVal['label'] ?? '').'</a>';
-                    echo '<div class="sub-submenu">';
-                    $renderSubItems($subVal['submenu'], 'top');
-                    echo '</div></div>';
+                    $html = '<div class="has-sub" style="position:relative;">'
+                          . '<a href="javascript:void(0)" class="dropdown-item'.($ssActive ? ' active' : '').'"'.$ssKeyAttr.$ssHint.' style="background:rgba(0,0,0,0.1);">'.($subVal['label'] ?? '').'</a>'
+                          . '<div class="sub-submenu">' . $inner . '</div></div>';
                 } else {
-                    echo '<div class="sb-subsub-toggle"'.$ssKeyAttr.' onclick="sbToggleSubSub(this)">'.$ssLabel.' ▶</div>';
-                    echo '<div class="sb-subsub">';
-                    $renderSubItems($subVal['submenu'], 'sidebar');
-                    echo '</div>';
+                    $html = '<div class="sb-subsub-toggle'.($ssActive ? ' active' : '').'"'.$ssKeyAttr.$ssHint.' onclick="sbToggleSubSub(this)">'.$ssLabel.' ▶</div>'
+                          . '<div class="sb-subsub'.($ssActive ? ' open' : '').'">' . $inner . '</div>';
                 }
-                continue;
-            }
-
-            // Normal sub-item
-            $subLabel = is_array($subVal) ? ($subVal['label'] ?? '') : $subVal;
-            $subHint  = (is_array($subVal) && !empty($subVal['hint'])) ? ' data-hint="'.htmlspecialchars($subVal['hint']).'"' : '';
-            $isActive = (strpos($subUrl, $current_page) !== false);
-            $subKeyAttr = $ctxAttrs($subUrl);
-
-            if ($mode === 'top') {
-                echo '<a href="'.htmlspecialchars($subUrl).'" class="dropdown-item"'.$subKeyAttr.$subHint.'>'.$subLabel.'</a>';
             } else {
-                echo '<a href="'.htmlspecialchars($subUrl).'"'.$subKeyAttr.($isActive ? ' class="active"' : '').'>'.$subLabel.'</a>';
+                // Normal sub-item
+                $subLabel = is_array($subVal) ? ($subVal['label'] ?? '') : $subVal;
+                $subHint  = (is_array($subVal) && !empty($subVal['hint'])) ? ' data-hint="'.htmlspecialchars($subVal['hint']).'"' : '';
+                $isActive = $isActiveLink($subUrl);
+                $subKeyAttr = $ctxAttrs($subUrl);
+                $html = $mode === 'top'
+                    ? '<a href="'.htmlspecialchars($subUrl).'" class="dropdown-item'.($isActive ? ' active' : '').'"'.$subKeyAttr.$subHint.'>'.$subLabel.'</a>'
+                    : '<a href="'.htmlspecialchars($subUrl).'"'.$subKeyAttr.$subHint.($isActive ? ' class="active"' : '').'>'.$subLabel.'</a>';
             }
+            if ($pendingSep) { $out .= $sep;  $pendingSep = false; }
+            $out .= $html;
         }
+        return $out;
     };
 
     // ═════════════════════════════════════════════════════════════════════════
     // A) SIDEBAR
     // ═════════════════════════════════════════════════════════════════════════
+    // Kun den menu brugeren har valgt, sendes (cookien tc_menu_layout sættes af assets/tc-menu.js) - begge var med i
+    // hver side, og den ene blev blot skjult med CSS (ca. 40 af en almindelig sides 66 kB). Uden cookie: begge.
+    $menu_mode = in_array($_COOKIE['tc_menu_layout'] ?? '', ['sidebar', 'top'], true) ? $_COOKIE['tc_menu_layout'] : '';
+    ob_start();
     echo '<div id="tc-sidebar"'.($show_backup_warning ? ' class="has-backup-warning"' : '').'>';
 
     // Backup-advarsel som en lodret, 90-grader-roteret strimmel langs sidepanelets højre kant -
@@ -519,14 +583,12 @@ function showMenu() {
 
     // Logo
     echo '<div class="sb-logo">';
-    echo '<button class="sb-toggle" onclick="toggleMenuLayout()" title="'.lang('@Switch to top navigation').'"><i class="ti ti-layout-navbar"></i></button>';
+    echo '<button class="sb-toggle" onclick="toggleMenuLayout()" data-hint="'.lang('@Switch to top navigation').'"><i class="fa-solid fa-window-maximize"></i></button>';
     echo '<div class="sb-logo-block">';
     echo '<div class="sb-logo-text"><a href="about.php" style="color:white;text-decoration:none;"><img src="favicon.svg" alt="" style="width:28px; height:28px; top: 5px; position: relative;" /><span>Tiny</span>Cash</a></div>';
-    // RETTET: manglede en else-gren her - #top-nav viser en "@Develop version w. errors"-note under logoet når
-    // intet firmanavn er sat op endnu (company_settings.php), men sidepanelets logo-blok havde kun grenen for det
-    // UDFYLDTE tilfælde.
+    // Uden firmanavn vises samme note som i topmenuen.
     if ($company_name !== '')
-        echo '<div class="sb-company" style="text-align: center;" title="'.htmlspecialchars($company_name).'">'.htmlspecialchars($company_name).'</div>';
+        echo '<div class="sb-company" style="text-align: center;" data-hint="'.htmlspecialchars($company_name).'">'.htmlspecialchars($company_name).'</div>';
     else
         echo '<div class="sb-company" style="text-align: center; color:var(--color-warning);">'.lang('@Develop version w. errors').'</div>';
     echo '</div></div>';
@@ -543,17 +605,19 @@ function showMenu() {
         $icon       = $parts[0] ?? '';
         $label      = $parts[1] ?? $fullText;
         $active     = $isActiveItem($url, $config);
+        // (hovedpunkternes hint blev kun vist i topmenuen)
+        $sbHint     = (is_array($config) && !empty($config['hint'])) ? ' data-hint="'.htmlspecialchars($config['hint']).'"' : '';
 
         if ($isDropdown) {
             $openClass = $active ? ' open' : '';
-            echo '<div class="sb-item'.$openClass.'"'.$ctxAttrs($url, true).' onclick="sbToggleSub(this)">';
+            echo '<div class="sb-item'.$openClass.'"'.$ctxAttrs($url, true).$sbHint.' onclick="sbToggleSub(this)">';
             echo '<span>'.$icon.'</span><span>'.$label.'</span><span class="sb-arrow">▶</span>';
             echo '</div>';
             echo '<div class="sb-sub'.$openClass.'">';
-            $renderSubItems($config['submenu'], 'sidebar');
+            echo $renderSubItems($config['submenu'], 'sidebar');
             echo '</div>';
         } else {
-            echo '<a class="sb-item'.($active ? ' active' : '').'"'.$ctxAttrs($url).' href="'.htmlspecialchars($url).'">';
+            echo '<a class="sb-item'.($active ? ' active' : '').'"'.$ctxAttrs($url).$sbHint.' href="'.htmlspecialchars($url).'">';
             echo '<span>'.$icon.'</span><span>'.$label.'</span>';
             echo '</a>';
         }
@@ -561,17 +625,16 @@ function showMenu() {
     echo '</div>';
 
     // Utility-sektion
-    $lang_file = 'json-data/languages.json';
     $levelHint = htmlspecialchars($currentName . ' - ' . lang('@Click to change'));
     echo '<div class="sb-utils">';
 
     // Visning: zoom, fullscreen, tema, niveau
     echo '<div class="sb-util-row">';
-    echo '<button onclick="adjustZoom(0.02)" title="'.lang('@Zoom in').'">+</button>';
-    echo '<button onclick="adjustZoom(-0.02)" title="'.lang('@Zoom out').'">−</button>';
-    echo '<button onclick="toggleFullscreen()" title="'.htmlspecialchars($fsHint).'">⛶</button>';
-    echo '<button id="sb-theme-btn" onclick="toggleTheme()" title="'.htmlspecialchars($thHint).'">'.$currentIcon.'</button>';
-    echo "<button onclick=\"toggleTestLevel($uLevI);\" title=\"$levelHint\"
+    echo '<button onclick="adjustZoom(0.02)" data-hint="'.lang('@Zoom in').'">+</button>';
+    echo '<button onclick="adjustZoom(-0.02)" data-hint="'.lang('@Zoom out').'">−</button>';
+    echo '<button onclick="toggleFullscreen()" data-hint="'.htmlspecialchars($fsHint).'">⛶</button>';
+    echo '<button id="sb-theme-btn" onclick="toggleTheme()" data-hint="'.htmlspecialchars($thHint).'">'.$currentIcon.'</button>';
+    echo "<button onclick=\"toggleTestLevel($uLevI);\" data-hint=\"$levelHint\"
         style=\"font-family:monospace; font-weight:bold;\">L$uLevI</button>";
     echo '</div>';
 
@@ -602,27 +665,20 @@ function showMenu() {
     echo '</div>';
     echo '</div>'; // custom-lang-dropdown
 
-    echo '<a href="logout.php" class="sb-logout">🚪 '.$userName.' — '.lang('@Logout').'</a>';
+    // (egen kodeordsside ved Log ud - den stod under System, som er skjult for niveau 1)
+    echo $userBtn('tc-userbtn-sb');
     echo '</div>'; // sb-utils
     echo '</div>'; // #tc-sidebar
+    $menu_html = ob_get_clean();
+    if ($menu_mode !== 'top') echo $menu_html;
 
     // ═════════════════════════════════════════════════════════════════════════
     // B) TOP-NAVIGATION
     // ═════════════════════════════════════════════════════════════════════════
-    // RETTET (bruger-rapporteret: "Information: Databasen er tom..."-
-    // banneret er adskilt fra/fejljusteret i forhold til Mine opgaver
-    // nedenunder): backup-advarslen herunder er position:absolute;top:100%
-    // - taget helt ud af normal flow, så den ALDRIG skubber det næste
-    // element (denne "Databasen er tom"-info-boks) nedad for at give
-    // plads. nav's faste margin-bottom:20px var uændret uanset om
-    // advarslen reelt vises, men selve advarselsbjælken (padding 6px top/
-    // bund + tekstlinje) fylder markant mere end 20px - resultatet var et
-    // reelt visuelt OVERLAP mellem varselsbjælkens nederste kant og toppen
-    // af det næste indholdselement, hvilket så ud som en skæv/afbrudt
-    // sammenhæng mellem de to. Øger margin-bottom til 56px netop når
-    // advarslen faktisk vises, så der er plads nok - $show_backup_warning
-    // beregnes allerede tidligere i showMenu(), se dens egen kommentar.
+    // Backup-advarslen er position:absolute (uden for flow) - nav'en får større margin-bottom, når den vises, så den
+    // ikke dækker toppen af indholdet.
     $topnav_margin_bottom = $show_backup_warning ? '56px' : '20px';
+    ob_start();
     echo '<nav id="top-nav" style="background:var(--bg-nav); padding:1px 5px; margin-bottom:'.$topnav_margin_bottom.';
         display:flex; align-items:center; min-height:65px; font-family:sans-serif; color:white;
         position:relative; z-index:9000; overflow:visible !important;">';
@@ -630,7 +686,7 @@ function showMenu() {
     // Toggle-knap
     echo '<button id="menu-layout-toggle" onclick="toggleMenuLayout()"
         title="'.lang('@Switch to sidebar menu').'" data-hint="'.lang('@Switch menu between horizontal top bar and vertical side menu').'">
-        <i class="ti ti-layout-sidebar"></i></button>';
+        <i class="fa-solid fa-table-columns"></i></button>';
 
     // Logo
     echo '<div style="margin-right:10px; font-size:1.7em; font-weight:bold; flex-shrink:0;">';
@@ -670,7 +726,7 @@ function showMenu() {
         echo '</div>';
         if ($isDropdown) {
             echo '<div class="submenu">';
-            $renderSubItems($config['submenu'], 'top');
+            echo $renderSubItems($config['submenu'], 'top');
             echo '</div>';
         }
         echo '</div>';
@@ -710,26 +766,21 @@ function showMenu() {
     // Forenklet og gjort smallere (bruger-anmodet) - niveau-knappen der før sad
     // indlejret her er flyttet op i visnings-gruppen ovenfor. min-width fjernet,
     // så knappen nu bare fylder hvad indholdet kræver.
-    echo '<a href="logout.php" style="background:var(--color-danger);color:white;padding:5px 10px;border-radius:4px;text-decoration:none;font-size:13px;text-align:center;display:inline-block;"
-          data-hint="'.htmlspecialchars($currentName).'">
-        <small style="opacity:0.9;display:block;margin-bottom:1px;">"'.$userName.'"</small>
-        <b>👤 '.lang('@Logout').'</b>
-    </a>';
+    echo $userBtn('tc-userbtn-top');
     echo '</div>'; // højre side
 
     // Backup-advarsel - $show_backup_warning/$backup_alert_msg beregnet én
     // gang, tidligt i showMenu() (se dens kommentar), så #tc-sidebar-
     // visningen nedenfor kan bruge nøjagtig samme værdier.
     if ($show_backup_warning) {
-        // RETTET - se samme rettelse på #sb-backup-warning ovenfor: sort tekst på den gule/orange
-        // var(--color-warning) i stedet for hvid.
-        // RETTET: samme klikbarheds-forbedring som #sb-backup-warning ovenfor - <a> i stedet for <div>, direkte
-        // til backup.php.
+        // Sort tekst på var(--color-warning); et link direkte til backup.php (som #sb-backup-warning).
         echo '<a href="backup.php" data-hint="' . lang('@Go to Backup Management and take a backup') . '" style="position:absolute;top:100%;left:0;right:0;background:var(--color-warning);color:#000;text-align:center;padding:6px 20px;font-size:13px;font-weight:bold;box-shadow:0 4px 6px rgba(0,0,0,0.1);z-index:8900;text-decoration:none;cursor:pointer;display:block;">
             <i class="fa-solid fa-triangle-exclamation" style="margin-right:8px;"></i>'.$backup_alert_msg.'</a>';
     }
 
     echo '</div></nav>';
+    $menu_html = ob_get_clean();
+    if ($menu_mode !== 'sidebar') echo $menu_html;
 
     // NY FUNKTION: højreklik på et menupunkt -> mulighed for at skjule det for L1/L2 direkte fra selve menuen,
     // uden at skulle inde på den separate menu_visibility.php-administrationsside. Event-delegation på document
@@ -755,7 +806,7 @@ function showMenu() {
                 save: <?php echo json_encode(lang('@Save')); ?>,
                 restore: <?php echo json_encode(lang('@Restore to default visibility')); ?>,
                 warnChildren: <?php echo json_encode(lang('@This item has sub-items - hiding it will also hide ALL of them for that level. Continue?')); ?>,
-                doneMenu: <?php echo json_encode(lang('@Menu visibility updated. Only an administrator can change it back (System -> Menu Visibility).')); ?>,
+                doneMenu: <?php echo json_encode(lang('@Menu visibility updated. Only an administrator can change it back (System -> Maintenance -> Menu Visibility).')); ?>,
                 doneField: <?php echo json_encode(lang('@Field visibility updated. Only an administrator can change it back (right-click the field again).')); ?>,
                 restored: <?php echo json_encode(lang('@Visibility restored to default.')); ?>,
                 error: <?php echo json_encode(lang('@Could not save this change.')); ?>

@@ -1,4 +1,4 @@
-<?php # /backup_system.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /backup_system.php v:1.3.1 d:2026-11-24 i:evs
 # (Cross-engine dump via DB::dump_to_sql())
 require_once 'inc/auth.inc.php';
 require_once 'inc/db_connect.inc.php';
@@ -10,7 +10,7 @@ if ($_SESSION['user_role'] !== 'admin') {
 
 $backupDir = 'backups/';
 $jsonDir   = 'json-data/';
-$zipName   = 'TinyCash_Backup_' . date('Y-m-d_Hi') . '.zip';
+$zipName   = tc_backup_name('TinyCash_Backup', date('Y-m-d_Hi') . '.zip');
 
 if (!is_dir($backupDir)) mkdir($backupDir, 0755);
 
@@ -25,11 +25,7 @@ if ($zip->open($backupDir . $zipName, ZipArchive::CREATE) !== TRUE) {
 $sqlDump = DB::dump_to_sql($conn);
 $zip->addFromString('database_dump.sql', $sqlDump);
 
-// 2. SYSTEMFILER (Sprogfiler og andre konfigurationer i JSON)
-// RETTET (§bugs-batch-17-review): scandir() lister kun json-data/ selv, ikke
-// dens undermapper - json-data/languages/ (de AI-genererede hjælpesystem-
-// oversættelser, én pr. sprog) blev derfor aldrig taget med her, selvom
-// denne sides egen beskrivelse ("language files") netop lover dem.
+// 2. SYSTEMFILER (sprogfiler og andre konfigurationer i JSON) - rekursivt, så json-data/languages/ kommer med.
 if (is_dir($jsonDir)) {
     $items = new RecursiveIteratorIterator(
         new RecursiveDirectoryIterator($jsonDir, RecursiveDirectoryIterator::SKIP_DOTS),

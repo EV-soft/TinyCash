@@ -1,27 +1,14 @@
-<?php # /invoice_writeoff.php v:1.3.1 d:2026-09-15 i:evs
-# NY FUNKTION (bruger-anmodet, "kan bogholderen ønske sig mere"): der var
-# ingen formel måde at afskrive en uerholdelig faktura som et reelt tab - kun
-# "marker betalt" (invoice_mark_paid.php, forudsætter en reel indbetaling)
-# eller kreditnota (invoice_credit.php, som reelt FORTRYDER selve salget/
-# omsætningen). Et tab på en debitor er bogføringsmæssigt noget helt tredje:
-# leverancen var reel og omsætningen skal blive stående - kun det udestående
-# beløb opgives som uerholdeligt.
-#
-# Genbruger BEVIDST invoice_payments/status-flip-mønsteret fra
-# reconcile_one_bank_line() (inc/reconcile.inc.php) - en "betaling" logges så
-# aging_report.php/reminders.php/subledger_reconciliation.php automatisk ser
-# fakturaen som afsluttet, uden nogen særbehandling andre steder i appen.
-# Kan IKKE genbruge selve reconcile_one_bank_line()-funktionen direkte: den
-# debiterer altid conf_acc_bank internt (uafhængigt af sin $acc_id-parameter,
-# som kun bruges i et andet scenarie) - her skal der debiteres kontoen for
-# "Tab på debitorer" (7100), IKKE banken, da der reelt ikke kommer nogen
-# indbetaling. Egen, dedikeret posteringslogik derfor nødvendig.
+<?php # /invoice_writeoff.php v:1.3.4 d:2026-11-30 i:evs
+# Afskriv en uerholdelig faktura som tab: omsætningen bliver stående, kun restbeløbet opgives (DEBET tab på
+# debitorer, KREDIT debitor). Logges som en "betaling", så alle lister ser fakturaen som afsluttet.
+# reconcile_one_bank_line() kan ikke bruges - den debiterer altid banken.
 ob_start();
 require_once 'inc/auth.inc.php';
 require_once 'inc/db_connect.inc.php';
 require_once 'inc/php2htm.lib.php';
 require_once 'inc/menu.inc.php';
 require_once 'inc/audit.inc.php';
+require_once 'inc/invoice_post.inc.php';     // invoice_writeoff_vat()
 
 $inv_id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 if ($inv_id <= 0) { redirect("sales_hub.php"); }
@@ -36,8 +23,6 @@ if (strtolower($inv['inv_status']) !== 'sent' && !$wo_credited) {
     redirect("invoice_view.php?id=$inv_id", '@This invoice cannot be written off in its current status.', 'error');
 }
 
-$totals = invoice_dkk_totals($conn, $inv_id);
-$paid_row = DB::fetch_assoc(DB::query($conn, "SELECT COALESCE(SUM(amount),0) AS paid FROM invoice_payments WHERE inv_id = $inv_id"));
 $remaining = invoice_open_dkk($conn, $inv_id);      // (total + delvis kreditnota - betalinger)
 
 $err = '';
@@ -62,19 +47,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['confirm_writeoff']) &
     if (!tc_is_date($wo_date)) {
         $err = lang('@Please enter a valid date.');
     } elseif ($wo_date < substr((string)$inv['inv_date'], 0, 10) || $wo_date > date('Y-m-d')) {
-        // RETTET: tabet kunne dateres før fakturaen eller ud i fremtiden (tab i en periode hvor fordringen ikke fandtes)
         $err = lang('@The write-off date must be between the invoice date and today.');
     } elseif (is_date_locked($conn, $wo_date)) {
         $err = lang('@Write-off date is in a locked accounting period.');
     } else {
         DB::begin_transaction($conn);
         try {
-            // Genindlæs restbeløbet inde i transaktionen - forhindrer et kapløb
-            // mod en samtidig delvis betaling (fx via bankafstemning) der kunne
-            // nedbringe restbeløbet mellem sidevisningen og selve afskrivningen.
-            // Samme atomiske "claim"-tankegang som reconcile_one_bank_line()/
-            // reminder_action.php's egne kapløbslukninger denne session.
-            $cur_paid_row = DB::fetch_assoc(DB::query($conn, "SELECT COALESCE(SUM(amount),0) AS paid FROM invoice_payments WHERE inv_id = $inv_id"));
+            // Restbeløbet beregnes igen inde i transaktionen: en samtidig betaling (fx bankafstemningen) kan have
+            // nedbragt det siden sidevisningen.
             $cur_remaining = invoice_open_dkk($conn, $inv_id);
             if ($cur_remaining <= 0.01) {
                 throw new Exception(lang('@Nothing to write off - this invoice is already fully paid.'));
@@ -87,27 +67,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['confirm_writeoff']) &
                     throw new Exception(lang('@This invoice was already updated by another, concurrent request.'));
                 }
             }
-            // Momsdelen af det tabte: fakturaens momsandel af varebeløbet (rykkergebyrer er momsfri og regnes fra først)
-            $wo_vat = 0.0;
-            if ($wo_vat_reg) {
-                $wo_tot   = invoice_dkk_totals($conn, $inv_id);
-                $wo_ratio = $wo_tot['incl'] > 0 ? $wo_tot['vat'] / $wo_tot['incl'] : 0.0;
-                $wo_goods = max(0.0, $cur_remaining - invoice_fees_dkk($conn, $inv_id));
-                $wo_vat   = round(min($wo_goods, $cur_remaining) * $wo_ratio, 2);
-            }
+            $wo_vat = $wo_vat_reg ? invoice_writeoff_vat($conn, $inv_id, $cur_remaining) : 0.0;
 
-            DB::query($conn, "INSERT INTO invoice_payments (inv_id, payment_date, amount, note, created_by)
-                VALUES ($inv_id, '" . DB::escape($conn, $wo_date) . "', $cur_remaining, '" . DB::escape($conn, lang('@Written off as bad debt') . ($wo_note !== '' ? ' - ' . $wo_note : '')) . "', " . (int)($_SESSION['user_id'] ?? 0) . ")");
+            // (en afvist række gav en "betalt" faktura uden betaling - restbeløbet stod stadig åbent)
+            // is_writeoff markerer rækken som afskrivning (spærrer kreditering) - noten er kun til at læse
+            $wo_flag = db_has_column($conn, 'invoice_payments', 'is_writeoff');
+            $wo_pay_ok = DB::query($conn, "INSERT INTO invoice_payments (inv_id, payment_date, amount, note, created_by" . ($wo_flag ? ", is_writeoff" : "") . ")
+                VALUES ($inv_id, '" . DB::escape($conn, $wo_date) . "', $cur_remaining, '" . DB::escape($conn, lang('@Written off as bad debt') . ($wo_note !== '' ? ' - ' . $wo_note : '')) . "', " . (int)($_SESSION['user_id'] ?? 0) . ($wo_flag ? ", 1" : "") . ")");
+            if (!$wo_pay_ok) throw new Exception((string)DB::error($conn));
 
             $acc_debitor = (int)($global_settings['conf_acc_debitor'] ?? 8100);
-            $wo_voucher_no = next_voucher_no($conn);
-            $jou_text = DB::escape($conn, sprintf(lang('@Bad debt write-off for invoice #%s: %s'), $inv['invoice_no'] ?: $inv_id, $inv['cust_name']));
-            $jou_currency = DB::escape($conn, $global_settings['currency'] ?? 'DKK');
-            // NYT (BEK 811/2026-gennemgang, [[digital-standard-bookkeeping-registration-goal]]).
-            $cb = journal_created_by_sql($conn);
-            DB::query($conn, "INSERT INTO journal (jou_date, jou_text, trans_type, voucher_no, currency{$cb['col']})
-                VALUES ('" . DB::escape($conn, $wo_date) . "', '$jou_text', 'bad_debt_writeoff', $wo_voucher_no, '$jou_currency'{$cb['val']})");
-            $jou_id = DB::insert_id($conn);
+            [$jou_id, $wo_voucher_no] = journal_insert($conn, $wo_date, sprintf(lang('@Bad debt write-off for invoice #%s: %s'), $inv['invoice_no'] ?: $inv_id, $inv['cust_name']), 'bad_debt_writeoff');
 
             // DEBET Tab på debitorer (udgift) + KREDIT debitor (nedbringer
             // tilgodehavendet) - samme retning som en normal betaling, men mod

@@ -1,4 +1,4 @@
-<?php # /my_2fa.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /my_2fa.php v:1.3.2 d:2026-11-30 i:evs
 # NY FUNKTION: To-faktor-login, TOTP
 # Selvbetjening - enhver logget-ind bruger administrerer sin EGEN 2FA her
 # (i modsætning til user_edit.php, som er admin-only og redigerer ANDRE
@@ -80,6 +80,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['regenerate_codes']) &
 
 // --- Eget kodeord: en bruger kunne slet ikke skifte sin adgangskode (kun en administrator via user_edit.php) - en
 // midlertidig kode fra administratoren kunne aldrig udskiftes af brugeren selv ---
+// MitID som tilvalg (inc/oidc.inc.php): knyt brugerens MitID - via brokeren og tilbage til login.php (mitid_callback.php)
+require_once 'inc/oidc.inc.php';
+// Kun med adgangskoden: ellers kunne en overtaget session knytte sit eget MitID og komme ind igen efter et kodeordsskift
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mitid_link']) && mitid_ready($conn)) {
+    if (!password_verify((string)($_POST['mitid_password'] ?? ''), (string)$u['password_hash'])) $err = lang('@Incorrect password.');
+    else try {
+        header('Location: ' . oidc_start('link', ['user_id' => $user_id, 'account_id' => (string)($_SESSION['account_id'] ?? '')]));
+        exit;
+    } catch (Throwable $e) {
+        $err = htmlspecialchars($e->getMessage());
+    }
+}
+// (også at fjerne koblingen kræver adgangskoden - som at knytte den og at slå 2FA fra; ellers kunne en overtaget session
+// fjerne ejerens MitID-login)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mitid_unlink']) && db_has_column($conn, 'users', 'mitid_sub')
+    && !password_verify((string)($_POST['mitid_password'] ?? ''), (string)$u['password_hash'])) {
+    $err = lang('@Incorrect password.');
+} elseif ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mitid_unlink']) && db_has_column($conn, 'users', 'mitid_sub')) {
+    DB::query($conn, "UPDATE users SET mitid_sub = NULL WHERE user_id = $user_id");
+    log_action($conn, 'UNLINK_MITID', 'users', $user_id, ['mitid' => 'linked'], ['mitid' => 'removed']);
+    redirect('my_2fa.php', '@MitID is no longer linked to your user.');
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['change_password'])) {
     $pw_old = (string)($_POST['current_password'] ?? '');  $pw1 = (string)($_POST['new_password'] ?? '');  $pw2 = (string)($_POST['confirm_new_password'] ?? '');
     if (!password_verify($pw_old, (string)$u['password_hash'])) {
@@ -92,10 +115,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['change_password'])) {
         $hash = password_hash($pw1, PASSWORD_DEFAULT);
         DB::prepare_and_execute($conn, "UPDATE users SET password_hash = ? WHERE user_id = ?", [$hash, $user_id]);
         $_SESSION['pw_fp'] = tc_pw_fingerprint($hash);      // (denne session fortsætter; andre sessioner logges ud)
+        session_regenerate_id(true);      // (nyt session-id: en der kendte det gamle, følger ikke med over i den nye adgangskode)
         log_action($conn, 'CHANGE_OWN_PASSWORD', 'users', $user_id, null, ['password_changed' => true]);
         $u['password_hash'] = $hash;
         $msg = lang('@Password changed');
     }
+}
+
+// Den nuværende adgangskode kunne gættes her uden grænse (skift kode, slå 2FA fra, knyt MitID) - fra en overtaget
+// session uden login-sidens spærring. Efter 5 forkerte forsøg logges sessionen ud.
+if ($err === lang('@Incorrect password.')) {
+    $_SESSION['my2fa_pw_fail'] = (int)($_SESSION['my2fa_pw_fail'] ?? 0) + 1;
+    if ($_SESSION['my2fa_pw_fail'] >= 5) {
+        log_action($conn, 'PASSWORD_GUESSES_LOGOUT', 'users', $user_id, null, ['page' => 'my_2fa.php', 'attempts' => 5]);
+        tc_session_end();
+        header('Location: ' . tc_base_path() . 'login.php');
+        exit;
+    }
+} elseif ($_SERVER['REQUEST_METHOD'] === 'POST' && $err === '') {
+    unset($_SESSION['my2fa_pw_fail']);
 }
 
 htm_Header('@Two-Factor Login');
@@ -167,6 +205,26 @@ htm_Field(icon: 'fa-key', labl: '@Confirm new password', name: 'confirm_new_pass
 htm_Button(icon: 'fa-save', labl: '@Change Password', type: 'primary', link: '', attr: 'name="change_password"');
 echo '</form>';
 htm_Card_end();
+
+// Kun når en MitID-broker er sat op (sektionen [mitid] i env.ini)
+if (oidc_enabled()) {
+    htm_Card_(capt: '@Use MitID', wdth: 650);
+    if (!db_has_column($conn, 'users', 'mitid_sub')) {
+        htm_Note(lang('@MitID login needs a database update: System -> Maintenance -> Database migration (Log in with MitID).'));
+    } else {
+        $mi_linked = !empty($u['mitid_sub']);
+        htm_Note($mi_linked
+            ? '<i class="fa fa-check-circle" style="color:var(--color-success);"></i> ' . lang('@Your MitID is linked - you can log in with MitID on the login page.')
+            : lang('@Link your MitID to your user once, and you can log in with MitID instead of the password. Your password still works. TinyCash does not store your CPR number.'));
+        echo '<form method="post">';
+        csrf_field();
+        htm_Field(icon: 'fa-lock', labl: '@Current password', name: 'mitid_password', type: 'password', extr: 'autocomplete="current-password" required');
+        if ($mi_linked) htm_Button(icon: 'fa-link-slash', labl: '@Remove MitID', type: 'secondary', link: '', attr: 'name="mitid_unlink" onclick="' . htm_confirm_js('@Remove the link to your MitID?') . '"');
+        else htm_Button(icon: 'fa-link', labl: '@Link MitID', type: 'primary', link: '', attr: 'name="mitid_link"');
+        echo '</form>';
+    }
+    htm_Card_end();
+}
 htm_Footer();
 ob_end_flush();
 ?>

@@ -1,4 +1,4 @@
-<?php # /login_history.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /login_history.php v:1.3.3 d:2026-11-27 i:evs
 # NY FUNKTION (bruger-anmodet, "kan bogholderen ønske sig mere"): login_log-
 # tabellen findes og bliver allerede skrevet til ved hvert login-forsøg
 # (login.php, både succes og fejl), men der fandtes ingen side hvor man
@@ -22,10 +22,13 @@ $f_user   = trim($_GET['username'] ?? '');
 $f_status = trim($_GET['status'] ?? '');
 $f_from   = trim($_GET['date_from'] ?? '');
 $f_to     = trim($_GET['date_to'] ?? '');
+// En ugyldig dato (fx 2026-02-31) ignoreres - ellers viste periodevælgeren 01-01-1970; en omvendt periode vendes
+foreach (['f_from', 'f_to'] as $lh_k) if ($$lh_k !== '' && !tc_is_date($$lh_k)) $$lh_k = '';
+if ($f_from !== '' && $f_to !== '' && $f_from > $f_to) [$f_from, $f_to] = [$f_to, $f_from];
 
 $where = [];
 if ($f_user   !== '') $where[] = "logged_username = '" . DB::escape($conn, $f_user) . "'";
-// RETTET: et mislykket 2FA-forsøg logges som 'Failed - 2FA' (login.php) - "Mislykket" fandt kun 'Failed'
+// (et mislykket 2FA-forsøg logges som 'Failed - 2FA')
 if ($f_status === 'Failed')  $where[] = "status LIKE 'Failed%'";
 elseif ($f_status !== '')    $where[] = "status = '" . DB::escape($conn, $f_status) . "'";
 if ($f_from !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $f_from)) $where[] = "login_time >= '" . db_ts_param("$f_from 00:00:00") . "'";
@@ -60,8 +63,7 @@ if ($recent_fails > 0) {
 echo '<form method="get" style="display:flex; gap:10px; flex-wrap:wrap; align-items:end; margin-bottom:20px; padding:12px; background:var(--bg-panel); border-radius:6px;">';
 htm_Field(icon: 'fa-user', labl: '@Username', name: 'username', valu: $f_user, type: 'sele', opti: $user_options, wdth: '180px');
 htm_Field(icon: 'fa-shield-halved', labl: '@Status', name: 'status', valu: $f_status, type: 'sele', opti: $status_options, wdth: '160px');
-htm_Field(icon: 'fa-calendar', labl: '@From', name: 'date_from', valu: $f_from, type: 'date', wdth: '150px');
-htm_Field(icon: 'fa-calendar', labl: '@To', name: 'date_to', valu: $f_to, type: 'date', wdth: '150px');
+echo '<div style="padding-bottom:6px;">';  htm_PeriodPicker('date_from', 'date_to', $f_from, $f_to, true);  echo '</div>';      // (én periodevælger i stedet for Fra/Til)
 htm_Button(labl: '@Filter', type: 'primary', attr: 'data-hint="'.lang('@Apply the filters above').'"');
 if ($f_user !== '' || $f_status !== '' || $f_from !== '' || $f_to !== '') {
     htm_Button(labl: '@Clear', type: 'secondary', link: 'login_history.php', attr: 'data-hint="'.lang('@Reset all filters').'"');
@@ -79,7 +81,6 @@ if (!$res) {
 } else {
     while ($row = DB::fetch_assoc($res)) {
         $when = date(CONF_DATE_FORMAT . ' H:i', strtotime(db_ts_local($row['login_time'])));
-        // RETTET: 'Failed - 2FA' (forkert 2FA-kode) blev vist som et grønt "Lykkedes"
         $is_failed = (stripos((string)$row['status'], 'failed') === 0);
         $status_html = $is_failed
             ? '<strong style="color:var(--color-danger);"><i class="fa-solid fa-circle-xmark"></i> ' . lang('@Failed') . (stripos((string)$row['status'], '2fa') !== false ? ' (2FA)' : '') . '</strong>'
@@ -98,7 +99,7 @@ if (!$res) {
             $user_html,
             $status_html,
             htmlspecialchars($row['ip_address'] ?? '—'),
-            '<span style="font-size:0.85em; color:var(--text-muted);" title="'.htmlspecialchars($row['user_agent'] ?? '').'">' . htmlspecialchars(mb_strimwidth($row['user_agent'] ?? '—', 0, 40, '…')) . '</span>',
+            '<span style="font-size:0.85em; color:var(--text-muted);" data-hint="'.htmlspecialchars($row['user_agent'] ?? '').'">' . htmlspecialchars(mb_strimwidth($row['user_agent'] ?? '—', 0, 40, '…')) . '</span>',
         ];
     }
 }

@@ -1,4 +1,4 @@
-<?php # /install_check_dk.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /install_check_dk.php v:1.3.1 d:2026-11-30 i:evs
 # fjernet ukonditioneret phpInfo()-lækage; selvlåser når accounts har data
 ob_start();
 session_start();
@@ -25,12 +25,12 @@ function getStatus($bool, $warn = false) {
     return $warn ? "<span class='status warn'>⚠️ OBS</span>" : "<span class='status fail'>❌ FEJL</span>";
 }
 
-// 1. PHP Version (Krav: 8.0+ pga. named arguments)
-$php_ok = version_compare(PHP_VERSION, '8.0.0', '>=');
+// 1. PHP Version (krav: 8.1+ - koden bruger 8.1-træk som returtypen "never"; 8.0 bestod her, og så fejlede alle sider)
+$php_ok = version_compare(PHP_VERSION, '8.1.0', '>=');
 echo "<div class='check-item'>
         " . getStatus($php_ok) . "
         <div class='desc'><strong>PHP Version:</strong> " . PHP_VERSION . "
-            <div class='hint'>Kræver min. 8.0 for at understøtte navngivne argumenter (named parameters).</div>
+            <div class='hint'>Kræver min. PHP 8.1.</div>
         </div>
       </div>";
 

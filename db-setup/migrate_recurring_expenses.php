@@ -1,4 +1,4 @@
-<?php # /db-setup/migrate_recurring_expenses.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /db-setup/migrate_recurring_expenses.php v:1.3.3 d:2026-11-28 i:evs
 // Skift til projektroden så auth.inc.php's CWD-relative includes ('inc/...')
 // virker når scriptet køres direkte fra db-setup/ (ellers 500).
 chdir(dirname(__DIR__));
@@ -20,19 +20,10 @@ header('Content-Type: text/plain; charset=utf-8');
 // direkte - samme uforanderlighedsprincip som fakturaflowet, og strengt taget
 // endnu mere begrundet her: INGEN mennesker har set beløbet før det rammer
 // bogen, i modsætning til en manuelt indtastet udgift.
-echo "Motor: $db_type\n\n";
+echo (sprintf(lang('@Engine: %s'), $db_type) . "\n\n");
 
-function table_exists($conn, $name) {
-    if (DB::is_sqlite()) {
-        $res = DB::query($conn, "SELECT name FROM sqlite_master WHERE type='table' AND name='$name'");
-        return ($res && $res->fetch());
-    }
-    $res = DB::query($conn, "SHOW TABLES LIKE '$name'");
-    return ($res && DB::num_rows($res) > 0);
-}
-
-if (table_exists($conn, 'recurring_expenses')) {
-    echo "[SPRUNGET OVER] Tabellen 'recurring_expenses' findes allerede.\n";
+if (db_has_table($conn, 'recurring_expenses')) {
+    echo ('[' . lang('@SKIPPED') . '] ' . sprintf(lang("@The table '%s' already exists."), 'recurring_expenses') . "\n");
 } else {
     $sql = DB::is_sqlite()
         ? "CREATE TABLE recurring_expenses (
@@ -68,11 +59,11 @@ if (table_exists($conn, 'recurring_expenses')) {
               created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
           ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
     if (DB::query($conn, $sql)) {
-        echo "[OK] Tabellen 'recurring_expenses' oprettet.\n";
+        echo ('[OK] ' . sprintf(lang("@The table '%s' was created."), 'recurring_expenses') . "\n");
     } else {
-        echo "[FEJL] " . DB::error($conn) . "\n";
+        echo ('[' . lang('@ERROR') . '] ') . DB::error($conn) . "\n";
     }
 }
 
-echo "\nFærdig. Du kan nu oprette faste udgifter under Indkøb -> Faste udgifter.\n";
+echo ("\n" . lang('@Done. You can now create recurring expenses under Purchases -> Recurring expenses.') . "\n");
 ?>

@@ -1,4 +1,4 @@
-<?php # /db-setup/migrate_bad_debt_account.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /db-setup/migrate_bad_debt_account.php v:1.3.3 d:2026-11-28 i:evs
 chdir(dirname(__DIR__));
 require_once __DIR__ . '/../inc/auth.inc.php';
 if (!isset($_SESSION['user_role']) || $_SESSION['user_role'] !== 'admin') {
@@ -17,30 +17,22 @@ header('Content-Type: text/plain; charset=utf-8');
 // Samme "én ny særlig posteringskonto"-mønster som migrate_currency_
 // gainloss.php (konto 7200) - ingen ny tabel nødvendig, se
 // invoice_writeoff.php for selve handlingen.
-echo "Motor: $db_type\n\n";
-
-function mbd_account_exists($conn, $acc_id) {
-    $res = DB::query($conn, "SELECT acc_id FROM accounts WHERE acc_id = $acc_id");
-    return ($res && DB::num_rows($res) > 0);
-}
+echo (sprintf(lang('@Engine: %s'), $db_type) . "\n\n");
 
 // RETTET: oprettede den faste konto, selvom rollen allerede var dækket af en anden konto (en kontoplan fra
 // setup_chart.php eller et skift til standardkontoplanen) - en ekstra, ikke-standard konto i kontoplanen
 $mbd_covered = tc_role_account($conn, 'conf_acc_bad_debt', 7100);
 if ($mbd_covered > 0 && $mbd_covered !== 7100) {
-    echo "[SPRUNGET OVER] Tab på debitorer bogføres allerede på konto $mbd_covered (Firmaindstillinger).\n";
-} elseif (mbd_account_exists($conn, 7100)) {
-    echo "[SPRUNGET OVER] Konto 7100 findes allerede.\n";
+    echo ('[' . lang('@SKIPPED') . '] ' . sprintf(lang('@Bad debts are already posted to account %s (Company Settings).'), $mbd_covered) . "\n");
+} elseif (tc_account_ok($conn, 7100)) {
+    echo ('[' . lang('@SKIPPED') . '] ' . sprintf(lang('@Account %s already exists.'), '7100') . "\n");
 } else {
-    if (DB::insert($conn, 'accounts', ['acc_id' => 7100, 'acc_name' => 'Tab på debitorer', 'acc_type' => 'expense'])) {
-        echo "[OK] Konto 7100 'Tab på debitorer' (type: expense) oprettet.\n";
+    if (DB::insert($conn, 'accounts', ['acc_id' => 7100, 'acc_name' => lang('@Bad debts'), 'acc_type' => 'expense'])) {
+        echo ('[OK] ' . lang("@Account 7100 'Bad debts' (type: expense) created.") . "\n");
     } else {
-        echo "[FEJL] " . DB::error($conn) . "\n";
+        echo ('[' . lang('@ERROR') . '] ') . DB::error($conn) . "\n";
     }
 }
 
-echo "\nFærdig. Sæt evt. en anden konto under Firmaindstillinger -> 'Tab på\n";
-echo "debitorer-konto', hvis 7100 allerede bruges til noget andet i jeres\n";
-echo "kontoplan. Kontoen bruges automatisk når en faktura afskrives som\n";
-echo "uerholdeligt tab (invoice_view.php -> 'Afskriv som tab').\n";
+echo ("\n" . lang("@Done. If needed, set another account under Company Settings -> 'Bad debt account' if 7100 is already used for something else in your chart of accounts. The account is used automatically when an invoice is written off as a bad debt (invoice_view.php -> 'Write off as loss').") . "\n");
 ?>

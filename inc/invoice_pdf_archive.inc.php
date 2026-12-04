@@ -1,31 +1,10 @@
-<?php # /inc/invoice_pdf_archive.inc.php v:1.3.1 d:2026-09-15 i:evs
-# NYT (bruger-anmodet lukning af BEK 811/2026-gennemgangens fund 2, se
-# [[digital-standard-bookkeeping-registration-goal]]): "Opbevaring af bilag"
-# (Bilag 1, punkt 4b) kræver at en fakturas PDF ENTEN genereres automatisk og
-# opbevares digitalt, ELLER kan indlæses/opbevares digitalt. Ved selvsyn i
-# send_invoice_action.php (linje 81-98+150, FØR denne rettelse) blev PDF'en
-# kun gemt MIDLERTIDIGT som arbejdsfil til selve mail-vedhæftningen, og
-# SLETTET IGEN efter en vellykket afsendelse - kun en faktura, hvis
-# mailafsendelse reelt FEJLEDE, beholdt ved et tilfælde sin PDF-kopi (stik
-# modsat af hensigten). En faktura der aldrig blev mailet (kun printet eller
-# markeret betalt manuelt) fik ALDRIG nogen gemt PDF-kopi overhovedet.
-#
-# Permanent arkivsti: storage/invoices/invoice_{invoice_no}.pdf - samme mappe
-# (allerede et kendt, beskyttet "folder_key" i storage_browser.php, blot
-# hidtil ubrugt af noget som helst i kodebasen) og samme "ikke-nulpaddet
-# invoice_no i filnavnet"-navngivning som export_oioubl.phps OIOUBL-arkiv
-# allerede bruger (OIOUBL_Invoice_{no}.xml, se dens egen $doc_id) -
-# storage_browser.phps eksisterende slette-spærring
-# (storage_file_is_locked_attachment()) genkender derfor denne nye fil-type
-# UDEN ændringer dér: den udtrækker allerede det LÆNGSTE tal i et vilkårligt
-# filnavn under folder_key 'invoices'/'einvoices' og slår det op mod
-# invoices.invoice_no.
+<?php # /inc/invoice_pdf_archive.inc.php v:1.3.3 d:2026-11-28 i:evs
+# Permanent PDF-arkiv for fakturaer (bilagsopbevaring, BEK 811/2026 bilag 1 pkt. 4b): storage/invoices/
+# invoice_{invoice_no}.pdf - før blev PDF'en kun gemt midlertidigt til mailen. storage_browser.php genkender
+# fakturanummeret i filnavnet og spærrer sletning af en bogført fakturas arkivfil.
 
-// Den permanente arkivsti for en fakturas PDF-kopi. Returnerer null hvis fakturaen (endnu) ikke er bogført - den
-// har da intet invoice_no at navngive filen efter, og skal (endnu) ikke arkiveres.
-// RETTET: en kreditnota har intet fakturanummer (kun sit eget kreditnotanummer, credit_note_no) - stien blev null,
-// så kreditnotaen kunne ikke mailes ("ikke bogført endnu") og blev ALDRIG arkiveret, selvom den er et bilag på
-// linje med fakturaen. Den arkiveres nu som creditnote_<nr>.pdf (uden nummerserie: creditnote_id<id>).
+// Den permanente arkivsti for en fakturas PDF-kopi. null hvis fakturaen (endnu) ikke er bogført. En kreditnota er
+// også et bilag: creditnote_<nr>.pdf (uden nummerserie: creditnote_id<id>).
 function invoice_archive_pdf_path($conn, int $inv_id): ?string {
     $row = DB::fetch_assoc(DB::query($conn, "SELECT * FROM invoices WHERE inv_id = $inv_id"));
     if (!$row) return null;
@@ -55,10 +34,7 @@ function invoice_store_uploaded_pdf($conn, int $inv_id): array {
         return ['success' => false, 'error' => lang('@The invoice has not been posted yet - there is no invoice number to archive it under.'), 'path' => null];
     }
 
-    // RETTET: send_invoice_action.php kaldte denne funktion UBETINGET ved hver (gen)afsendelse, og skrev dermed
-    // altid et FRISKT genereret PDF ind over det allerede arkiverede - uden selv at tjekke
-    // invoice_has_archived_pdf først (i modsætning til invoice_view. Findes der allerede et arkiveret PDF, bruges
-    // det UÆNDRET igen (både som arkiv OG som selve mail-vedhæftningen) i stedet for at overskrive det.
+    // Et allerede arkiveret PDF bruges uændret igen (arkiv og vedhæftning) - det overskrives aldrig.
     if (invoice_has_archived_pdf($conn, $inv_id)) {
         return ['success' => true, 'error' => null, 'path' => $path];
     }
@@ -83,9 +59,7 @@ function invoice_store_uploaded_pdf($conn, int $inv_id): array {
     if (!file_exists($path) || filesize($path) === 0) {
         return ['success' => false, 'error' => lang('@PDF file could not be saved or was empty.'), 'path' => null];
     }
-    // RETTET: hvad som helst blev gemt som fakturaens permanente PDF - en afbrudt/forkert upload (html2pdf
-    // fejlede, en HTML-fejlside, en anden fil) blev liggende, og invoice_has_archived_pdf() (kun størrelse > 0)
-    // forhindrede, at den nogensinde blev lavet igen. Kun en fil der er en PDF, beholdes.
+    // Kun en komplet PDF (%PDF- ... %%EOF) beholdes - ellers ville en fejlside blive det permanente arkiv.
     $fh = @fopen($path, 'rb');  $head = $fh ? fread($fh, 5) : '';  if ($fh) { fseek($fh, max(0, filesize($path) - 1024));  $tail = fread($fh, 1024);  fclose($fh); }
     if ($head !== '%PDF-' || strpos($tail ?? '', '%%EOF') === false) {
         @unlink($path);

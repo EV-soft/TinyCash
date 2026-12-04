@@ -1,5 +1,5 @@
-<?php # /inc/shop.inc.php v:1.3.1 d:2026-09-15 i:evs
-# Webbutikker (bruger-anmodet: "tilknyt en webbutik - valgene træffes når butikken tilkobles").
+<?php # /inc/shop.inc.php v:1.3.4 d:2026-11-30 i:evs
+# Webbutikker - valgene træffes når butikken tilkobles.
 #
 # En BUTIKSFORBINDELSE (shop_connections) hører til én webhook-nøgle (inc/webhook.lib.php) og bærer
 # butikkens valg: platform (adapter), model, automatisk bogføring, priser inkl./ekskl. moms, betalt ved
@@ -22,7 +22,7 @@
 #
 # Ikke migreret (shop_ready() = false): webhook_invoice.php virker som før (kun kladder, eget format).
 #
-# TRE MÅDER ordrerne kommer ind (bruger-anmodet "forbedre webbutik integration"):
+# TRE MÅDER ordrerne kommer ind:
 #   - TinyCash JSON (native): butikken POSTer til webhook_invoice.php med butikkens API-nøgle (X-Webhook-Key)
 #   - WooCommerce / Shopify: platformens EGNE ordre-webhooks POSTes til webhook_shop.php?acc=..&shop=.. og
 #     godkendes med platformens HMAC-signatur (butikkens hemmelighed, shop_connections.secret). Et gentaget kald og
@@ -48,13 +48,9 @@ const SHOP_PULL_PLATFORMS = ['prestashop'];
 // Platforme der sender deres egne webhooks med en HMAC-signatur (webhook_shop.php)
 const SHOP_SIGNED_PLATFORMS = ['woocommerce', 'shopify'];
 
-function shop_tbl_exists($conn, string $t, ?bool $is_sqlite = null): bool {
-    return db_has_table($conn, $t);
-}
-
 function shop_ready($conn): bool {
     static $ready = null;
-    if ($ready === null) $ready = shop_tbl_exists($conn, 'shop_connections') && shop_tbl_exists($conn, 'shop_orders');
+    if ($ready === null) $ready = db_has_table($conn, 'shop_connections') && db_has_table($conn, 'shop_orders');
     return $ready;
 }
 
@@ -80,28 +76,20 @@ function shop_ensure_schema($conn, bool $is_sqlite): array {
             status $txt, message $big, payload $big, created_at $txt)$eng",
     ];
     foreach ($tables as $t => $sql) {
-        if (shop_tbl_exists($conn, $t, $is_sqlite)) { $out[] = "[SPRUNGET OVER] Tabellen '$t' findes allerede.";  continue; }
-        $out[] = DB::query($conn, $sql) ? "[OK] Tabellen '$t' oprettet." : "[FEJL] $t: " . DB::error($conn);
+        if (db_has_table($conn, $t)) { $out[] = ('[' . lang('@SKIPPED') . '] ' . sprintf(lang("@The table '%s' already exists."), $t));  continue; }
+        $out[] = DB::query($conn, $sql) ? ('[OK] ' . sprintf(lang("@The table '%s' was created."), $t)) : ('[' . lang('@ERROR') . '] ' . sprintf('%s:', $t) . ' ') . DB::error($conn);
     }
     // Ét ordrenummer pr. butik og art: et gentaget kald (retry) afvises i stedet for at give en dublet
-    $has_idx = $is_sqlite
-        ? (bool)DB::fetch_assoc(DB::query($conn, "SELECT name FROM sqlite_master WHERE type='index' AND name='ux_shop_orders_ext'"))
-        : (bool)DB::fetch_assoc(DB::query($conn, "SELECT INDEX_NAME FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'shop_orders' AND INDEX_NAME = 'ux_shop_orders_ext'"));
-    if (!$has_idx) $out[] = DB::query($conn, "CREATE UNIQUE INDEX ux_shop_orders_ext ON shop_orders (shop_id, kind, external_id)") ? "[OK] Indeks ux_shop_orders_ext oprettet." : "[FEJL] indeks: " . DB::error($conn);
+    $has_idx = tc_index_exists($conn, 'shop_orders', 'ux_shop_orders_ext');
+    if (!$has_idx) $out[] = DB::query($conn, "CREATE UNIQUE INDEX ux_shop_orders_ext ON shop_orders (shop_id, kind, external_id)") ? ('[OK] ' . lang('@Index ux_shop_orders_ext created.')) : ('[' . lang('@ERROR') . '] ' . lang('@index:') . ' ') . DB::error($conn);
     // Platform-integrationerne (signeret webhook / hentning): kolonner på en ældre shop_connections
     // (ioss: butikkens varer sendes fra et land uden for EU - se shop_is_ioss())
-    foreach (['secret' => $txt, 'api_url' => $txt, 'api_key' => $txt, 'last_remote_id' => $txt, 'last_fetch_at' => $txt, 'last_fetch_msg' => $big, 'ioss' => "$int DEFAULT 0"] as $col => $type) {
+    // (pay_link: skabelonen til fakturaernes betalingslink - se shop_pay_link())
+    foreach (['secret' => $txt, 'api_url' => $txt, 'api_key' => $txt, 'last_remote_id' => $txt, 'last_fetch_at' => $txt, 'last_fetch_msg' => $big, 'ioss' => "$int DEFAULT 0", 'pay_link' => $big] as $col => $type) {
         if (shop_col_exists($conn, 'shop_connections', $col)) continue;
-        $out[] = DB::query($conn, "ALTER TABLE shop_connections ADD COLUMN $col $type") ? "[OK] Kolonnen shop_connections.$col tilføjet." : "[FEJL] $col: " . DB::error($conn);
+        $out[] = DB::query($conn, "ALTER TABLE shop_connections ADD COLUMN $col $type") ? ('[OK] ' . sprintf(lang('@The column shop_connections.%s was added.'), $col)) : ('[' . lang('@ERROR') . '] ' . sprintf('%s:', $col) . ' ') . DB::error($conn);
     }
     return $out;
-}
-// Saldoen på en mellemregningskonto (det betalingsudbyderen skylder) - også brugt af bankafstemningen
-if (!function_exists('shop_clearing_balance')) {
-    function shop_clearing_balance($conn, int $acc): float {
-        $r = DB::fetch_row(DB::query($conn, "SELECT COALESCE(SUM(amount), 0) FROM ledger WHERE acc_id = $acc"));
-        return round((float)($r[0] ?? 0), 2);
-    }
 }
 // Har shop_connections platform-kolonnerne? (shop_connections.php opgraderer selv, hvis ikke)
 function shop_platform_ready($conn): bool {
@@ -136,10 +124,8 @@ function shop_account_exists($conn, int $acc_id): bool {
 }
 // "Mellemregning webbutik" (balancekonto) - første ledige nummer 5850-5899
 function shop_create_clearing_account($conn, string $name): int {
-    // RETTET: 5850-5899 ligger midt i standardkontoplanens "Kapitalandele i associerede virksomheder" (5852-5885) - en
-    // clearingkonto kunne få et standardnummer (konflikt ved import / skift), og den var aldrig knyttet til en
-    // standardkonto, så SAF-T-eksporten manglede den. Standardnumre springes nu over, og kontoen knyttes til 6330
-    // "Øvrige tilgodehavender (omsætningsaktiv)", når standardkontoplanen er indlæst.
+    // Clearingkontoen må ikke få et standardnummer (5850-5899 rummer standardkonti) og knyttes til 6330 "Øvrige
+    // tilgodehavender", når standardkontoplanen er indlæst (SAF-T).
     $std = [];
     $doc = json_decode((string)@file_get_contents(__DIR__ . '/../json-data/standardkontoplan_2026.json'), true);
     foreach ((array)($doc['accounts'] ?? []) as $sa) $std[(int)$sa['no']] = true;
@@ -221,7 +207,8 @@ function shop_handle_signed_request($conn, array $shop, string $raw, array $head
         return ['http' => $e->http, 'body' => ['success' => false, 'error' => $e->getMessage()]];
     } catch (Throwable $e) {
         error_log('[shop] ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
-        return ['http' => 500, 'body' => ['success' => false, 'error' => $e->getMessage()]];
+        // (en uventet fejl - fx fra databasen - sendes ikke til butikken: den kan afsløre tabeller og stier; ShopError ovenfor er de tilsigtede svar)
+        return ['http' => 500, 'body' => ['success' => false, 'error' => 'Internal error in TinyCash - see the error log.']];
     }
     if ($res['http'] === 409) { $res['http'] = 200;  $res['body']['success'] = true;  $res['body']['duplicate'] = true;  unset($res['body']['error']); }
     return $res;
@@ -267,8 +254,9 @@ function shop_fetch_orders($conn, array $shop, int $limit = 50): array {
             $blocked = true;
         }
     }
-    $msg = sprintf('%s: %d hentet, %d oprettet, %d dubletter, %d sprunget over', date('Y-m-d H:i'), $out['fetched'], $out['created'], $out['duplicates'], $out['ignored'])
-         . ($out['errors'] ? ' - fejl: ' . implode('; ', array_map(fn($k, $v) => "$k: $v", array_keys($out['errors']), $out['errors'])) : '');
+    // (statusteksten vises på forbindelsessiden - den var dansk i alle lande)
+    $msg = sprintf(lang('@%s: %d fetched, %d created, %d duplicates, %d skipped'), date('Y-m-d H:i'), $out['fetched'], $out['created'], $out['duplicates'], $out['ignored'])
+         . ($out['errors'] ? ' - ' . lang('@errors:') . ' ' . implode('; ', array_map(fn($k, $v) => "$k: $v", array_keys($out['errors']), $out['errors'])) : '');
     DB::query($conn, "UPDATE shop_connections SET last_remote_id = '" . DB::escape($conn, $new_last) . "', last_fetch_at = '" . date('Y-m-d H:i:s')
         . "', last_fetch_msg = '" . DB::escape($conn, mb_substr($msg, 0, 2000)) . "' WHERE shop_id = $sid");
     if (function_exists('log_action')) log_action($conn, 'SHOP_FETCH', 'shop_connections', $sid, null, $out + ['last_remote_id' => $new_last]);
@@ -283,7 +271,7 @@ function shop_handle_request($conn, array $shop, string $raw, array $headers): a
         return ['http' => $e->http, 'body' => ['success' => false, 'error' => $e->getMessage()]];
     } catch (Throwable $e) {
         error_log('[shop] ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
-        return ['http' => 500, 'body' => ['success' => false, 'error' => $e->getMessage()]];
+        return ['http' => 500, 'body' => ['success' => false, 'error' => 'Internal error in TinyCash - see the error log.']];      // (som shop_handle_signed_request())
     }
 }
 
@@ -321,8 +309,7 @@ function shop_resolve_lines($conn, array $shop, array $order, array &$warnings):
         if (!isset($l['vat_rate']) && $dest !== null) $vat = oss_map_rate($dest, $vat);
         if (!isset($l['price']) && !$prod) throw new ShopError("lines[$i]: a price is needed for a line without a known sku.");
         $price = isset($l['price']) ? $num($l['price']) : (float)$prod['prod_price'] * ($incl ? (1 + $vat / 100) : 1);
-        // RETTET: momssats og pris blev ikke kontrolleret - vat_rate -100 gav division med nul (fatal fejl, ordren gik
-        // tabt med en 500), en sats på fx 250 eller en negativ varepris (ikke en rabatlinje) gav forkert moms og omsætning
+        // Momssats 0-100 (-100 gav division med nul) og ikke-negative priser (undtagen rabatlinjer).
         if (!is_finite($vat) || $vat < 0 || $vat > 100) throw new ShopError("lines[$i]: vat_rate must be between 0 and 100.");
         if (!is_finite($price) || !is_finite($qty) || ($price < 0 && $type !== 'discount')) throw new ShopError("lines[$i]: the price must be 0 or more (use a line of type discount for a discount).");
         if ($type === 'discount') $price = -abs($price);
@@ -360,13 +347,11 @@ function shop_is_ioss($conn, array $shop, array $order): bool {
 // Match på e-mail - ellers oprettes kunden; uden e-mail: butikkens fælles "kunde uden e-mail"
 function shop_customer($conn, array $shop, array $c): int {
     $s = get_settings($conn);
-    // RETTET: default_payment_terms er firmaets betalingsTEKST (OIOUBL, "Betaling bedes overført ...") - ikke et
-    // antal dage. (int) af teksten gav 0: hver ny webkunde fik 0 dages kredit, og fakturaen forfaldt samme dag.
+    // default_payment_terms er firmaets betalingsTEKST, ikke et antal dage - derfor 8 dage, medmindre den er et tal.
     $terms = is_numeric(trim((string)($s['default_payment_terms'] ?? ''))) ? (int)$s['default_payment_terms'] : 8;
     $email = trim((string)($c['email'] ?? ''));
     if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) === false) throw new ShopError('customer.email is not a valid email address.');
-    // RETTET: en kunde i papirkurven (customer_edit.php "Slet") blev fundet og fik ordren - fakturaen kom på en
-    // kunde, der ikke ses nogen steder. Kun aktive kunder matches nu; ellers oprettes kunden på ny.
+    // Kun aktive kunder matches; en kunde i papirkurven oprettes på ny.
     $active = customers_active_filter($conn);
     [$cc, $vat] = shop_party($c);
     $has_ctry = db_has_column($conn, 'customers', 'cust_country') && db_has_column($conn, 'customers', 'cust_vat_id');
@@ -414,8 +399,7 @@ function shop_process($conn, array $shop, array $order): array {
     if (!empty($order['currency']) && strtoupper((string)$order['currency']) !== $base) throw new ShopError('Orders in ' . $order['currency'] . ' are not supported yet - only ' . $base . '.', 422);
     $date = (string)($order['date'] ?? '');
     if (!tc_is_date($date)) $date = date('Y-m-d');
-    // RETTET: en dato i fremtiden fik den automatiske dagsbogføring til at bogføre dagens endnu ufærdige salg
-    // (dage før ordrens dato) - og en dato i en låst periode gav en serverfejl (model A) eller en afvisning (B).
+    // En dato i fremtiden afvises (dagsbogføringen ville bogføre en ufærdig dag); en låst periode bogføres i dag.
     if ($date > date('Y-m-d')) throw new ShopError("The order date $date is in the future.", 422);
     $date_note = '';
     if (is_date_locked($conn, $date)) { $date_note = "order date $date is in a locked period - booked " . date('Y-m-d');  $date = date('Y-m-d'); }
@@ -427,6 +411,11 @@ function shop_process($conn, array $shop, array $order): array {
         . " AND kind = '$kind' AND external_id = '" . DB::escape($conn, $ext) . "'"));
     if ($dup) return ['http' => 409, 'body' => ['success' => false, 'error' => 'This ' . $kind . ' is already received.', 'order_id' => (int)$dup['order_id'],
                       'invoice_id' => (int)($dup['inv_id'] ?: $dup['credit_inv_id']) ?: null, 'status' => $dup['status']]];
+
+    // En ordre der betaler en TinyCash-faktura (via fakturaens betalingslink) er ikke et salg - den registreres som betaling
+    // af fakturaen på butikkens mellemregningskonto, uanset bogføringsmodel
+    $pay_inv = shop_invoice_payment_target($conn, $order, $kind, $shop, $ref);
+    if ($pay_inv !== null) return shop_process_invoice_payment($conn, $shop, $order, $kind, $ext, $ref, $date, $pay_inv, $date_note);
 
     $warnings = $date_note !== '' ? [$date_note] : [];
     $lines = shop_resolve_lines($conn, $shop, $order, $warnings);
@@ -478,9 +467,8 @@ function shop_process($conn, array $shop, array $order): array {
         if ($om && $om['mode'] === 'invoice') $mode = 'invoice';
     }
     $sign = $kind === 'refund' ? -1 : 1;
-    // RETTET: model B (samlet salg pr. dag) tog imod en returnering af en ordre den aldrig havde fået - og af
-    // mere end ordren var på (eller den samme ordre returneret flere gange under nye numre). Dagens bilag
-    // trak så salg og moms ned, der aldrig var bogført. Model A tjekker det på fakturaen (shop_make_credit).
+    // Model B: en returnering kræver en kendt ordre og højst ordrens beløb (model A tjekker på fakturaen,
+    // shop_make_credit).
     if ($mode === 'daily' && $kind === 'refund') {
         $o = DB::fetch_assoc(DB::query($conn, "SELECT gross FROM shop_orders WHERE shop_id = " . (int)$shop['shop_id'] . " AND kind = 'order' AND external_id = '" . DB::escape($conn, $ref) . "'"));
         if (!$o) throw new ShopError("The order \"$ref\" is not known in TinyCash - a refund needs the order first.", 404);
@@ -531,6 +519,96 @@ function shop_process($conn, array $shop, array $order): array {
     return ['http' => 201, 'body' => ['success' => true, 'kind' => $kind, 'mode' => $mode] + $answer + ($warnings ? ['warnings' => $warnings] : [])];
 }
 
+// --- Betaling af en TinyCash-faktura gennem webbutikken (fakturaens "Betal nu"-link) ---
+// Fakturaens betalingskode: "TC-<fakturanr>-<kontrolciffer>" (Luhn) - står i linket og kommer tilbage i ordren (varenummer,
+// linjetekst eller note), uanset platform. Kontrolcifret gør, at et tilfældigt tal i en ordre ikke tages for en faktura.
+function shop_pay_code($invoice_no): string {
+    $d = ltrim(preg_replace('/\D/', '', (string)$invoice_no), '0');
+    return $d === '' ? '' : 'TC-' . $d . '-' . tc_luhn_digit($d);
+}
+function shop_pay_code_find(string $text): ?string {
+    // (præcis "TC-<nr>-<ciffer>" som et helt ord - et varenummer som "TC100" eller "XTC-10-01" er ikke en kode)
+    if (!preg_match_all('/(?<![A-Z0-9-])TC-(\d{1,14})-(\d)(?![A-Z0-9-])/i', $text, $m, PREG_SET_ORDER)) return null;
+    foreach ($m as $x) if ((int)$x[2] === tc_luhn_digit($x[1])) return $x[1];
+    return null;
+}
+// Butikken der modtager fakturabetalinger: den første aktive med en betalingslink-skabelon
+function shop_pay_shop($conn): ?array {
+    if (!shop_ready($conn) || !shop_col_exists($conn, 'shop_connections', 'pay_link')) return null;
+    return DB::fetch_assoc(DB::query($conn, "SELECT * FROM shop_connections WHERE active = 1 AND pay_link IS NOT NULL AND pay_link <> '' ORDER BY shop_id LIMIT 1")) ?: null;
+}
+// Fakturaens betalingslink - null for en kladde, en kreditnota, en faktura uden skyldigt beløb eller uden en butik med skabelon
+// (status alene siger ikke om der skyldes noget: en krediteret faktura kan stadig skylde et rykkergebyr).
+// Pladsholdere: {code} {invoice_no} {amount} (1250.00) {amount_dk} (1.250,00) {currency} {email} {name} {ref} (betalingsreference)
+function shop_pay_link($conn, int $inv_id): ?string {
+    $shop = shop_pay_shop($conn);
+    if (!$shop) return null;
+    $inv = DB::fetch_assoc(DB::query($conn, "SELECT i.*, c.cust_email, c.cust_name FROM invoices i LEFT JOIN customers c ON c.cust_id = i.cust_id WHERE i.inv_id = $inv_id"));
+    if (!$inv || !empty($inv['credit_ref']) || empty($inv['invoice_no']) || strtolower((string)$inv['inv_status']) === 'draft') return null;
+    // En faktura i fremmed valuta: butikken tager kun imod regnskabets valuta (shop_process()) - linket ville bede kunden
+    // betale det omregnede beløb i en anden valuta end fakturaens
+    $base = strtoupper((string)setting('currency', 'DKK'));
+    if (!empty($inv['currency']) && strtoupper((string)$inv['currency']) !== $base) return null;
+    $open = invoice_open_dkk($conn, $inv_id);
+    if ($open <= 0.01) return null;
+    $ref = function_exists('tc_payment_ref') ? tc_payment_ref($inv['invoice_no']) : null;
+    $vals = ['code' => shop_pay_code($inv['invoice_no']), 'invoice_no' => (string)$inv['invoice_no'], 'amount' => number_format($open, 2, '.', ''),
+             'amount_dk' => fmt_dk($open), 'currency' => $base, 'email' => (string)($inv['cust_email'] ?? ''),
+             'name' => (string)($inv['cust_name'] ?? ''), 'ref' => (string)($ref['ref'] ?? '')];
+    $url = preg_replace_callback('/\{(code|invoice_no|amount|amount_dk|currency|email|name|ref)\}/', fn($m) => rawurlencode($vals[$m[1]]), (string)$shop['pay_link']);
+    return preg_match('~^https://~i', $url) ? $url : null;
+}
+// Er ordren en betaling af en faktura? -> fakturaens inv_id. En returnering af en sådan ordre følger ordren.
+function shop_invoice_payment_target($conn, array $order, string $kind, array $shop, string $ref): ?int {
+    if ($kind === 'refund') {
+        if ($ref === '') return null;
+        $o = DB::fetch_assoc(DB::query($conn, "SELECT inv_id FROM shop_orders WHERE shop_id = " . (int)$shop['shop_id'] . " AND kind = 'order' AND mode = 'invoice_payment' AND external_id = '" . DB::escape($conn, $ref) . "'"));
+        return $o ? (int)$o['inv_id'] : null;
+    }
+    $hay = (string)($order['note'] ?? '') . "\n" . (string)($order['pay_code'] ?? '');
+    foreach ((array)($order['lines'] ?? []) as $l) $hay .= "\n" . ($l['sku'] ?? '') . "\n" . ($l['text'] ?? '');
+    $no = shop_pay_code_find($hay);
+    if ($no === null) return null;
+    $inv = DB::fetch_assoc(DB::query($conn, "SELECT inv_id FROM invoices WHERE invoice_no = " . (int)$no . " AND credit_ref IS NULL"));
+    if (!$inv) throw new ShopError("The order pays invoice $no, which is not known in TinyCash.", 404);
+    return (int)$inv['inv_id'];
+}
+function shop_process_invoice_payment($conn, array $shop, array $order, string $kind, string $ext, string $ref, string $date, int $inv_id, string $date_note): array {
+    $dup = DB::fetch_assoc(DB::query($conn, "SELECT order_id FROM shop_orders WHERE shop_id = " . (int)$shop['shop_id'] . " AND kind = '$kind' AND external_id = '" . DB::escape($conn, $ext) . "'"));
+    if ($dup) return ['http' => 409, 'body' => ['success' => false, 'error' => 'This ' . $kind . ' is already received.', 'order_id' => (int)$dup['order_id'], 'invoice_id' => $inv_id]];
+    $num = fn($v) => (is_int($v) || is_float($v)) ? (float)$v : parse_dk_number((string)$v);
+    $gross = 0.0;
+    $incl  = $order['prices_incl_vat'] ?? null;
+    $incl  = ($incl === null) ? !empty($shop['prices_incl_vat']) : (bool)$incl;      // (priser uden moms: kunden betalte prisen + moms)
+    foreach ((array)$order['lines'] as $l) {
+        $lg = ($l['type'] ?? '') === 'discount' ? -abs($num($l['price'] ?? 0)) : $num($l['qty'] ?? 1) * $num($l['price'] ?? 0);
+        $gross += $incl ? $lg : $lg * (1 + $num($l['vat_rate'] ?? 0) / 100);
+    }
+    if (isset($order['total']) && $order['total'] !== null) $gross = $num($order['total']);      // (det kunden betalte)
+    $gross = round(abs($gross), 2);
+    if ($gross < 0.01) throw new ShopError('The payment of the invoice has no amount.', 422);
+    $clearing = (int)($shop['clearing_acc'] ?? 0);
+    if ($clearing <= 0 || !shop_account_exists($conn, $clearing)) throw new ShopError('The shop has no clearing account - choose one under Web shops.', 422);
+    $inv = DB::fetch_assoc(DB::query($conn, "SELECT inv_id, invoice_no, inv_status, cust_id FROM invoices WHERE inv_id = $inv_id"));
+    if (strtolower((string)$inv['inv_status']) === 'draft') throw new ShopError('Invoice ' . $inv['invoice_no'] . ' is a draft and cannot be paid yet.', 422);
+    $warnings = $date_note !== '' ? [$date_note] : [];
+    $open = invoice_open_dkk($conn, $inv_id);
+    if ($kind === 'order' && $gross > $open + 0.01) $warnings[] = 'The payment (' . fmt_dk($gross) . ') is more than what was owed (' . fmt_dk($open) . ') - the difference is a credit for the customer.';
+    $sign = $kind === 'refund' ? -1 : 1;
+    $row = ['shop_id' => (int)$shop['shop_id'], 'kind' => $kind, 'external_id' => $ext, 'order_ref' => $ref, 'order_date' => $date, 'mode' => 'invoice_payment',
+            'cust_id' => (int)$inv['cust_id'], 'customer_name' => trim((string)($order['customer']['name'] ?? ($order['customer']['email'] ?? ''))),
+            'net_sales' => 0, 'net_shipping' => 0, 'vat' => 0, 'gross' => round($sign * $gross, 2), 'paid' => 1, 'payment_done' => 1,
+            'inv_id' => $inv_id, 'status' => 'invoice_payment', 'message' => $warnings ? implode("\n", $warnings) : null,
+            'payload' => json_encode($order, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'created_at' => date('Y-m-d H:i:s')];
+    $order_id = DB::transaction($conn, function () use ($conn, $shop, $inv_id, $date, $gross, $sign, $ext, $row) {
+        invoice_register_payment_steps($conn, $inv_id, $date, $sign * $gross, (int)$shop['clearing_acc'], $shop['name'] . ' ' . $ext);
+        if (!DB::insert($conn, 'shop_orders', $row)) throw new Exception('Could not save the order: ' . DB::error($conn));
+        return (int)DB::insert_id($conn);
+    });
+    return ['http' => 201, 'body' => ['success' => true, 'kind' => $kind, 'mode' => 'invoice_payment', 'invoice_id' => $inv_id,
+            'invoice_no' => $inv['invoice_no'], 'amount' => $sign * $gross, 'order_id' => $order_id] + ($warnings ? ['warnings' => $warnings] : [])];
+}
+
 // Model A, ordre: kladde - og bogført + betalt, hvis butikken har valgt det
 function shop_make_invoice($conn, array $shop, array $order, array $lines, string $date, bool $paid, array &$row): array {
     global $global_settings;
@@ -550,8 +628,7 @@ function shop_make_invoice($conn, array $shop, array $order, array $lines, strin
         if (!DB::insert($conn, 'invoice_lines', ['inv_id' => $inv_id, 'line_text' => $l['text'], 'quantity' => $l['qty'], 'price_each' => $l['unit_net'],
                 'line_vat_rate' => $l['vat'], 'prod_id' => $l['prod_id']])) throw new Exception('Could not save a line: ' . DB::error($conn));
     }
-    // RETTET: på MySQL har en linjes stykpris 2 decimaler - ved priser inkl. moms kunne fakturaens total derfor
-    // afvige nogle øre fra det kunden betalte. Forskellen lægges på en øreafrundingslinje (uden moms).
+    // MySQL gemmer stykprisen med 2 decimaler - en øreforskel til det betalte lægges på en øreafrundingslinje (uden moms).
     $want = round(array_sum(array_column($lines, 'gross')), 2);
     $diff = round($want - invoice_dkk_totals($conn, $inv_id)['incl'], 2);
     if (abs($diff) >= 0.01 && abs($diff) <= 1.00) {
@@ -573,7 +650,7 @@ function shop_make_invoice($conn, array $shop, array $order, array $lines, strin
     $row['status'] = 'posted';
     if ($paid) {
         $amount = invoice_open_dkk($conn, $inv_id);
-        invoice_register_payment($conn, $inv_id, is_date_locked($conn, $date) ? date('Y-m-d') : $date, $amount, (int)$shop['clearing_acc'], 'webbutik ' . $shop['name'] . ', ordre ' . $row['external_id']);
+        invoice_register_payment($conn, $inv_id, is_date_locked($conn, $date) ? date('Y-m-d') : $date, $amount, (int)$shop['clearing_acc'], sprintf(lang('@web shop %s, order %s'), $shop['name'], $row['external_id']));
         $row['payment_done'] = 1;
         $row['status'] = 'paid';
     }
@@ -637,7 +714,7 @@ function shop_make_credit($conn, array $shop, array $lines, string $date, bool $
     $row['status'] = 'credited';
     $credit_gross = invoice_dkk_totals($conn, $credit_id)['incl'];          // negative
     if ($paid && !empty($orig['payment_done'])) {                           // pengene er sendt tilbage til kunden
-        invoice_register_payment($conn, $inv_id, is_date_locked($conn, $date) ? date('Y-m-d') : $date, $credit_gross, (int)$shop['clearing_acc'], 'webbutik ' . $shop['name'] . ', returnering ' . $row['external_id']);
+        invoice_register_payment($conn, $inv_id, is_date_locked($conn, $date) ? date('Y-m-d') : $date, $credit_gross, (int)$shop['clearing_acc'], sprintf(lang('@web shop %s, return %s'), $shop['name'], $row['external_id']));
         $row['payment_done'] = 1;
     }
     return ['invoice_id' => $inv_id, 'credit_note_id' => $credit_id, 'status' => 'credited'];
@@ -654,7 +731,7 @@ function shop_after_invoice_posted($conn, int $inv_id): void {
         WHERE o.inv_id = $inv_id AND o.kind = 'order' AND o.paid = 1 AND o.payment_done = 0"));
     if (!$o) { DB::query($conn, "UPDATE shop_orders SET status = 'posted' WHERE inv_id = $inv_id AND kind = 'order' AND status = 'draft'");  return; }
     $date = is_date_locked($conn, (string)$o['order_date']) ? date('Y-m-d') : (string)$o['order_date'];
-    invoice_register_payment($conn, $inv_id, $date, invoice_open_dkk($conn, $inv_id), (int)$o['clearing_acc'], 'webbutik ' . $o['shop_name'] . ', ordre ' . $o['external_id']);
+    invoice_register_payment($conn, $inv_id, $date, invoice_open_dkk($conn, $inv_id), (int)$o['clearing_acc'], sprintf(lang('@web shop %s, order %s'), $o['shop_name'], $o['external_id']));
     DB::query($conn, "UPDATE shop_orders SET payment_done = 1, status = 'paid' WHERE order_id = " . (int)$o['order_id']);
 }
 
@@ -669,7 +746,7 @@ function shop_book_days($conn, array $shop, string $before_date): array {
     $acc_ship  = shop_account_exists($conn, (int)$shop['shipping_acc']) ? (int)$shop['shipping_acc'] : $acc_sales;
     $acc_vat   = (int)($global_settings['conf_acc_vat'] ?? 6900);
     $acc_clear = (int)$shop['clearing_acc'];
-    if (!shop_account_exists($conn, $acc_clear)) { $out['skipped']['*'] = 'Butikken har ingen gyldig mellemregningskonto.';  return $out; }
+    if (!shop_account_exists($conn, $acc_clear)) { $out['skipped']['*'] = lang('@The web shop has no valid clearing account.');  return $out; }
     $days = [];
     $res = DB::query($conn, "SELECT DISTINCT order_date FROM shop_orders WHERE shop_id = $sid AND status = 'pending_day' AND order_date < '" . DB::escape($conn, $before_date) . "' ORDER BY order_date");
     if ($res) while ($r = DB::fetch_assoc($res)) $days[] = (string)$r['order_date'];
@@ -679,29 +756,26 @@ function shop_book_days($conn, array $shop, string $before_date): array {
         $book_date = $day;
         if (is_date_locked($conn, $day)) {
             $book_date = date('Y-m-d', strtotime((string)setting('accounting_lock_date', $day) . ' +1 day'));
-            if ($book_date > date('Y-m-d') || is_date_locked($conn, $book_date)) { $out['skipped'][$day] = 'locked period';  continue; }
+            if ($book_date > date('Y-m-d') || is_date_locked($conn, $book_date)) { $out['skipped'][$day] = lang('@locked accounting period');  continue; }
         }
         DB::begin_transaction($conn);
         try {
             $sum = DB::fetch_assoc(DB::query($conn, "SELECT COUNT(*) AS n, SUM(CASE WHEN kind = 'refund' THEN 1 ELSE 0 END) AS n_ref,
                     COALESCE(SUM(net_sales), 0) AS ns, COALESCE(SUM(net_shipping), 0) AS nf, COALESCE(SUM(vat), 0) AS v, COALESCE(SUM(gross), 0) AS g
                 FROM shop_orders WHERE shop_id = $sid AND status = 'pending_day' AND order_date = '$day'"));
-            $voucher = next_voucher_no($conn);
-            $text = DB::escape($conn, 'Webbutik ' . $shop['name'] . ': salg ' . $day . ' (' . (int)$sum['n'] . ' ordrer' . ((int)$sum['n_ref'] ? ', heraf ' . (int)$sum['n_ref'] . ' returneringer' : '') . ')' . ($book_date !== $day ? ' - bogført ' . $book_date . ', dagen ligger i en låst periode' : ''));
-            $cur = DB::escape($conn, $global_settings['currency'] ?? 'DKK');
-            $cb = journal_created_by_sql($conn);
-            if (DB::query($conn, "INSERT INTO journal (jou_date, jou_text, trans_type, voucher_no, currency{$cb['col']})
-                                  VALUES ('$book_date', '$text', 'shop_day', $voucher, '$cur'{$cb['val']})") === false) throw new Exception(DB::error($conn));
-            $jou_id = (int)DB::insert_id($conn);
+            // (bilagsteksten var dansk i alle lande - den står i hovedbogen, på kontokortet og i SAF-T)
+            $text = (int)$sum['n_ref']
+                ? sprintf(lang('@Web shop %s: sales %s (%d orders, of which %d returns)'), $shop['name'], $day, (int)$sum['n'], (int)$sum['n_ref'])
+                : sprintf(lang('@Web shop %s: sales %s (%d orders)'), $shop['name'], $day, (int)$sum['n']);
+            if ($book_date !== $day) $text .= ' - ' . sprintf(lang('@posted %s, the day is in a locked accounting period'), $book_date);
+            [$jou_id, $voucher] = journal_insert($conn, $book_date, $text, 'shop_day');
             $g = round((float)$sum['g'], 2);  $ns = round((float)$sum['ns'], 2);  $nf = round((float)$sum['nf'], 2);  $v = round((float)$sum['v'], 2);
             if (abs($g - $ns - $nf - $v) > 0.005) throw new Exception("The day $day does not balance ($g <> $ns + $nf + $v).");
             ledger_post($conn, $jou_id, $acc_clear, $g);
             if (abs($ns) >= 0.005) ledger_post($conn, $jou_id, $acc_sales, -$ns);
             if (abs($nf) >= 0.005) ledger_post($conn, $jou_id, $acc_ship, -$nf);
             if (abs($v)  >= 0.005) ledger_post($conn, $jou_id, $acc_vat, -$v);
-            // RETTET (kapløb): dagsbogføringen køres automatisk ved HVER indkommende ordre - to næsten samtidige ordrer
-            // (MySQL) kunne begge summere den samme dag og begge bogføre den: dagens salg bogført to gange. Kun den
-            // kørsel der selv flytter ALLE dagens ordrer til 'booked', må committe; ellers rulles den tilbage.
+            // Kapløb: kun den kørsel, der selv flytter ALLE dagens ordrer til 'booked', må committe - ellers bogføres dagen to gange.
             $upd = DB::query($conn, "UPDATE shop_orders SET status = 'booked', day_jou_id = $jou_id WHERE shop_id = $sid AND status = 'pending_day' AND order_date = '$day'");
             if (!$upd || DB::affected_rows($conn, $upd) !== (int)$sum['n']) throw new Exception("The day $day was posted by another, simultaneous run - nothing was duplicated.");
             log_action($conn, 'SHOP_BOOK_DAY', 'journal', $jou_id, null, ['shop' => $shop['name'], 'date' => $day, 'orders' => (int)$sum['n'], 'gross' => $g, 'voucher_no' => $voucher]);

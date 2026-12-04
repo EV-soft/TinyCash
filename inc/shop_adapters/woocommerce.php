@@ -1,4 +1,4 @@
-<?php # /inc/shop_adapters/woocommerce.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /inc/shop_adapters/woocommerce.php v:1.3.2 d:2026-11-12 i:evs
 # Adapter "WooCommerce": WooCommerce' EGNE ordre-webhooks (WooCommerce -> Indstillinger -> Avanceret -> Webhooks):
 #   Emne: "Ordre oprettet" og "Ordre opdateret" - Leverings-URL: webhook_shop.php?acc=..&shop=.. (vises i
 #   shop_connections.php) - Hemmelighed: butikkens hemmelighed fra TinyCash. API-version: WP REST API v3.

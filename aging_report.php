@@ -1,4 +1,4 @@
-<?php # /aging_report.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /aging_report.php v:1.3.3 d:2026-11-30 i:evs
 # NY FUNKTION: Aldersfordelt restanceliste (bruger-anmodet, "byg
 # leverandørmodul og aldersfordelt restanceliste"). To sektioner:
 #  1) Debitorer - ubetalte, bogførte fakturaer (samme grundlag som
@@ -18,11 +18,8 @@ $s   = get_settings($conn);
 $cur = $s['currency'] ?? 'DKK';
 $today = date('Y-m-d');
 
-// Fælles bucket-inddeling for begge sektioner - "Ikke forfalden" er bevidst en selvstændig bucket, ikke bare en
-// negativ dagværdi, så en fremtidig forfaldsdato ikke fejlagtigt kan blande sig ind i "0-30 dage".
-// RETTET: "<= 0" ikke "< 0" - en faktura/udgift der forfalder PRÆCIS i dag blev før talt som "1-30 dage
-// overskredet", i strid med den etablerede konvention andre steder i appen (reminders.php, customer_statement.php
-// bruger begge en streng "< $today"-sammenligning, dvs. forfaldsdagen selv tæller IKKE som overskredet endnu).
+// Fælles bucket-inddeling for begge sektioner. Forfaldsdagen selv er ikke overskredet ("<= 0" = ikke forfalden),
+// som i reminders.php og customer_statement.php.
 function aging_bucket(int $days_overdue): string {
     if ($days_overdue <= 0)  return 'not_due';
     if ($days_overdue <= 30) return 'd30';
@@ -47,7 +44,7 @@ htm_Card_end();
 // =============================================================================
 // Restbeløbet og hvilke fakturaer der kan have et: den fælles definition (invoice_open_sql(), inc/db_connect.inc.php)
 $res_i = DB::query($conn, "SELECT i.inv_id, i.invoice_no, COALESCE(NULLIF(i.inv_due_date, ''), i.inv_date) AS inv_due_date, c.cust_id, c.cust_name,
-        " . invoice_total_sql($conn) . " AS total, " . invoice_paid_sql() . " AS paid
+        " . invoice_open_sql($conn) . " AS open_amt
     FROM invoices i JOIN customers c ON i.cust_id = c.cust_id
     WHERE " . invoice_open_where());
 
@@ -56,7 +53,9 @@ $debtor_totals = ['not_due' => 0, 'd30' => 0, 'd60' => 0, 'd90' => 0, 'd90p' => 
 
 if ($res_i) {
     while ($row = DB::fetch_assoc($res_i)) {
-        $due = (float)$row['total'] - (float)$row['paid'];
+        // Den fælles definition af restbeløbet - total minus betalinger glemte kreditnotaer og rykkergebyrer, så en
+        // fuldt krediteret faktura stod som et forfaldent tilgodehavende
+        $due = (float)$row['open_amt'];
         if ($due <= 0.01) continue; // reelt allerede betalt (afrundingsrest)
 
         $days = days_between($row['inv_due_date'], $today);
@@ -94,7 +93,7 @@ foreach ($debtor_rows as $r) {
         '<a href="' . $r['link'] . '">' . htmlspecialchars($r['name']) . '</a>',
         fmt_dk($r['buckets']['not_due']),
         $r['buckets']['d30']  > 0 ? '<span style="color:var(--text-main);">'    . fmt_dk($r['buckets']['d30']) . '</span>' : '-',
-        $r['buckets']['d60']  > 0 ? '<span style="color:var(--color-warning);">' . fmt_dk($r['buckets']['d60']) . '</span>' : '-',
+        $r['buckets']['d60']  > 0 ? '<span style="color:var(--text-warning);">' . fmt_dk($r['buckets']['d60']) . '</span>' : '-',
         $r['buckets']['d90']  > 0 ? '<span style="color:var(--color-danger);">'  . fmt_dk($r['buckets']['d90']) . '</span>' : '-',
         $r['buckets']['d90p'] > 0 ? '<strong style="color:var(--color-danger);">' . fmt_dk($r['buckets']['d90p']) . '</strong>' : '-',
         '<strong>' . fmt_dk($row_total) . ' ' . $cur . '</strong>',
@@ -118,7 +117,7 @@ htm_Card_end();
 $res_e = @DB::query($conn, "SELECT e.exp_id, e.supplier, e.supplier_id, e.due_date, e.amount, s.supplier_name
     FROM expenses e LEFT JOIN suppliers s ON e.supplier_id = s.supplier_id
     WHERE e.is_cancelled = 0 AND e.voucher_no IS NOT NULL AND (e.exp_type IS NULL OR e.exp_type != 'income') AND e.due_date IS NOT NULL AND e.paid_date IS NULL");
-// RETTET: kun bogførte udgifter er en skyld - en kladde med forfaldsdato talte med i restancelisten
+// Kun bogførte udgifter er en skyld - en kladde tæller ikke med.
 
 if ($res_e === false) {
     htm_Banner('<i class="fa fa-triangle-exclamation"></i> ' . lang('@The supplier module database structure has not been set up yet. Run the migration under System -> Maintenance -> Database migration to enable the creditor side of this report.'), 'warning');
@@ -132,7 +131,7 @@ if ($res_e === false) {
         $amount = (float)$row['amount'];
 
         $sid = !empty($row['supplier_id']) ? (int)$row['supplier_id'] : null;
-        $key = $sid ? "sid_$sid" : 'txt_' . strtolower(trim($row['supplier'] ?? lang('@Unknown supplier')));
+        $key = $sid ? "sid_$sid" : 'txt_' . mb_strtolower(trim((string)($row['supplier'] ?? lang('@Unknown supplier'))));      // (strtolower kender kun a-z: "Ærø" og "ærø" blev to rækker)
         $label = $sid ? $row['supplier_name'] : ($row['supplier'] ?: lang('@Unknown supplier'));
         $link = $sid ? ('supplier_statement.php?id=' . $sid) : '';
 
@@ -166,10 +165,11 @@ if ($res_e === false) {
         $data_c[] = [
             $name_cell,
             fmt_dk($r['buckets']['not_due']),
-            $r['buckets']['d30']  > 0 ? '<span style="color:var(--text-main);">'    . fmt_dk($r['buckets']['d30']) . '</span>' : '-',
-            $r['buckets']['d60']  > 0 ? '<span style="color:var(--color-warning);">' . fmt_dk($r['buckets']['d60']) . '</span>' : '-',
-            $r['buckets']['d90']  > 0 ? '<span style="color:var(--color-danger);">'  . fmt_dk($r['buckets']['d90']) . '</span>' : '-',
-            $r['buckets']['d90p'] > 0 ? '<strong style="color:var(--color-danger);">' . fmt_dk($r['buckets']['d90p']) . '</strong>' : '-',
+            // (abs: en leverandørs åbne kreditnota er negativ - den stod som "-", men talte med i totalen)
+            abs($r['buckets']['d30'])  >= 0.005 ? '<span style="color:var(--text-main);">'    . fmt_dk($r['buckets']['d30']) . '</span>' : '-',
+            abs($r['buckets']['d60'])  >= 0.005 ? '<span style="color:var(--text-warning);">' . fmt_dk($r['buckets']['d60']) . '</span>' : '-',
+            abs($r['buckets']['d90'])  >= 0.005 ? '<span style="color:var(--color-danger);">'  . fmt_dk($r['buckets']['d90']) . '</span>' : '-',
+            abs($r['buckets']['d90p']) >= 0.005 ? '<strong style="color:var(--color-danger);">' . fmt_dk($r['buckets']['d90p']) . '</strong>' : '-',
             '<strong>' . fmt_dk($row_total) . ' ' . $cur . '</strong>',
         ];
     }

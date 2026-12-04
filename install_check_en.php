@@ -1,4 +1,4 @@
-<?php # /install_check_en.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /install_check_en.php v:1.3.1 d:2026-11-30 i:evs
 # self-lock added when accounts table has data
 ob_start();
 session_start();
@@ -25,12 +25,12 @@ function getStatus($bool, $warn = false) {
     return $warn ? "<span class='status warn'>⚠️ NOTE</span>" : "<span class='status fail'>❌ FAIL</span>";
 }
 
-// 1. Check PHP Version (Minimum 8.0 due to named arguments)
-$php_ok = version_compare(PHP_VERSION, '8.0.0', '>=');
+// 1. Check PHP Version (minimum 8.1 - the code uses 8.1 features such as the "never" return type; 8.0 passed here, then every page failed)
+$php_ok = version_compare(PHP_VERSION, '8.1.0', '>=');
 echo "<div class='check-item'>
         " . getStatus($php_ok) . "
         <div class='desc'><strong>PHP Version:</strong> " . PHP_VERSION . "
-            <div class='hint'>Min. version 8.0 required for named arguments support.</div>
+            <div class='hint'>Min. version 8.1 required.</div>
         </div>
       </div>";
 

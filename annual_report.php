@@ -1,4 +1,4 @@
-<?php # /annual_report.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /annual_report.php v:1.3.1 d:2026-11-24 i:evs
 # Samler balance + resultatopgørelse + noter + ledelsespåtegning i én print-
 # venlig visning med PDF-download (regnskabsklasse B: aggregeret "Bruttoresul-
 # tat", ingen ledelsesberetning, da den er undtaget for klasse B). PDF genereres
@@ -22,14 +22,7 @@ $currency = $s['currency'] ?? 'DKK';
 // --- Gem redigeret regnskabspraksis-note ---
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_note'])) {
     $note = trim($_POST['accounting_policy_note'] ?? '');
-    $note_esc = DB::escape($conn, $note);
-    if ($db_type === 'sqlite') {
-        DB::query($conn, "INSERT INTO settings (setting_key, setting_value) VALUES ('arl_accounting_policy_note', '$note_esc')
-                           ON CONFLICT(setting_key) DO UPDATE SET setting_value = excluded.setting_value");
-    } else {
-        DB::query($conn, "INSERT INTO settings (setting_key, setting_value) VALUES ('arl_accounting_policy_note', '$note_esc')
-                           ON DUPLICATE KEY UPDATE setting_value = '$note_esc'");
-    }
+    setting_set($conn, 'arl_accounting_policy_note', $note);
     redirect('annual_report.php?year_id=' . (int)($_POST['year_id'] ?? 0), '@Note saved.');
 }
 
@@ -58,15 +51,10 @@ if (empty($years)) {
 }
 
 // --- Årsvælger ---
-echo '<form method="get" style="margin-bottom:16px; display:flex; align-items:center; gap:10px;">';
-echo '<label style="font-weight:bold; font-size:0.9em;">' . lang('@Fiscal Year') . ':</label>';
-echo '<select name="year_id" onchange="this.form.submit()" style="padding:8px; border:1px solid var(--border-color); border-radius:4px;">';
-foreach ($years as $y) {
-    $sel = ((int)$y['year_id'] === (int)$selected['year_id']) ? 'selected' : '';
-    $status = $y['is_closed'] ? ' (' . lang('@Closed') . ')' : ' (' . lang('@Open') . ')';
-    echo '<option value="' . $y['year_id'] . '" ' . $sel . '>' . $y['start_date'] . ' – ' . $y['end_date'] . $status . '</option>';
-}
-echo '</select>';
+echo '<form method="get" style="margin-bottom:16px; display:flex; align-items:flex-end; gap:10px;">';
+$ar_opts = [];
+foreach ($years as $y) $ar_opts[(int)$y['year_id']] = $y['start_date'] . ' – ' . $y['end_date'] . ($y['is_closed'] ? ' (' . lang('@Closed') . ')' : ' (' . lang('@Open') . ')');
+htm_Field(icon: 'fa-calendar', labl: '@Fiscal Year', name: 'year_id', valu: (string)(int)$selected['year_id'], type: 'sele', opti: $ar_opts, extr: 'onchange="this.form.submit()"', wdth: '320px');
 echo '</form>';
 
 if (!$selected['is_closed']) {
@@ -153,12 +141,9 @@ echo '<style>#report-page h3 { margin: 14px 0 6px; }</style>';
     // --- Ledelsespåtegning ---
     echo '<h3 style="border-bottom:1px solid #ddd; padding-bottom:6px; margin-top:16px;">' . lang('@Management Endorsement') . '</h3>';
     echo '<p style="font-size:0.9em; margin:6px 0;">' . lang('@We have today considered and approved the annual report for the fiscal year above. The annual report has been prepared in accordance with the Danish Financial Statements Act. In our opinion, the annual report gives a true and fair view of the company\'s financial position.') . '</p>';
-    // RETTET: datoen på selve underskriftsblokken var altid dagens dato, gengenereret hver gang siden vises - to
-    // udskrifter af den "samme", allerede godkendte årsrapport på forskellige dage ville derfor vise to
-    // FORSKELLIGE underskriftsdatoer, hvilket underminerer dokumentets værdi som et dateret, uforanderligt
-    // juridisk bilag. Bruger nu den faktiske afslutningsdato (fiscal_years.
+    // Underskriftsdatoen er afslutningsdatoen, så to udskrifter af samme årsrapport viser samme dato.
     $sign_date = !empty($selected['closed_at'])
-        ? date(CONF_DATE_FORMAT, strtotime($selected['closed_at']))
+        ? date(CONF_DATE_FORMAT, strtotime(db_ts_local($selected['closed_at'])))      // (SQLite skriver UTC - en lukning lige efter midnat fik gårsdagens dato)
         : date(CONF_DATE_FORMAT);
     echo '<div style="margin-top:22px; font-size:0.9em;">';
     echo htmlspecialchars($s['company_city'] ?? '____________') . ', ' . $sign_date;

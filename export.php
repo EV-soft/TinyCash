@@ -1,4 +1,4 @@
-<?php # /export.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /export.php v:1.3.2 d:2026-11-28 i:evs
 # v1.0.0: CSV-injection-beskyttelse tilføjet (csv_safe()) - fritekstfelter
 # (kundenavn/-noter/-adresse, fakturalinje-tekst) blev før skrevet råt ind i
 # CSV'en; en celle der starter med =/+/-/@ kan af Excel/LibreOffice blive
@@ -11,14 +11,6 @@ require_once 'inc/php2htm.lib.php';           // redirect()
 
 // Deaktiver fejlvisning for at sikre en ren CSV-fil
 ini_set('display_errors', 0);
-
-// Foranstiller et anførselstegn på celler der starter med =/+/-/@, så
-// Excel/LibreOffice aldrig fortolker fritekst-indhold som en formel
-// (CSV/formel-injektion). Rører kun strenge - tal/int-felter er upåvirkede.
-function csv_safe($v) {
-    if (!is_string($v) || $v === '') return $v;
-    return (strpbrk($v[0], '=+-@') !== false) ? "'" . $v : $v;
-}
 
 $type = $_GET['type'] ?? '';
 if (!in_array($type, ['customers', 'invoices'], true)) redirect('index.php', '@Unknown export type.', 'error');      // (gav en tom CSV-fil)
@@ -39,7 +31,7 @@ if ($type == 'customers') {
     
     $sql = "SELECT cust_id, cust_name, cust_contact_person, cust_address, cust_email, cust_phone, cust_cvr, cust_notes, cust_payment_days 
             FROM customers WHERE " . customers_active_filter($conn) . "
-            ORDER BY cust_name";      // RETTET: kunder i papirkurven (slettede) kom med i eksporten
+            ORDER BY cust_name";      // (uden kunder i papirkurven)
     
     $res = DB::query($conn, $sql);
     while ($row = DB::fetch_assoc($res)) {
@@ -58,9 +50,9 @@ elseif ($type == 'invoices') {
     fputcsv($output, array_map('lang', ['@Invoice ID', '@No.', '@Date', '@Due Date', '@Customer', '@Status',
         '@Line text', '@Qty', '@Price', '@VAT %', '@Line total', '@Currency']), $sep, '"', '');
     
-    // RETTET: linjetotalen så bort fra linjens rabat (discount_pct) - eksporten viste for høje beløb
+    // Linjetotalen medregner linjens rabat.
     $exp_disc = invoice_discount_sql($conn, 'l.');
-    // RETTET: kreditnotaer (intet invoice_no) stod uden nummer - nu KN-nummeret
+    // Kreditnotaer har intet invoice_no - KN-nummeret i stedet.
     $exp_cn = il_column_exists($conn, 'invoices', 'credit_note_no')
         ? "CASE WHEN i.credit_ref IS NOT NULL AND i.credit_note_no IS NOT NULL THEN 'KN-' || i.credit_note_no ELSE i.invoice_no END"
         : "i.invoice_no";
@@ -79,7 +71,7 @@ elseif ($type == 'invoices') {
         $row['line_total'] = fmt_dk_input($row['line_total']);
         $row['price_each'] = fmt_dk_input($row['price_each']);
         if (strncmp((string)$row['invoice_no'], 'KN-', 3) === 0) $row['invoice_no'] = 'KN-' . str_pad(substr($row['invoice_no'], 3), 6, '0', STR_PAD_LEFT);      // (samme visning som i appen)
-        // RETTET: antal og momssats blev skrevet med punktum ("2.5") - dansk Excel læser det som dato/tekst
+        // Antal og momssats med komma - dansk Excel læser "2.5" som dato/tekst.
         $row['quantity']      = $row['quantity'] === null ? '' : rtrim(rtrim(fmt_dk_input((float)$row['quantity'], 3), '0'), ',');
         $row['line_vat_rate'] = $row['line_vat_rate'] === null ? '' : rtrim(rtrim(fmt_dk_input((float)$row['line_vat_rate']), '0'), ',');
         // CSV-injection-beskyttelse på fritekstfelter

@@ -1,0 +1,706 @@
+{
+    "index.php": [
+        "<h3>Ajuda da visão geral<\/h3>",
+        "<p>O seu painel de controlo: os indicadores principais, uma lista de tarefas e três gráficos, construídos a partir da contabilidade lançada.<\/p>",
+        "<ul><li><strong>Vendas totais \/ Despesas totais:<\/strong> o saldo de todas as contas de rendimentos e gastos no razão geral (o lançamento de encerramento fica de fora) - os mesmos valores da demonstração de resultados.<\/li><li><strong>Resultado líquido:<\/strong> vendas menos despesas - verde quando positivo, vermelho quando negativo.<\/li><li><strong>As minhas tarefas:<\/strong> o que está à sua espera agora: rascunhos, linhas bancárias por reconciliar, faturas vencidas, faturas de fornecedores a vencer em 7 dias, orçamentos a acompanhar, stock baixo, clientes sem e-mail, um prazo de IVA a aproximar-se, contas acima do orçamento e modelos recorrentes em atraso. Clique numa linha para lá ir.<\/li><\/ul>",
+        "<p>Os valores de demonstração só aparecem quando o razão geral está completamente vazio (instalação nova) e estão claramente assinalados.<\/p>",
+        "<ul><li><strong>Evolução do saldo:<\/strong> o saldo lançado das contas de banco e caixa no período escolhido (1\/3\/6\/12 meses), até hoje.<\/li><li><strong>Desempenho financeiro:<\/strong> os rendimentos e gastos lançados por período no intervalo escolhido.<\/li><li><strong>Previsão de tesouraria (próximas 4 semanas):<\/strong> recebimentos esperados (faturas em aberto por vencimento) e pagamentos (faturas de fornecedores lançadas por pagar, por vencimento) - vencido, esta semana, semanas 2-4 e depois.<\/li><\/ul>"
+    ],
+    "sales_hub.php": [
+        "<h3>Painel de vendas &amp; gestão de faturas<\/h3>",
+        "<p>Este módulo central permite acompanhar, filtrar e gerir todas as faturas a clientes e documentos de venda.<\/p>",
+        "<ul><li><strong>Registo de faturas:<\/strong> uma lista pesquisável de todas as faturas, com número, data, cliente e total com IVA.<\/li>",
+        "<li><strong>Estado:<\/strong> as faturas têm um estado: <em>Rascunho<\/em> (editável, ainda não enviada), <em>Enviada<\/em> (em aberto, a aguardar pagamento) e <em>Paga<\/em> (liquidada).<\/li>",
+        "<li><strong>Atalhos:<\/strong> clique numa linha ou número de fatura para abrir o editor. Com os botões cria uma nova fatura, exporta dados ou emite uma nota de crédito.<\/li><\/ul>",
+        "<p>Use os campos de pesquisa por cima da tabela para filtrar por período, cliente ou estado de pagamento.<\/p>",
+        "<p><strong>Outros estados:<\/strong> uma fatura também pode estar <em>Anulada<\/em> (nunca cobrada) ou <em>Creditada<\/em> (foi emitida uma nota de crédito) - não aparecem como filtros, mas como etiquetas na fatura.<\/p>",
+        "<p><strong>Pagamentos parciais:<\/strong> uma fatura enviada que recebeu um pagamento parcial (registado na reconciliação bancária) mostra o valor em falta numa pequena linha «Em falta:» por baixo do montante.<\/p>"
+    ],
+    "invoice_edit.php": [
+        "<h3>Ajuda para criar e editar faturas<\/h3>",
+        "<p>Aqui cria ou edita faturas para os seus clientes:<\/p>",
+        "<ul><li>Escolha um cliente na lista para começar uma nova fatura.<\/li>",
+        "<li>Indique a data da fatura e a data de vencimento.<\/li>",
+        "<li>Escolha um artigo na lista para o inserir numa linha.<\/li>",
+        "<li>O preço e a taxa de IVA são obtidos automaticamente da base de dados.<\/li>",
+        "<li>A quantidade e o preço podem ser ajustados manualmente em cada linha.<\/li>",
+        "<li>O subtotal, o IVA e o total são calculados automaticamente em baixo.<\/li>",
+        "<li>As notas internas não aparecem na fatura do cliente.<\/li>",
+        "<li>Clique em <strong>Guardar fatura<\/strong> para guardar as alterações.<\/li><\/ul>",
+        "<p><strong>Moeda estrangeira:<\/strong> se o módulo de moedas estiver ativo, pode faturar em moeda estrangeira com uma taxa de câmbio - a fatura aparece nessa moeda, enquanto a contabilidade converte e lança na moeda base.<\/p>"
+    ],
+    "recurring_invoices.php": [
+        "<p><strong>Faturas recorrentes:<\/strong> modelos de faturas que se repetem automaticamente - por exemplo uma renda mensal, uma subscrição ou uma avença fixa. Cada modelo tem um cliente, um intervalo (mensal\/trimestral\/anual) e as suas próprias linhas.<\/p>",
+        "<p>É gerada automaticamente uma fatura em <strong>rascunho<\/strong> quando chega a data prevista - isto é verificado em cada página que visita com sessão iniciada (num alojamento web normal não há um agendador real). O rascunho nunca é lançado automaticamente; é o utilizador que o revê e lança, como qualquer fatura manual.<\/p>",
+        "<p>Use <strong>Gerar agora<\/strong> para criar a próxima fatura de imediato, sem esperar pela data. Use <strong>Pausar<\/strong> para parar temporariamente um modelo sem o apagar.<\/p>"
+    ],
+    "mail_inbox.php": [
+        "<h3>Ajuda da caixa de entrada<\/h3>",
+        "<p>Esta página lê o correio recebido diretamente das caixas configuradas, para tratar os anexos sem sair do TinyCash.<\/p>",
+        "<ul><li><strong>Três caixas:<\/strong> alterne entre <em>Comprovativos &amp; recibos<\/em>, <em>Faturas de fornecedores<\/em> e <em>Cópias de faturas (vendas)<\/em> - cada uma lê uma caixa própria.<\/li><li><strong>Anexos:<\/strong> clique num anexo para o pré-visualizar ou descarregar.<\/li><li><strong>Registo rápido:<\/strong> nas caixas de comprovativos e fornecedores, <em>Registar<\/em> leva-o diretamente para uma nova despesa com esse documento anexado.<\/li><\/ul>",
+        "<p>As credenciais das caixas estão no env.ini do servidor - contacte o seu administrador se uma caixa não carregar.<\/p>"
+    ],
+    "quote_list.php": [
+        "<h3>Orçamentos<\/h3>",
+        "<p>Todos os orçamentos com estado: rascunho, enviado, aceite, recusado, convertido.<\/p>",
+        "<ul><li><strong>Expirado:<\/strong> um orçamento enviado após a data de validade fica assinalado - prolongue-o antes de poder ser aceite.<\/li><li><strong>Converter:<\/strong> um orçamento aceite passa a ser uma fatura em rascunho com as mesmas linhas.<\/li><\/ul>"
+    ],
+    "quote_edit.php": [
+        "<h3>Editar orçamento<\/h3>",
+        "<p>Linhas, preços e validade de um orçamento - só um rascunho pode ser editado.<\/p>",
+        "<ul><li><strong>Linhas:<\/strong> o mesmo seletor de artigos e tratamento do IVA das faturas.<\/li><li><strong>Validade:<\/strong> a data até à qual a proposta é vinculativa.<\/li><\/ul>"
+    ],
+    "quote_followup.php": [
+        "<h3>Acompanhamento de orçamentos<\/h3>",
+        "<p>Orçamentos enviados que expiraram ou expiram em breve sem resposta.<\/p>",
+        "<ul><li><strong>Enviar:<\/strong> um e-mail de acompanhamento a um ou vários clientes - no máximo um por orçamento por dia.<\/li><\/ul>"
+    ],
+    "reminders.php": [
+        "<h3>Ajuda dos lembretes de pagamento<\/h3>",
+        "<p>Esta página lista as faturas lançadas (estado «enviada») cuja data de vencimento passou e que ainda não estão marcadas como pagas.<\/p>",
+        "<ul><li><strong>Dias de atraso:<\/strong> a laranja a partir de 7 dias e a vermelho a partir de 14 - uma ideia rápida da urgência de cada uma.<\/li><li><strong>Enviar lembrete:<\/strong> envia um e-mail ao cliente para o endereço de faturação, com o montante, o vencimento e os dias de atraso preenchidos automaticamente.<\/li><li><strong>Último lembrete:<\/strong> mostra quando foi enviado o último lembrete desta fatura e quantas vezes - para ver de relance quem já foi lembrado.<\/li><\/ul>",
+        "<p>Só aparecem faturas com data de vencimento real e estado «enviada» - rascunhos e faturas já pagas são excluídos automaticamente.<\/p>"
+    ],
+    "customer_statements.php": [
+        "<h3>Extratos de clientes<\/h3>",
+        "<p>Envie de uma só vez um extrato de conta a todos os clientes com saldo em aberto.<\/p>",
+        "<ul><li><strong>Escolher:<\/strong> assinale os clientes - um cliente sem e-mail aparece, mas não lhe pode ser enviado.<\/li><li><strong>Registo:<\/strong> cada e-mail fica no registo de e-mails.<\/li><\/ul>"
+    ],
+    "customer_data_export.php": [
+        "<h3>Exportação de dados de clientes (RGPD)<\/h3>",
+        "<p>Tudo o que está guardado sobre um cliente num único ficheiro - para um pedido de acesso.<\/p>",
+        "<ul><li><strong>Conteúdo:<\/strong> dados mestre, contactos, faturas, orçamentos, faturas recorrentes, encomendas online e e-mails.<\/li><li><strong>Sem eliminação:<\/strong> os comprovativos lançados têm de ser guardados 5 anos - esta página apenas exporta.<\/li><\/ul>"
+    ],
+    "expense_list.php": [
+        "<h3>Ajuda da lista de despesas<\/h3>",
+        "<p>Este espaço é o registo central para acompanhar e gerir todas as despesas de funcionamento, compras a fornecedores e recibos digitais.<\/p>",
+        "<ul><li><strong>Fornecedor &amp; categoria:<\/strong> cada linha mostra o fornecedor com uma breve descrição. A coluna <em>Conta<\/em> indica que conta de gastos ou de ativo do plano de contas foi afetada pelo lançamento.<\/li>",
+        "<li><strong>Indicadores de anexos:<\/strong> a coluna <em>Ficheiro<\/em> identifica os comprovativos ligados com marcadores: <ul><li><span style='color:#3498db;'>Clipe (📎):<\/span> um anexo externo normal (por exemplo um recibo ou uma fotografia carregada).<\/li><li><span style='color:#e74c3c;'>Ícone de fatura ():<\/span> um ficheiro de comprovativo gerado internamente e guardado em segurança no sistema.<\/li><li><em>Três traços (---):<\/em> esta despesa não tem nenhuma cópia digital de documento.<\/li><\/ul><\/li>",
+        "<li><strong>Acrescentar:<\/strong> clique no botão <strong>Adicionar despesa<\/strong> (➕) no canto superior direito para abrir o formulário de criação.<\/li>",
+        "<li><strong>Ações:<\/strong> use as ações para alterar ou eliminar linhas. O ícone de lixo pede uma confirmação de segurança antes de qualquer eliminação.<\/li><\/ul>",
+        "<p>Acompanhe esta lista regularmente para garantir que os comprovativos estão completos, as contas corretas e as saídas coincidem com os seus pagamentos.<\/p>"
+    ],
+    "expense_edit.php": [
+        "<h3>Ajuda para registar despesas<\/h3>",
+        "<p>Aqui regista ou edita uma despesa. Com o depósito de documentos à esquerda vê e anexa ficheiros enquanto escreve, ou carrega um ficheiro diretamente.<\/p>",
+        "<ul><li><strong>Número de comprovativo:<\/strong> atribuído automaticamente quando guarda uma despesa lançada - faz parte da numeração sequencial exigida por lei. Não precisa de o escrever.<\/li><li><strong>Anexo acima de um limite:<\/strong> se o montante for igual ou superior ao seu limite (nas definições da empresa, 500 kr por omissão), é obrigatório um comprovativo. Abaixo do limite pode guardar sem ele, indicando um breve motivo.<\/li><li><strong>Depósito de documentos:<\/strong> clique num ficheiro à esquerda para o pré-visualizar e depois em <em>Anexar<\/em> para o ligar à despesa. Os ficheiros chegam de digitalizadores, e-mail ou fotografias do telemóvel, conforme a configuração.<\/li><li><strong>Leitura de documentos por IA:<\/strong> se ativa, uma fotografia de recibo ou um PDF carregado (incluindo PDF digitalizados só com imagem) pode preencher fornecedor, data e montante.<\/li><li><strong>Despesas lançadas ficam bloqueadas:<\/strong> depois de lançada (número de comprovativo e lançamentos), os campos principais já não podem ser alterados nem eliminados, conforme a lei contabilística - só pode ser anulada com um lançamento inverso.<\/li><\/ul>",
+        "<p>Ao guardar, os lançamentos em partidas dobradas são criados automaticamente e o ficheiro anexado é guardado de forma permanente.<\/p>",
+        "<p><strong>Repartir por várias contas e projetos:<\/strong> assinale «Repartir esta despesa por várias contas» antes de lançar. Cada linha tem a sua conta e montante (as linhas têm de somar o total) e - com o módulo de projetos - o seu projeto; uma linha sem projeto segue o projeto da despesa.<\/p>"
+    ],
+    "recurring_expenses.php": [
+        "<h3>Despesas recorrentes<\/h3>",
+        "<p>Modelos para despesas que se repetem - renda, subscrições, seguros.<\/p>",
+        "<ul><li><strong>Geração:<\/strong> quando um modelo vence, o TinyCash cria uma despesa POR LANÇAR (rascunho) - verifica-a, junta o comprovativo e guarda para a lançar.<\/li><li><strong>Ações:<\/strong> pausar \/ retomar, saltar um período, gerar agora, editar ou eliminar um modelo.<\/li><\/ul>"
+    ],
+    "supplier_list.php": [
+        "<h3>Fornecedores<\/h3>",
+        "<p>O registo de fornecedores com o montante devido a cada um.<\/p>",
+        "<ul><li><strong>Em dívida:<\/strong> despesas lançadas, não anuladas e não marcadas como pagas.<\/li><li><strong>Extrato:<\/strong> abra um extrato do fornecedor a partir da lista.<\/li><\/ul>"
+    ],
+    "supplier_payment_export.php": [
+        "<h3>Exportação de pagamentos a fornecedores<\/h3>",
+        "<p>Junte as despesas de fornecedores por pagar num ficheiro CSV para uma transferência conjunta no seu homebanking.<\/p>",
+        "<ul><li><strong>Escolher:<\/strong> assinale as despesas a pagar.<\/li><li><strong>Não é um formato bancário:<\/strong> um CSV simples com código do banco, número de conta, montante e descrição - verifique-o no homebanking.<\/li><\/ul>"
+    ],
+    "inventory_status.php": [
+        "<h3>Ajuda do estado do inventário<\/h3>",
+        "<p>Este painel apresenta o catálogo de artigos em tempo real, com as quantidades em stock, a estrutura de preços e a ligação contabilística.<\/p>",
+        "<ul><li><strong>SKU &amp; identificação:<\/strong> a coluna <em>SKU<\/em> (código de artigo) mostra o seu identificador único. Se o artigo não tiver SKU próprio, é usado automaticamente o identificador interno (ID).<\/li>",
+        "<li><strong>Conta:<\/strong> a coluna <em>Conta<\/em> indica a conta do plano de contas que recebe a venda quando este artigo entra numa fatura. Se um artigo mostrar <span style='color:red; font-style:italic;'>Sem conta<\/span>, deve ser corrigido de imediato para garantir lançamentos corretos.<\/li>",
+        "<li><strong>Preços &amp; moeda:<\/strong> os preços aparecem na moeda configurada no sistema (por exemplo <em>DKK<\/em> ou <em>EUR<\/em>) e correspondem ao que está definido na página do artigo.<\/li>",
+        "<li><strong>Gestão &amp; exportação:<\/strong> use os botões no canto superior direito: <strong>Novo artigo<\/strong> (➕) para acrescentar ao catálogo, ou <strong>CSV<\/strong> para exportar a lista atual do inventário.<\/li>",
+        "<li><strong>Alterar registos:<\/strong> clique no ícone de lápis (📝) na coluna de ações para abrir a edição dessa linha.<\/li><\/ul>",
+        "<p>Reveja os artigos com regularidade para confirmar que o stock no sistema corresponde ao stock físico.<\/p>"
+    ],
+    "picking_list.php": [
+        "<h3>Lista de separação e embalagem<\/h3>",
+        "<p>Um documento interno de armazém. Escolha as encomendas - faturas em rascunho, orçamentos aceites e faturas enviadas nos últimos 14 dias.<\/p>",
+        "<ul><li><strong>Lista de separação:<\/strong> todos os artigos das encomendas escolhidas numa só lista, ordenada por categoria e número de artigo, para percorrer o armazém uma única vez - com stock e faltas.<\/li><li><strong>Em falta:<\/strong> o que as encomendas por lançar precisam além do stock. As faturas lançadas já foram abatidas ao stock.<\/li><li><strong>Listas de embalagem:<\/strong> uma por encomenda, cada uma na sua página ao imprimir.<\/li><\/ul>"
+    ],
+    "stock_receipt.php": [
+        "<h3>Receção de mercadorias<\/h3>",
+        "<p>Mercadoria que entra em stock: as quantidades aumentam e o preço de custo é atualizado. Cada linha fica registada como movimento de stock.<\/p>",
+        "<ul><li><strong>Preço de custo:<\/strong> média ponderada, último preço ou sem alteração. Uma linha sem preço de compra deixa o custo como está.<\/li><li><strong>Fatura de compra:<\/strong> lance a fatura do fornecedor como despesa, como habitualmente - a receção só move quantidades e custos.<\/li><li><strong>Fornecedor e referência:<\/strong> opcionais - aparecem no histórico de stock do artigo.<\/li><\/ul>"
+    ],
+    "stock_count.php": [
+        "<h3>Contagem de inventário<\/h3>",
+        "<p>Introduza a quantidade contada dos artigos que contou. Um campo vazio fica igual - só as diferenças são ajustadas e registadas como movimentos de stock.<\/p>",
+        "<ul><li><strong>Data da contagem:<\/strong> uma contagem pode ter data anterior; é comparada com o stock nessa data (as vendas e receções posteriores são tidas em conta).<\/li><li><strong>Lançar o valor do inventário:<\/strong> opcional (administrador): a conta de inventário fica com stock x custo na data da contagem, por contrapartida da conta de variação de inventários - normalmente no fim do ano, para o stock constar do balanço.<\/li><li><strong>Valor posterior já lançado:<\/strong> não é possível lançar um valor antes de um valor de inventário já lançado numa data posterior - lance-o nessa data posterior.<\/li><\/ul>"
+    ],
+    "product_edit.php": [
+        "<h3>Ajuda de artigos &amp; inventário<\/h3>",
+        "<p>Este formulário cria um novo artigo ou atualiza os dados, preços e limites de stock de um artigo existente.<\/p>",
+        "<ul><li><strong>Preço de venda sem IVA:<\/strong> introduza o preço de venda sem IVA. A vírgula (,) e o ponto (.) são reconhecidos automaticamente.<\/li><li><strong>Conta:<\/strong> escolha a conta do plano de contas onde são lançadas as vendas do artigo. Uma conta com código de IVA define a taxa de IVA do artigo.<\/li><li><strong>Preço com IVA:<\/strong> o painel inferior calcula em tempo real o preço final ao cliente a partir do preço sem IVA e da taxa de IVA da conta escolhida.<\/li><li><strong>Stock &amp; limites de alerta:<\/strong> <ul><li><em>Em stock:<\/em> a quantidade física disponível.<\/li><li><em>Nível mín.:<\/em> o limite crítico - quando o stock o atinge ou desce abaixo, aparecem alertas no painel.<\/li><\/ul><\/li><\/ul>",
+        "<p>Clique em <strong>Guardar alterações<\/strong> ou <strong>Criar artigo<\/strong>. <strong>Cancelar<\/strong> descarta as alterações e volta à vista do inventário.<\/p>"
+    ],
+    "payslip_list.php": [
+        "<h3>Recibos de vencimento<\/h3>",
+        "<p>Os recibos de vencimento de um mês e o que falta pagar.<\/p>",
+        "<ul><li><strong>A pagar:<\/strong> imposto A e contribuição AM (para a conta fiscal), ATP, pensão, subsídio de férias e o salário líquido ainda devido - o saldo atual das contas de salários a pagar, para todos os meses. Pague como habitualmente e faça corresponder os pagamentos às contas de dívida na reconciliação bancária.<\/li><li><strong>Anular:<\/strong> um recibo lançado corrige-se anulando-o - um lançamento inverso com a data de hoje - e registando-o de novo.<\/li><li><strong>Contas de salários:<\/strong> as contas usadas no lançamento; os valores por omissão vêm do plano de contas padrão. Um papel de gasto usa uma conta de gastos, um papel de dívida uma conta de passivo.<\/li><\/ul>"
+    ],
+    "payslip_edit.php": [
+        "<h3>Registar recibo de vencimento<\/h3>",
+        "<p>Lance o salário de um recibo feito no seu programa de salários (Danløn, DataLøn ...) ou pelo seu contabilista. O TinyCash não calcula impostos nem comunica ao eIndkomst.<\/p>",
+        "<ul><li><strong>Valores:<\/strong> salário bruto, contribuição AM, imposto A, ATP e pensão (parte do trabalhador e do empregador) e subsídio de férias, como no recibo. O líquido é o bruto menos contribuição AM, imposto A, ATP e pensão (parte do trabalhador).<\/li><li><strong>Controlo:<\/strong> escreva o salário líquido do recibo - só é lançado se os valores baterem certo.<\/li><li><strong>Pago agora:<\/strong> o líquido sai da conta bancária; caso contrário é lançado como salários a pagar e pago mais tarde na reconciliação bancária.<\/li><li><strong>Lançamento:<\/strong> um só comprovativo - os custos nas contas de gastos, os montantes devidos (imposto A, contribuição AM, ATP, pensão, férias) nas contas de dívida. Código de projeto: o salário conta na visão geral do projeto.<\/li><li><strong>Verificações:<\/strong> a data de lançamento tem de estar entre o mês anterior ao período salarial e dois meses depois (um erro no ano é detetado), e um segundo recibo para o mesmo trabalhador e mês exige a opção «Recibo adicional».<\/li><\/ul>"
+    ],
+    "employee_list.php": [
+        "<h3>Colaboradores<\/h3>",
+        "<p>Os colaboradores para quem regista recibos de vencimento. Os salários são um módulo: ative-o em Definições da empresa -> Definições de módulos.<\/p>",
+        "<ul><li><strong>Número CPR:<\/strong> guardado cifrado e mostrado apenas mascarado (data de nascimento + XXXX).<\/li><li><strong>Inativo:<\/strong> um colaborador que saiu é marcado como inativo em vez de eliminado - os recibos mantêm-se.<\/li><li><strong>Botão de recibo:<\/strong> regista um novo recibo, preenchido com os últimos valores do colaborador.<\/li><\/ul>"
+    ],
+    "sequence_check.php": [
+        "<h3>Verificação da numeração<\/h3>",
+        "<p>Verifica que os números de comprovativo e de fatura formam séries sem falhas.<\/p>",
+        "<ul><li><strong>Falhas:<\/strong> um número em falta é listado - a primeira coisa que um auditor procura.<\/li><li><strong>Só leitura:<\/strong> nada é alterado.<\/li><\/ul>"
+    ],
+    "entry_balance_check.php": [
+        "<h3>Verificação do equilíbrio dos comprovativos<\/h3>",
+        "<p>Verifica que cada comprovativo fecha a zero.<\/p>",
+        "<ul><li><strong>Comprovativos desequilibrados:<\/strong> listados com a diferença - dois erros podem esconder-se um ao outro nos totais.<\/li><li><strong>Contas em falta:<\/strong> também aparecem lançamentos em contas que não existem no plano de contas.<\/li><\/ul>"
+    ],
+    "subledger_reconciliation.php": [
+        "<h3>Reconciliação de contas correntes<\/h3>",
+        "<p>Verifica que as faturas em aberto igualam a conta de clientes e as despesas por pagar a conta de fornecedores.<\/p>",
+        "<ul><li><strong>Reconciliado:<\/strong> verde quando a conta corrente e a conta de controlo coincidem.<\/li><li><strong>Diferença:<\/strong> normalmente um lançamento direto na conta de controlo - veja o extrato da conta.<\/li><\/ul>"
+    ],
+    "bank_balance_check.php": [
+        "<h3>Verificação do saldo bancário<\/h3>",
+        "<p>Compare a conta bancária na contabilidade com o saldo do extrato numa data.<\/p>",
+        "<ul><li><strong>Introduzir:<\/strong> o saldo do extrato e a data.<\/li><li><strong>Diferença:<\/strong> linhas bancárias por reconciliar ou lançamentos fora dos fluxos bancários.<\/li><\/ul>",
+        "<p><strong>Guardar a reconciliação:<\/strong> regista que a conta foi reconciliada nessa data, com o saldo contabilístico, o saldo do extrato, a diferença e a sua nota. Uma reconciliação guardada é permanente - não pode ser alterada nem eliminada - e as mais recentes aparecem no histórico abaixo.<\/p>"
+    ],
+    "vat_reconciliation.php": [
+        "<h3>Reconciliação do IVA<\/h3>",
+        "<p>Compara o IVA calculado a partir de faturas e despesas com o IVA efetivamente lançado nas contas de IVA.<\/p>",
+        "<ul><li><strong>Diferença:<\/strong> uma diferença aponta para um lançamento feito fora dos fluxos normais - encontre-o no extrato da conta.<\/li><li><strong>Período:<\/strong> os mesmos períodos da declaração de IVA.<\/li><\/ul>"
+    ],
+    "segregation_audit.php": [
+        "<h3>Segregação de funções<\/h3>",
+        "<p>Mostra quem criou e quem lançou cada despesa e fatura - e onde foi a mesma pessoa.<\/p>",
+        "<ul><li><strong>Só leitura:<\/strong> um relatório de controlo; não bloqueia nada.<\/li><li><strong>Mesmo utilizador:<\/strong> uma marca vermelha onde uma pessoa fez as duas coisas - o princípio dos quatro olhos não foi usado.<\/li><\/ul>"
+    ],
+    "voucher_archive_export.php": [
+        "<h3>Arquivo de comprovativos<\/h3>",
+        "<p>Todos os ficheiros de comprovativos de um ano num ZIP - para o auditor ou para a conservação de 5 anos.<\/p>",
+        "<ul><li><strong>Conteúdo:<\/strong> os ficheiros anexados às despesas, com o número de comprovativo como nome.<\/li><\/ul>"
+    ],
+    "account_card.php": [
+        "<h3>Extrato de conta<\/h3>",
+        "<p>Todos os lançamentos de uma conta por ordem de data, com saldo acumulado.<\/p>",
+        "<ul><li><strong>Período:<\/strong> os lançamentos anteriores ao período são somados numa linha de abertura.<\/li><li><strong>Comprovativos:<\/strong> cada linha liga ao comprovativo de onde vem.<\/li><\/ul>"
+    ],
+    "trial_balance.php": [
+        "<h3>Balancete<\/h3>",
+        "<p>Uma linha por conta: saldo inicial, débito e crédito do período e saldo final.<\/p>",
+        "<ul><li><strong>Todas as contas:<\/strong> todos os tipos de conta numa página - o primeiro relatório que um auditor pede.<\/li><li><strong>Detalhe:<\/strong> clique numa conta para abrir o seu extrato.<\/li><li><strong>Encerramento do exercício:<\/strong> o lançamento de encerramento do exercício em que o período termina fica fora dos movimentos e do saldo final, para que inicial + débito - crédito = final em cada linha.<\/li><\/ul>"
+    ],
+    "vat_report.php": [
+        "<h3>Ajuda da declaração de IVA<\/h3>",
+        "<p>O IVA a pagar ou a recuperar num período, lido da sua contabilidade real - não recalculado a partir das taxas das contas.<\/p>",
+        "<ul><li><strong>Período:<\/strong> escolha o ano e o tipo de período usado no seu país (mês, bimestre, trimestre, semestre ou ano).<\/li><li><strong>IVA liquidado \/ IVA dedutível:<\/strong> os montantes efetivamente lançados nas suas contas de IVA (definições da empresa), por isso o relatório coincide sempre com o razão geral.<\/li><li><strong>Campos da declaração:<\/strong> os campos da declaração de IVA do seu país (do pacote do país), calculados a partir dos códigos de IVA das contas e arredondados como a administração fiscal exige. Introduza estes valores no portal do IVA.<\/li><li><strong>Aviso: difere do razão:<\/strong> aparece quando o IVA a pagar da declaração difere em 1 ou mais das contas de IVA - em geral uma conta com código de IVA errado ou em falta.<\/li><li><strong>Tabela de detalhe:<\/strong> montantes líquidos por código de IVA, apenas para verificação.<\/li><\/ul>",
+        "<p>Se um valor parecer errado, verifique os códigos de IVA das suas contas no plano de contas e em Códigos de IVA.<\/p>"
+    ],
+    "eu_sales_list.php": [
+        "<h3>Declaração recapitulativa UE<\/h3>",
+        "<p>Vendas sem IVA a empresas de outros países da UE, por número de IVA do comprador, separadas em bens e serviços, para um mês ou um trimestre. O nome da lista segue o pacote do país (Dinamarca: «EU-salg uden moms», Suécia: periodisk sammanställning, Finlândia: yhteenvetoilmoitus).<\/p>",
+        "<ul><li><strong>Número de IVA em falta:<\/strong> as faturas a clientes da UE sem número de IVA são listadas à parte - acrescente o número na ficha do cliente.<\/li><li><strong>Confronto com a declaração de IVA:<\/strong> a lista é comparada com os campos correspondentes da declaração de IVA, para detetar um lançamento numa conta UE sem fatura.<\/li><li><strong>CSV:<\/strong> o ficheiro CSV é uma folha de trabalho para si - não o formato de submissão da administração fiscal.<\/li><\/ul>"
+    ],
+    "oss_report.php": [
+        "<h3>Declaração EU-OSS<\/h3>",
+        "<p>A declaração trimestral EU-OSS (regime da União): vendas a particulares de outros países da UE, por país e taxa de IVA, com a base e o IVA na sua moeda e em EUR (taxa do BCE no último dia do trimestre, como exigem as regras OSS).<\/p>",
+        "<ul><li><strong>Período por omissão:<\/strong> o último trimestre fechado - o que tem de ser declarado agora.<\/li><li><strong>Limiar (10 000 EUR):<\/strong> mostra as suas vendas à distância na UE deste ano face ao limiar. Os clientes sem país contam como nacionais.<\/li><li><strong>Verificação:<\/strong> compare o IVA total com o saldo da conta de IVA OSS. As correções de trimestres anteriores aparecem à parte.<\/li><\/ul>"
+    ],
+    "ioss_report.php": [
+        "<h3>Declaração IOSS<\/h3>",
+        "<p>A declaração mensal IOSS (regime de importação): vendas à distância de bens enviados de um país fora da UE para consumidores da UE, por país de destino e taxa de IVA, na sua moeda e em EUR (taxa do BCE no último dia do mês).<\/p>",
+        "<ul><li><strong>Prazo:<\/strong> entregue e paga no portal IOSS até ao fim do mês seguinte. Um mês sem vendas também tem de ser declarado (declaração a zero).<\/li><li><strong>Verificação:<\/strong> o IVA é calculado por fatura a partir do montante líquido e da taxa. Compare o total com o saldo da conta de IVA IOSS.<\/li><li><strong>Correções:<\/strong> as notas de crédito de faturas de um mês anterior aparecem como correções desse mês.<\/li><\/ul>"
+    ],
+    "aging_report.php": [
+        "<h3>Relatório de antiguidade de saldos<\/h3>",
+        "<p>Valores a receber e a pagar em aberto, pelos dias de atraso.<\/p>",
+        "<ul><li><strong>Clientes:<\/strong> faturas lançadas por receber.<\/li><li><strong>Fornecedores:<\/strong> despesas lançadas por pagar com data de vencimento.<\/li><\/ul>"
+    ],
+    "report_income.php": [
+        "<h3>Ajuda da demonstração de resultados &amp; IVA<\/h3>",
+        "<p>Este relatório elabora a sua demonstração de resultados e um apuramento preciso do IVA, diretamente a partir da contabilidade lançada (diário e razão geral) - não diretamente de faturas ou despesas.<\/p>",
+        "<ul><li><strong>Rendimentos:<\/strong> o total de todos os lançamentos em contas de rendimentos (partidas dobradas), seja qual for o estado das faturas - a sua contabilidade real, não só as faturas pagas.<\/li><li><strong>Gastos:<\/strong> agrupados pela conta de gastos onde foram lançados, diretamente do razão geral.<\/li><li><strong>Resultado do exercício:<\/strong> rendimentos menos gastos, a verde quando há lucro e a vermelho quando há prejuízo.<\/li><li><strong>Apuramento preciso do IVA:<\/strong> o IVA liquidado a pagar e o IVA dedutível são lidos das suas duas contas de IVA (definições da empresa) e dão o IVA líquido a pagar ou a recuperar.<\/li><\/ul>",
+        "<p>Este relatório soma toda a contabilidade, de todas as datas. Para um único exercício, use antes <strong>Encerrar exercício<\/strong>.<\/p>"
+    ],
+    "budget_edit.php": [
+        "<h3>Orçamentos por conta<\/h3>",
+        "<p>Um montante orçamentado anual por conta de rendimentos e gastos.<\/p>",
+        "<ul><li><strong>Comparação:<\/strong> a demonstração de resultados mostra o orçamento e o desvio do mesmo ano.<\/li><li><strong>Campo vazio:<\/strong> sem orçamento para a conta (não é o mesmo que 0).<\/li><\/ul>"
+    ],
+    "balance_sheet.php": [
+        "<h3>Ajuda do balanço<\/h3>",
+        "<p>Mostra um retrato dos seus ativos, passivos e capital próprio numa data escolhida, calculado diretamente da contabilidade.<\/p>",
+        "<ul><li><strong>Situação em:<\/strong> escolha uma data - o balanço é recalculado para esse momento exato.<\/li><li><strong>Verificação do equilíbrio:<\/strong> uma mensagem verde confirma que o ativo é igual ao passivo + capital próprio. Um aviso vermelho significa que algo foi lançado fora dos fluxos normais e tem de ser investigado.<\/li><li><strong>Apenas rascunho:<\/strong> tal como o relatório anual, é um rascunho para revisão interna ou para o seu contabilista - não serve para entrega direta.<\/li><\/ul>",
+        "<p>Use-o para verificar a saúde da contabilidade em qualquer altura do ano, não só no encerramento.<\/p>",
+        "<p><strong>Rácios principais:<\/strong> o rácio de solvabilidade (capital próprio \/ ativo total) e um rácio de liquidez simplificado ((banco + contas a receber) \/ contas a pagar). O rácio de liquidez só usa as contas de banco, clientes e fornecedores configuradas - o plano de contas não separa o curto do longo prazo.<\/p>"
+    ],
+    "annual_report.php": [
+        "<h3>Ajuda do relatório anual<\/h3>",
+        "<p>Esta página elabora um rascunho do relatório anual (balanço, demonstração de resultados e notas) para um exercício escolhido, num formato A4 imprimível com descarga em PDF.<\/p>",
+        "<ul><li><strong>Apenas rascunho:<\/strong> este documento é um rascunho, não uma entrega. Os relatórios anuais oficiais das sociedades dinamarquesas são entregues em formato digital XBRL através de virk.dk, não em PDF - use-o como ponto de partida ou para o seu contabilista.<\/li><li><strong>Nota sobre políticas contabilísticas:<\/strong> um texto livre que descreve os seus princípios contabilísticos, editável e guardado por instalação.<\/li><li><strong>Escolha do exercício:<\/strong> escolha o exercício na lista - só estão disponíveis os exercícios registados em Encerrar exercício.<\/li><\/ul>",
+        "<p>Pensado para a classe contabilística B dinamarquesa (pequenas empresas) - o relatório de gestão é omitido de propósito, pois esta classe está isenta.<\/p>"
+    ],
+    "export_saft.php": [
+        "<h3>Exportação SAF-T<\/h3>",
+        "<p>Um ficheiro SAF-T (Standard Audit File for Tax) com o plano de contas, clientes, fornecedores e todos os lançamentos de um período.<\/p>",
+        "<ul><li><strong>Contas padrão:<\/strong> cada conta é exportada com a sua conta padrão - faça a correspondência no plano de contas.<\/li><li><strong>Arquivo:<\/strong> o ficheiro também é guardado na pasta de armazenamento.<\/li><\/ul>"
+    ],
+    "ledger_view.php": [
+        "<h3>Ajuda do razão geral<\/h3>",
+        "<p>Este ecrã mostra o rasto de auditoria completo da sua contabilidade, agrupado por lançamento.<\/p>",
+        "<ul><li><strong>Agrupamento (#):<\/strong> as linhas com o mesmo n.º de diário pertencem ao mesmo lançamento em partidas dobradas.<\/li><li><strong>Número de comprovativo:<\/strong> existe a partir do momento em que o lançamento é feito (atribuído automaticamente, numeração sequencial). Um lançamento com número de comprovativo já não pode ser alterado nem eliminado diretamente.<\/li><li><strong>Débito e crédito:<\/strong> os montantes a débito aparecem a <span style='color:green; font-weight:bold;'>verde<\/span>, os a crédito a <span style='color:red; font-weight:bold;'>vermelho<\/span>.<\/li><li><strong>Anular um lançamento:<\/strong> o ícone de lixo na linha de cabeçalho anula-o com um lançamento inverso em vez de o eliminar - o original e a anulação ficam visíveis (riscados) e o rasto de auditoria é preservado.<\/li><\/ul>",
+        "<p>Use esta tabela para encontrar anomalias, verificar equilíbrios e manter a contabilidade totalmente auditável.<\/p>"
+    ],
+    "journal_entry.php": [
+        "<h3>Lançamento manual<\/h3>",
+        "<p>Um lançamento livre em partidas dobradas - acréscimos e diferimentos, correções e saldos de abertura quando começa a meio do ano.<\/p>",
+        "<ul><li><strong>Equilíbrio:<\/strong> as linhas têm de somar zero antes de poder lançar.<\/li><li><strong>Comprovativo:<\/strong> recebe o seu próprio número de comprovativo; a data não pode estar num período bloqueado.<\/li><li><strong>Código de projeto:<\/strong> com o módulo de projetos ativo, o lançamento pode ter um projeto. Os seus montantes em contas de rendimentos e gastos contam então na visão geral do projeto - e uma anulação a partir do razão recebe o mesmo projeto e retira-os do projeto.<\/li><\/ul>"
+    ],
+    "year_end_close.php": [
+        "<h3>Ajuda do encerramento do exercício<\/h3>",
+        "<p>Encerra um exercício: salda as contas de rendimentos e gastos e transfere o resultado líquido para uma conta de capital próprio à escolha, num único lançamento equilibrado.<\/p>",
+        "<ul><li><strong>Primeiro a pré-visualização:<\/strong> a página mostra o resultado do ano antes de lançar seja o que for - reveja-o com atenção.<\/li><li><strong>Conta de capital próprio:<\/strong> escolha a conta que recebe o resultado. Só aparecem contas do tipo «Capital próprio».<\/li><li><strong>Bloqueia o período:<\/strong> o encerramento avança a data de bloqueio e impede lançamentos anteriores - em conformidade com a lei contabilística dinamarquesa. Não pode ser recuada.<\/li><li><strong>Numeração intacta:<\/strong> as séries de faturas e comprovativos continuam sem interrupções na mudança de ano, como a lei exige.<\/li><\/ul>",
+        "<p>É irreversível. Só os administradores podem encerrar um exercício - confirme antes que todas as operações do período estão lançadas.<\/p>"
+    ],
+    "bank_import_step1.php": [
+        "<h3>Ajuda da importação de extratos bancários<\/h3>",
+        "<p>Este módulo importa os movimentos do seu banco a partir de um ficheiro CSV normal, sem lançamento manual.<\/p>",
+        "<ul><li><strong>Carregar perfil guardado:<\/strong> se importa muitas vezes do mesmo banco, escolha um perfil guardado para recuperar de imediato a correspondência das colunas.<\/li>",
+        "<li><strong>Pré-visualização &amp; separador:<\/strong> depois de carregar o ficheiro aparece uma amostra de 6 linhas. O sistema deteta o ponto e vírgula (;) ou a vírgula (,) como separador e chama às colunas <em>Col. 1, Col. 2<\/em>, etc.<\/li>",
+        "<li><strong>Correspondência das colunas:<\/strong> indique os números das colunas com os seus dados. Os campos são pré-preenchidos a partir de cabeçalhos como <em>Date\/Data<\/em>, <em>Text\/Texto<\/em> ou <em>Amount\/Montante<\/em>.<\/li>",
+        "<li><strong>Linhas a ignorar:<\/strong> quase todos os ficheiros bancários têm uma linha de cabeçalho. Indique 1 (ou mais) para que os cabeçalhos não sejam lidos como movimentos.<\/li>",
+        "<li><strong>Guardar perfil:<\/strong> para não refazer a correspondência da próxima vez, escreva o nome do banco em <em>Guardar como perfil<\/em> e clique no ícone de disquete (💾).<\/li><\/ul>",
+        "<p>Verifique bem as definições na pré-visualização e clique em <strong>Concluir importação<\/strong>.<\/p>",
+        "<p><strong>Após a importação:<\/strong> segue para a reconciliação bancária, onde cada linha é associada a uma fatura ou classificada como despesa.<\/p>"
+    ],
+    "bank_integration.php": [
+        "<p><strong>Ligação bancária (PSD2):<\/strong> liga o TinyCash diretamente ao seu banco através da Enable Banking (Open Banking) - uma alternativa a exportar e importar um CSV à mão. Requer uma conta Enable Banking e chaves API configuradas em inc\/data\/env.ini. (A GoCardless, usada aqui antes, deixou de aceitar novos registos em julho de 2025.)<\/p>",
+        "<p>Ao ligar um banco, vai para a página de acesso do próprio banco para dar consentimento - o TinyCash nunca vê a sua palavra-passe do homebanking, apenas dados de conta e movimentos só de leitura depois de os aprovar.<\/p>",
+        "<p><strong>Sincronizar agora<\/strong> obtém os movimentos recentes e coloca-os na mesma fila da importação CSV - abra depois a <strong>Reconciliação bancária<\/strong> para os associar e lançar, tal como numa importação manual.<\/p>",
+        "<p>O banco dá acesso por um período limitado - quando expira, a ligação aparece como «Expirada» e tem de ser ligada de novo.<\/p>",
+        "<p><strong>Nota:<\/strong> os preços da Enable Banking para uso real não são públicos e exigem contactar a equipa comercial - é possível criar uma aplicação e um sandbox sem falar com vendas, para testar a ligação antes de se comprometer.<\/p>"
+    ],
+    "reconcile_list.php": [
+        "<h3>Ajuda da reconciliação bancária<\/h3>",
+        "<p>Aqui associa as linhas bancárias importadas às faturas em aberto ou atribui rapidamente despesas à conta certa.<\/p>",
+        "<ul><li><strong>Montantes verdes (recebimentos):<\/strong> pagamentos de clientes. O sistema procura faturas em aberto com exatamente o mesmo montante. Se encontrar, a lista de faturas fica destacada a <span style='color:#2ecc71; font-weight:bold;'>verde<\/span> e pré-selecionada.<\/li>",
+        "<li><strong>Comissões (⚡ Comissão):<\/strong> se um pagamento vem de um serviço de pagamentos (por exemplo Stripe, MobilePay), clique em <em>⚡ Comissão<\/em>. A comissão é calculada pelas suas regras (fixa, percentual ou mista) e lançada na sua conta de comissões.<\/li>",
+        "<li><strong>Montantes vermelhos (pagamentos):<\/strong> despesas com cartão, pagamentos a fornecedores ou transferências. Escolha a conta de gastos ou de ativo adequada.<\/li>",
+        "<li><strong>Ao confirmar:<\/strong> um clique em <strong>OK<\/strong> cria um lançamento em partidas dobradas: uma entrada no <em>diário<\/em>, linhas equilibradas no <em>razão geral<\/em>, e a linha bancária fica marcada como tratada.<\/li>",
+        "<li><strong>Descartar:<\/strong> com o ícone de lixo (🗑️) elimina linhas bancárias que não pertencem à contabilidade.<\/li><\/ul>",
+        "<p>Reveja cada linha com cuidado e clique no botão verde para a passar para os seus livros.<\/p>",
+        "<p><strong>Bloqueio de período:<\/strong> os movimentos anteriores à data de bloqueio (definições da empresa ou encerramento do exercício) não podem ser reconciliados - os períodos fechados estão protegidos.<\/p>",
+        "<p><strong>Pagamentos parciais:<\/strong> se o montante bancário for inferior ao total da fatura, é registado como pagamento parcial - a fatura continua «enviada» e o valor em falta (na lista) diminui. Quando os pagamentos atingem o total, a fatura passa automaticamente a «paga».<\/p>"
+    ],
+    "bank_rules.php": [
+        "<h3>Regras bancárias<\/h3>",
+        "<p>«Se o texto contém X, lançar na conta Y» - sugerido automaticamente na reconciliação bancária.<\/p>",
+        "<ul><li><strong>Criar:<\/strong> aqui, ou com «Lembrar esta regra» ao reconciliar uma linha bancária.<\/li><li><strong>Arrumar:<\/strong> elimine as regras de que já não precisa.<\/li><\/ul>"
+    ],
+    "settings_fees.php": [
+        "<h3>Regras de comissões bancárias<\/h3>",
+        "<p>Regras para as comissões que um serviço de pagamentos ou banco desconta antes de o dinheiro chegar à sua conta (por exemplo Stripe, MobilePay ou PayPal). São usadas na reconciliação bancária, para que a comissão seja lançada como despesa em vez de deixar uma diferença. Não são taxas de lembrete - essas configuram-se nas definições da empresa.<\/p>",
+        "<ul><li><strong>Nome da origem:<\/strong> o identificador do fornecedor (por exemplo <em>stripe<\/em>) - tem de coincidir com a origem de importação das linhas bancárias.<\/li><li><strong>Cálculo:<\/strong> um montante fixo por linha, uma percentagem do montante bruto, ou ambos. Indique a percentagem em decimal (0.014 = 1,4 %).<\/li><li><strong>Regras existentes:<\/strong> listadas por baixo do formulário; o ícone de lixo elimina uma regra.<\/li><\/ul>"
+    ],
+    "fixed_asset_list.php": [
+        "<h3>Ativos fixos<\/h3>",
+        "<p>O registo de ativos: custo, amortizações acumuladas e valor contabilístico.<\/p>",
+        "<ul><li><strong>Executar amortizações:<\/strong> lança de uma vez as amortizações em atraso de todos os ativos ativos até hoje.<\/li><\/ul>"
+    ],
+    "chart_of_accounts.php": [
+        "<h3>Ajuda do plano de contas<\/h3>",
+        "<p>Este registo define a estrutura financeira da sua empresa. Cada lançamento no diário e no razão geral está ligado a uma destas contas.<\/p>",
+        "<ul><li><strong>Código &amp; taxa de IVA:<\/strong> o código e a taxa do código de IVA associado. As contas sem código de IVA mostram «-».<\/li><li><strong>Contas especiais:<\/strong> as contas definidas nas definições da empresa para lançamentos automáticos (banco, clientes, vendas, IVA liquidado, IVA dedutível) têm uma etiqueta colorida. Renomeie-as ou elimine-as com cuidado - mude primeiro o papel nas definições da empresa.<\/li><li><strong>Criar &amp; editar:<\/strong> clique em <strong>Nova conta<\/strong> para criar uma conta. Com as ações de linha edita ou elimina uma existente.<\/li><\/ul>",
+        "<p>Altere as contas com cuidado - as alterações de estrutura afetam o diário, o razão geral e os relatórios.<\/p>"
+    ],
+    "vat_codes.php": [
+        "<h3>Ajuda de códigos &amp; taxas de IVA<\/h3>",
+        "<p>Esta página gere os códigos de IVA disponíveis para as contas do plano de contas.<\/p>",
+        "<ul><li><strong>ID:<\/strong> um código curto (por exemplo S25 para IVA de vendas a 25%) que identifica esta taxa no sistema.<\/li><li><strong>Taxa:<\/strong> a percentagem de IVA do código.<\/li><li><strong>Conta:<\/strong> associe opcionalmente o código a uma conta específica, como referência.<\/li><\/ul>",
+        "<p>O ícone de lixo elimina um código que já não é necessário. As contas de IVA usadas de facto na declaração definem-se à parte, nas definições da empresa.<\/p>"
+    ],
+    "backup.php": [
+        "<h3>Cópia de segurança - dois objetivos<\/h3>",
+        "<p>As cópias de segurança servem dois objetivos diferentes. Mantenha-as separadas para saber sempre o que protege o quê:<\/p>",
+        "<ul>",
+        "<li><strong>Cópia do programa<\/strong> - feita pelo administrador do sistema antes e depois de uma atualização (novos ficheiros PHP ou estrutura da base de dados alterada).<\/li>",
+        "<li><strong>Cópia da contabilidade<\/strong> - feita quando o contabilista trabalhou muito. Lembre-se: pode perder tudo o que fez desde a última cópia.<\/li>",
+        "<\/ul>",
+        "<h3>Onde ficam as suas cópias<\/h3>",
+        "<p>Uma cópia é guardada no servidor web em <code>\/backups\/<\/code>. Não é um local seguro. Descarregue-a para o seu PC e copie-a para outro lado - um disco USB externo ou um serviço de nuvem - e guarde-a pelo menos 5 anos.<\/p>",
+        "<h3>Só é copiada a base de dados ativa<\/h3>",
+        "<p>Uma cópia abrange apenas o motor de base de dados em que tem sessão iniciada. Se usa MySQL e SQLite, termine a sessão, entre no outro motor e repita a cópia.<\/p>",
+        "<h3>Teste as suas cópias<\/h3>",
+        "<p>Uma cópia só vale alguma coisa se puder ser reposta. Experimente carregá-la numa instalação nova noutro servidor - um bom exercício antes de um incêndio, um roubo, uma avaria ou pior.<\/p>",
+        "<h3>Documentação: conservação externa<\/h3>",
+        "<p>Segundo as regras contabilísticas, os dados financeiros e os comprovativos digitais têm de estar protegidos fora do servidor principal. Faça esta verificação manual pelo menos uma vez por mês:<\/p>",
+        "<ol style='padding-left: 20px; margin-bottom: 15px;'>",
+        "<li>Descarregue o ZIP completo do arquivo para o seu computador através da interface acima.<\/li>",
+        "<li>Carregue o ZIP para o armazenamento externo da empresa (por exemplo OneDrive, Jottacloud ou pCloud).<\/li>",
+        "<\/ol>",
+        "<p style='font-weight: bold; color: #1e3a8a; margin-bottom: 5px;'>Como verificar o ficheiro na nuvem (OneDrive \/ Jottacloud):<\/p>",
+        "<ul style='padding-left: 20px;'>",
+        "<li><strong>Comparar o tamanho:<\/strong> abra o armazenamento na nuvem e localize o ficheiro. O tamanho em bytes no OneDrive\/Jottacloud tem de ser igual ao indicado acima pelo sistema.<\/li>",
+        "<li><strong>Validar a transferência:<\/strong> se a nuvem ou o sistema operativo mostrar as propriedades do ficheiro, confirme que a soma de verificação coincide com o <strong>MD5 local<\/strong> indicado acima. Isso garante que nada se perdeu no envio.<\/li>",
+        "<li><strong>Verificar o estado:<\/strong> confirme que o ficheiro terminou de sincronizar e mostra uma marca permanente de confirmação da nuvem.<\/li>",
+        "<\/ul>",
+        "<h3>Cópia cifrada automática<\/h3>",
+        "<p>Quando houve alterações e passaram pelo menos 7 dias desde a última cópia, o TinyCash faz uma cópia sozinho. É cifrada com a palavra-passe mestra de <code>inc\/data\/env.ini<\/code> (nunca guardada na base de dados nem enviada por e-mail), guardada em <code>\/backups\/<\/code> (as 8 mais recentes) e, se indicou um e-mail para cópias, enviada para lá como cópia externa.<\/p>",
+        "<p><strong>Abrir uma cópia cifrada:<\/strong> use a ferramenta de decifragem offline desta página (ou o comando openssl do e-mail da cópia) com a palavra-passe mestra. Sem ela a cópia não pode ser aberta - guarde-a em segurança fora do servidor.<\/p>"
+    ],
+    "backup_restore.php": [
+        "<h3>Repor a partir de uma cópia de segurança<\/h3>",
+        "<p>O formulário desta página trata apenas <strong>cópias de dados<\/strong>: substitui a base de dados e repõe as definições e anexos carregados a partir de um ZIP do TinyCash criado com «Arquivo completo de dados» ou «Configuração do sistema».<\/p>",
+        "<p><strong>A reposição substitui todos os dados atuais e não pode ser desfeita.<\/strong> Faça antes uma cópia recente do estado atual.<\/p>",
+        "<p><strong>Cópia de segurança automática:<\/strong> antes de repor, o sistema guarda automaticamente uma cópia da base de dados atual na pasta backups\/ (pre_restore_safety_*.sql), para poder voltar atrás se a reposição tiver sido um erro.<\/p>",
+        "<h3>A cópia tem de corresponder ao motor da base de dados<\/h3>",
+        "<p>Uma cópia criada em SQLite não pode ser reposta em MySQL, nem o contrário - os dialetos SQL não são compatíveis. Se os motores forem diferentes, a reposição para antes de alterar o que quer que seja. Mude para o motor correspondente e tente de novo.<\/p>",
+        "<h3>Repor uma cópia do programa (manual)<\/h3>",
+        "<p>Uma cópia do programa (o código da aplicação) - e a pasta <code>program\/<\/code> de uma cópia semanal combinada - repõe-se à mão, porque substituir ficheiros PHP em uso pelo navegador não é seguro:<\/p>",
+        "<ol><li>Descarregue e descompacte o ficheiro no seu computador.<\/li><li>Copie os ficheiros do programa por cima da pasta do projeto no servidor (por SFTP ou pelo gestor de ficheiros do alojamento), substituindo o código antigo.<\/li><li><strong>Não substitua <code>inc\/data\/env.ini<\/code><\/strong> - está excluído de propósito da cópia. Mantenha o env.ini do servidor para preservar as definições da base de dados e do e-mail.<\/li><li>Se a estrutura da base de dados mudou, importe <code>program\/schema.sql<\/code> - mas só numa base vazia ou nova, porque contém a estrutura sem os seus dados contabilísticos.<\/li><li>Nunca copie ficheiros do programa para as pastas de dados (<code>uploads\/<\/code>, <code>data\/<\/code>, <code>backups\/<\/code>); não fazem parte de uma cópia do programa.<\/li><\/ol>",
+        "<p>Dica: teste primeiro um regresso à versão anterior do programa num servidor à parte, como em qualquer cópia.<\/p>"
+    ],
+    "backup_test_restore.php": [
+        "<h3>Reposição de teste<\/h3>",
+        "<p>Verifique se uma cópia de segurança pode mesmo ser reposta - sem tocar na sua base de dados.<\/p>",
+        "<ul><li><strong>Como:<\/strong> a cópia é importada para uma base de dados temporária e verificada; os seus dados reais nunca são alterados.<\/li><li><strong>Só SQLite:<\/strong> uma cópia de MySQL não pode ser testada aqui.<\/li><\/ul>"
+    ],
+    "setup_chart.php": [
+        "<h3>Configuração do plano de contas<\/h3>",
+        "<p>Escolha o plano de contas de uma nova contabilidade - ou consulte a qualquer momento o plano de contas padrão dinamarquês.<\/p>",
+        "<ul><li><strong>Quatro opções:<\/strong> o plano de contas padrão oficial 2026 (Erhvervsstyrelsen dinamarquesa, recomendado) e três modelos - Simples, Tradicional e Alargado - que são seleções do plano padrão com os mesmos números e nomes.<\/li><li><strong>Pré-visualização:<\/strong> pesquise, filtre por tipo de conta com os botões coloridos, ordene clicando numa coluna e veja que contas padrão correspondem às que usa (✓ depois do número).<\/li><li><strong>Conflitos:<\/strong> se uma das suas contas usar um número padrão, fica assinalada com uma solução proposta - a solução escolhe-se na página Mudar para o plano de contas padrão.<\/li><li><strong>Instalação:<\/strong> só é possível num plano de contas vazio. As contas de lançamento das definições da empresa e os códigos de IVA são ajustados às contas do plano escolhido.<\/li><\/ul>"
+    ],
+    "run_migrate.php": [
+        "<p><strong>Migração da base de dados:<\/strong> lista todos os scripts de migração conhecidos e verifica em direto se cada um já foi aplicado a esta instalação - «Aplicada» ou «Pendente».<\/p>",
+        "<p>Todas as migrações são idempotentes (podem ser executadas mais de uma vez sem risco - uma já aplicada apenas indica «já existe» e não faz nada). «Executar» \/ «Executar de novo» abre o script num novo separador; recarregue depois esta página para ver o estado atualizado.<\/p>",
+        "<p>Esta página não executa tudo com um clique de propósito - cada script tem a sua própria página de resultado, para ver exatamente o que aconteceu em cada um em vez de um registo combinado mais difícil de ler.<\/p>"
+    ],
+    "translation_manager.php": [
+        "<h3>Editor de idiomas<\/h3>",
+        "<p>Traduza os textos do programa para os idiomas preparados.<\/p>",
+        "<ul><li><strong>Em falta:<\/strong> filtre os textos sem tradução.<\/li><li><strong>Sugestões:<\/strong> o OpenAI ou o DeepL podem sugerir uma tradução se houver uma chave no env.ini.<\/li><\/ul>"
+    ],
+    "menu_visibility.php": [
+        "<p><strong>Visibilidade do menu:<\/strong> uma lista completa de todos os itens do menu, com uma caixa por nível de utilizador (1 Principiante, 2 Experiente, 3 Programador) que decide se aparece no menu desse nível.<\/p>",
+        "<p><strong>É uma ferramenta para simplificar o menu, não um controlo de acesso.<\/strong> Ocultar um item aqui só o tira do menu - não impede alguém de escrever o endereço da página, a não ser que a própria página tenha restrição para esse nível. Use-a para manter o menu simples para principiantes, não para proteger páginas sensíveis.<\/p>",
+        "<p>Os itens sem linha guardada usam os valores originais (mostrados já preenchidos). <strong>Repor tudo<\/strong> apaga todas as definições guardadas e volta a esses valores originais.<\/p>"
+    ],
+    "audit_log.php": [
+        "<h3>Ajuda do registo de auditoria<\/h3>",
+        "<p>Esta página mostra um registo só de leitura das ações sensíveis - anulações, eliminações e lançamentos - em todo o sistema: quem fez, quando e o que mudou exatamente.<\/p>",
+        "<ul><li><strong>Filtros:<\/strong> restrinja a lista por ação, tabela, utilizador ou período - combine os que precisar.<\/li><li><strong>Detalhes:<\/strong> passe o rato pelo texto sublinhado da coluna Detalhes para ver os valores antes\/depois tal como foram guardados.<\/li><li><strong>Nem tudo é registado:<\/strong> só certas ações sensíveis escrevem aqui (por exemplo anular uma despesa, lançar uma fatura, eliminar um lançamento) - não é um registo completo de cada clique.<\/li><\/ul>",
+        "<p>Só os administradores veem esta página, porque as entradas podem incluir dados de registos de outros utilizadores.<\/p>"
+    ],
+    "login_history.php": [
+        "<h3>Histórico de inícios de sessão<\/h3>",
+        "<p>Todas as tentativas de início de sessão - com êxito e falhadas.<\/p>",
+        "<ul><li><strong>Tentativas falhadas:<\/strong> muitas falhas seguidas podem indicar que alguém está a tentar adivinhar uma palavra-passe.<\/li><\/ul>"
+    ],
+    "mail_log.php": [
+        "<h3>Registo de e-mails<\/h3>",
+        "<p>Todos os e-mails que o TinyCash enviou - faturas, lembretes, extratos, acompanhamentos.<\/p>",
+        "<ul><li><strong>Filtro:<\/strong> por tipo, destinatário e período.<\/li><\/ul>"
+    ],
+    "error_log.php": [
+        "<h3>Documentação: registos do sistema &amp; códigos de estado HTTP<\/h3>",
+        "<p>Quando o sistema se comporta de forma inesperada, há controlos bloqueados ou faltam botões, a causa fica nos registos do servidor. Para depurar é preciso cruzar estas três fontes:<\/p>",
+        "<ol style='padding-left: 20px; margin-bottom: 15px;'>",
+        "<li><strong>Registo de erros do sistema (registo de erros do PHP):<\/strong> recolhe erros graves do servidor (por exemplo <em>Fatal Error: Call to undefined function lang()<\/em>). Se uma página para a meio, falha ou fica em branco, aqui aparecem o ficheiro e a linha de PHP. <span style='color: #2b6cb0; font-weight: bold;'>Como ver: está a vê-lo diretamente nesta página (error_log.php).<\/span><\/li>",
+        "<li><strong>Registo de acessos do Apache:<\/strong> regista todos os pedidos HTTP recebidos em tempo real. Use-o para ver se as chamadas AJAX do navegador chegam ao servidor e que código de estado devolveram. <span style='color: #2b6cb0; font-weight: bold;'>Como ver: no painel do seu alojamento (por exemplo cPanel\/Plesk em «Logs») ou por FTP\/SSH em \/var\/log\/apache2\/access.log.<\/span><\/li>",
+        "<li><strong>Consola do navegador (F12):<\/strong> recolhe erros que ocorrem no navegador do utilizador (por exemplo JavaScript <em>ReferenceError: isNotepadMaximized is not defined<\/em>). Se uma janela não se deixa arrastar ou um botão não reage, veja aqui. <span style='color: #2b6cb0; font-weight: bold;'>Como ver: clique com o botão direito na página, escolha «Inspecionar» e abra o separador «Consola».<\/span><\/li>",
+        "<\/ol>",
+        "<p style='font-weight: bold; color: #1e3a8a; margin-bottom: 5px;'>Como interpretar os códigos de estado no registo de acessos \/ separador Rede:<\/p>",
+        "<ul style='padding-left: 20px;'>",
+        "<li><strong>Estado 200 (OK):<\/strong> o pedido correu bem e os dados foram trocados corretamente (por exemplo quando o script do bloco de notas devolve «saved»).<\/li>",
+        "<li><strong>Estado 403 (Forbidden):<\/strong> acesso negado. Normalmente devido a regras de segurança rígidas no .htaccess ou porque a sessão PHP (auth.inc.php) recusou o pedido por tempo esgotado.<\/li>",
+        "<li><strong>Estado 404 (Not Found):<\/strong> o caminho do ficheiro está errado. Acontece quando um script tenta carregar um ficheiro de uma pasta inexistente ou com um nome errado.<\/li>",
+        "<li><strong>Estado 500\/503 (Internal Error):<\/strong> o servidor falhou durante a execução. Indica sempre um erro grave de PHP; a descrição exata está no registo de erros do PHP no servidor.<\/li>",
+        "<\/ul>",
+        "<p style='margin-top: 10px; font-style: italic; color: #4b5563;'>Nota: depois de alterar ficheiros de código, force sempre um recarregamento completo (<strong>Ctrl + F5<\/strong> ou <strong>Cmd + Shift + R<\/strong>) para limpar o JavaScript antigo da cache do navegador.<\/p>"
+    ],
+    "account_manage.php": [
+        "<h3>Contabilidades<\/h3>",
+        "<p>Várias contabilidades numa instalação - cada uma com a sua própria base de dados.<\/p>",
+        "<ul><li><strong>Criar:<\/strong> uma nova contabilidade de demonstração, ou registar uma base de dados existente.<\/li><li><strong>Converter:<\/strong> uma contabilidade de demonstração é esvaziada dos dados de exemplo e passa a ser real.<\/li><li><strong>Desativar:<\/strong> esconde uma contabilidade da lista de início de sessão; a base de dados é mantida.<\/li><\/ul>"
+    ],
+    "company_settings.php": [
+        "<h3>Ajuda das definições da empresa<\/h3>",
+        "<p>O perfil da empresa, os dados bancários, as contas de lançamento e as opções gerais. Só um administrador as pode alterar.<\/p>",
+        "<ul><li><strong>Dados da empresa:<\/strong> nome, morada, número de empresa e contactos - usados em faturas, orçamentos e no relatório anual. Com o bloqueio do registo comercial ativo (Dinamarca), nome e morada só são atualizados pela consulta oficial.<\/li><li><strong>Logótipo:<\/strong> aparece no topo das faturas e orçamentos.<\/li><li><strong>Dados bancários:<\/strong> número de conta \/ IBAN e referência de pagamento mostrados nas faturas para os clientes lhe pagarem.<\/li><li><strong>País e moeda:<\/strong> o pacote do país define as taxas de IVA, a declaração de IVA, o formato de data e número e a faturação eletrónica. A moeda base não pode ser alterada quando já há lançamentos.<\/li><li><strong>Lançamento automático:<\/strong> as contas onde o TinyCash lança sozinho. Banco, clientes, fornecedores, vendas, IVA liquidado e IVA dedutível têm de ser seis contas diferentes - por exemplo, uma só conta para IVA liquidado e dedutível duplicaria o IVA a pagar.<\/li><li><strong>Data de bloqueio:<\/strong> nada pode ser lançado nessa data ou antes. Não pode recuar para antes do fim de um exercício encerrado.<\/li><li><strong>Programa - definições de módulos:<\/strong> ligue ou desligue o módulo de moeda estrangeira e o de projetos.<\/li><li><strong>SAF-T:<\/strong> exporte a contabilidade como ficheiro SAF-T, ou carregue um ficheiro SAF-T de outro sistema como vista só de leitura.<\/li><\/ul>",
+        "<p>Verifique as alterações antes de guardar - afetam faturas, relatórios e todos os lançamentos automáticos.<\/p>"
+    ],
+    "user_list.php": [
+        "<h3>Ajuda da gestão de utilizadores<\/h3>",
+        "<p>Esta página lista todas as contas de utilizador e permite aos administradores gerir quem tem acesso ao TinyCash.<\/p>",
+        "<ul><li><strong>Papéis:<\/strong> os administradores têm uma etiqueta própria. Os papéis são <em>Administrador<\/em> (acesso total), <em>Utilizador<\/em> (trabalho diário) e <em>Contabilista<\/em> (definível ao editar um utilizador existente).<\/li><li><strong>Editar \/ eliminar:<\/strong> com as ações de linha altera os dados de um utilizador ou elimina a conta. Não pode eliminar nem despromover a sua própria conta, para não ficar sem acesso.<\/li><li><strong>Novo utilizador:<\/strong> clique em <strong>Novo utilizador<\/strong> para criar outra conta.<\/li><\/ul>",
+        "<p>Só os administradores veem e usam esta página.<\/p>"
+    ],
+    "storage_browser.php": [
+        "<h3>Ajuda do explorador de ficheiros<\/h3>",
+        "<p>Esta página permite navegar, pré-visualizar, descarregar e eliminar ficheiros nas pastas de armazenamento do sistema (faturas, faturas eletrónicas, carregamentos, cópias de segurança e mais).<\/p>",
+        "<ul><li><strong>Escolha da pasta:<\/strong> alterne entre as áreas de armazenamento na barra lateral.<\/li><li><strong>Pré-visualização:<\/strong> clique num ficheiro para ver PDF, imagens e textos diretamente no navegador.<\/li><li><strong>Eliminação limitada por razões contabilísticas:<\/strong> um ficheiro anexado a uma despesa lançada não pode ser eliminado aqui, por causa da obrigação legal de conservação - nem a partir desta página em vez da despesa.<\/li><\/ul>",
+        "<p>Use-a para a gestão geral e limpeza de ficheiros - não para os anexos contabilísticos, que estão protegidos de propósito.<\/p>"
+    ],
+    "webhook_keys.php": [
+        "<h3>Chaves de webhook<\/h3>",
+        "<p>Chaves API para sistemas que enviam faturas ao TinyCash no formato TinyCash (webhook_invoice.php).<\/p>",
+        "<ul><li><strong>Criar:<\/strong> uma chave só é mostrada uma vez - copie-a de imediato; só é guardada uma impressão digital.<\/li><li><strong>Revogar:<\/strong> uma chave revogada deixa de funcionar de imediato.<\/li><li><strong>Lojas online:<\/strong> uma chave que pertence a uma loja é gerida na página Lojas online.<\/li><\/ul>"
+    ],
+    "shop_connections.php": [
+        "<h3>Lojas online<\/h3>",
+        "<p>Ligue uma loja online e escolha em que se transformam as suas encomendas no TinyCash.<\/p>",
+        "<ul><li><strong>Plataformas:<\/strong> TinyCash JSON (chave API), WooCommerce e Shopify (os seus webhooks assinados), PrestaShop (o TinyCash obtém as encomendas - botão ou endereço cron).<\/li><li><strong>Modelo de lançamento:<\/strong> A: uma fatura por encomenda (rascunho, ou lançada e paga). B: as vendas de um dia num único lançamento - os recibos da loja são os comprovativos.<\/li><li><strong>Conta de passagem:<\/strong> as encomendas pagas são lançadas aqui; o pagamento do serviço de pagamentos é reconciliado com ela na reconciliação bancária, com a comissão.<\/li><li><strong>Configuração:<\/strong> o botão Configuração mostra o endereço e o segredo a introduzir na loja.<\/li><\/ul>",
+        "<p>Só são lançadas encomendas pagas. Um reembolso da Shopify passa a nota de crédito; nas outras plataformas, crie a nota de crédito no TinyCash.<\/p>"
+    ],
+    "trash_bin.php": [
+        "<h3>Reciclagem<\/h3>",
+        "<p>Clientes e fornecedores eliminados.<\/p>",
+        "<ul><li><strong>Restaurar:<\/strong> recupera o registo.<\/li><li><strong>Eliminar definitivamente:<\/strong> só é possível quando nenhuma fatura ou despesa o usa.<\/li><\/ul>"
+    ],
+    "ai_help.php": [
+        "<h3>Trabalhar com um assistente de IA<\/h3>",
+        "<p>Como obter boa ajuda de um assistente de IA sobre o TinyCash.<\/p>",
+        "<ul><li><strong>Exportação para IA:<\/strong> descarregue a estrutura da base de dados (e, se necessário, o código do programa) como um único ficheiro de texto e entregue-o ao assistente. Palavras-passe e chaves nunca são incluídas, e o ficheiro não contém dados contabilísticos (só administradores).<\/li><li><strong>O erro exato:<\/strong> descreva a página, o registo e o texto exato do erro.<\/li><li><strong>Depuração:<\/strong> acrescente ?Debug=true a um endereço para ver os erros de PHP.<\/li><\/ul>"
+    ],
+    "about.php": [
+        "<h3>Ajuda de Sobre &amp; estado do sistema<\/h3>",
+        "<p>Esta página mostra informações básicas da sua instalação do TinyCash e uma verificação rápida do estado do sistema.<\/p>",
+        "<ul><li><strong>Versão &amp; estado do sistema:<\/strong> versão da aplicação, versão do PHP, servidor web, motor de base de dados e idioma atual.<\/li><li><strong>Verificação de segurança:<\/strong> confirma que ficheiros sensíveis (como a configuração da base de dados) estão bloqueados ao acesso web direto por .htaccess. Um aviso vermelho significa que o servidor talvez não aplique estas proteções - verifique a configuração.<\/li><li><strong>Último erro (só administradores):<\/strong> se foi registado um erro nas últimas 24 horas, aparece aqui um breve resumo, com a mensagem completa ao passar o rato - útil para ver problemas depressa sem procurar nos registos.<\/li><\/ul>",
+        "<p>Se a verificação de segurança mostrar um aviso num servidor em produção, é urgente - confirme que os ficheiros .htaccess estão ativos.<\/p>"
+    ],
+    "project_view.php": [
+        "<h3>Ajuda da visão geral de projetos<\/h3>",
+        "<p>Esta página lista todos os seus projetos e, ao abrir um, mostra o seu detalhe financeiro.<\/p>",
+        "<ul><li><strong>Lista de projetos:<\/strong> código, cliente, estado, datas de início e fim, despesas, receitas e saldo (receitas menos despesas) de cada projeto.<\/li><li><strong>O que conta:<\/strong> faturas e linhas de fatura lançadas com o projeto, despesas lançadas e outras receitas - numa despesa repartida por várias linhas, só as linhas com este projeto - e lançamentos manuais e amortizações com o código de projeto (montantes sem IVA, numa secção própria).<\/li><li><strong>Módulo de projetos:<\/strong> ativa-se nas definições da empresa ou na página Novo\/Editar projeto; mostra o campo de código de projeto em faturas, orçamentos, despesas e lançamentos manuais.<\/li><\/ul>",
+        "<p>O extrato de conta do projeto mostra outra coisa: o que o cliente deve no projeto (faturas, pagamentos e despesas adiantadas) - os lançamentos internos como as amortizações não fazem parte.<\/p>"
+    ],
+    "project_edit.php": [
+        "<h3>Ajuda para criar\/editar projetos<\/h3>",
+        "<p>Este formulário cria um novo projeto ou edita um existente.<\/p>",
+        "<ul><li><strong>Código de projeto:<\/strong> um identificador obrigatório e único do projeto - usado para associar despesas e faturas.<\/li><li><strong>Cliente:<\/strong> associe opcionalmente o projeto a um cliente específico.<\/li><li><strong>Data de início\/fim:<\/strong> datas opcionais mostradas nos relatórios e na visão geral de projetos.<\/li><li><strong>Conceito de faturação:<\/strong> um texto de faturação sugerido que pode reutilizar ao faturar o projeto.<\/li><li><strong>Ativar o módulo de projetos:<\/strong> um cartão à parte no topo permite ativar ou desativar todo o módulo, que decide se o campo de código de projeto aparece nos formulários de despesas e faturas.<\/li><\/ul>",
+        "<p>Eliminar um projeto não pode ser desfeito - não elimina as despesas nem as faturas associadas, só o próprio projeto.<\/p>"
+    ],
+    "time_list.php": [
+        "<h3>Registo de tempo<\/h3>",
+        "<p>Horas por projeto - faturáveis ou não - e faturação das horas por faturar.<\/p>",
+        "<ul><li><strong>Faturar horas:<\/strong> cria uma fatura em rascunho com uma linha por cada registo por faturar do projeto.<\/li><li><strong>Bloqueado:<\/strong> um registo faturado não pode ser alterado - corrija antes a fatura.<\/li><\/ul>",
+        "<p>Requer o módulo de projetos.<\/p>"
+    ],
+    "accruals.php": [
+        "<h3>Acréscimos e diferimentos<\/h3>",
+        "<p>Um montante que cobre vários meses - por exemplo um seguro anual pago antecipadamente - é transferido para uma conta de balanço e lançado de volta mês a mês, para que cada mês tenha a sua parte. Lance primeiro a compra ou venda como habitualmente.<\/p>",
+        "<ul><li><strong>Novo diferimento:<\/strong> a conta, o montante, o primeiro mês e o número de meses. A transferência para a conta de balanço é lançada de imediato com o seu próprio número de comprovativo.<\/li><li><strong>Lançar meses vencidos:<\/strong> lança a parte de cada mês cujo último dia já passou - um lançamento por mês, com a data do último dia do mês. Um mês num período bloqueado é lançado hoje em vez disso. Cada mês recebe a mesma parte, arredondada por defeito a duas casas decimais; o último mês fica com o resto, para que os meses somem sempre o montante total.<\/li><li><strong>Parar:<\/strong> o restante é lançado hoje na conta. Com o módulo de projetos, um diferimento pode ter um projeto.<\/li><\/ul>"
+    ],
+    "invoice_view.php": [
+        "<h3>Ajuda: pré-visualização e envio da fatura<\/h3>",
+        "<p>Aqui pode ver o layout completo da fatura antes de a finalizar.<\/p>",
+        "<ul><li>Clique em <i class='fa-solid fa-pencil-ruler'><\/i> <b>Modo de design<\/b> para desbloquear os elementos e ajustar a sua posição na página.<\/li>",
+        "<li>Arraste os elementos livremente para ajustar o espaçamento do layout da fatura.<\/li>",
+        "<li>Redimensione os elementos arrastando a margem direita, para os adaptar ao modelo oficial da sua empresa.<\/li>",
+        "<li>As alterações são guardadas automaticamente na base de dados sempre que larga um elemento.<\/li>",
+        "<li>Escreva um texto próprio no campo <b>Mensagem de e-mail<\/b> para personalizar o envio digital.<\/li>",
+        "<li>Clique em <i class='fa-solid fa-envelope'><\/i> <b>Enviar por e-mail<\/b> para gerar automaticamente um PDF e enviá-lo diretamente ao cliente.<\/li>",
+        "<li>Use o botão <i class='fa-solid fa-file-code'><\/i> <b>OIOUBL XML<\/b> para exportar uma fatura eletrónica dinamarquesa válida para o NemHandel.<\/li>",
+        "<li>Clique em <i class='fa-solid fa-print'><\/i> <b>Imprimir<\/b> para abrir a caixa de impressão do navegador; todos os botões do sistema ficam automaticamente ocultos no papel.<\/li>",
+        "<li>Clique em <i class='fa-solid fa-door-open'><\/i> <b>Sair<\/b> para voltar em segurança à área de vendas quando terminar.<\/li><\/ul>",
+        "<p><strong>Faturas em moeda estrangeira:<\/strong> se a fatura foi criada numa moeda estrangeira, é mostrada e impressa aqui nessa moeda; a contabilidade regista na mesma o montante convertido para DKK.<\/p>",
+        "<p><strong>Histórico de pagamentos:<\/strong> se foram registados pagamentos através da reconciliação bancária, aparecem aqui com o saldo em dívida, ou uma confirmação \"Totalmente paga\" quando o montante total foi recebido.<\/p>"
+    ],
+    "customer_edit.php": [
+        "<h3>Ajuda: gestão de clientes<\/h3>",
+        "<p>Nesta página pode criar um novo cliente ou atualizar os dados de um cliente existente.<\/p>",
+        "<ul><li><strong>Dados obrigatórios:<\/strong> o <em>nome do cliente<\/em> é obrigatório para guardar. Os restantes dados são opcionais, mas recomendados para uma faturação correta.<\/li>",
+        "<li><strong>Dados da empresa:<\/strong> indicar o <em>CVR<\/em> (número de registo da empresa) e uma <em>pessoa de contacto<\/em> garante documentos corretos e profissionais.<\/li>",
+        "<li><strong>Condições de pagamento:<\/strong> o campo <em>Dias de pagamento<\/em> define o prazo de pagamento padrão deste cliente (por defeito 8 dias). Ao criar uma nova fatura para o cliente, a data de vencimento ajusta-se automaticamente a este valor.<\/li>",
+        "<li><strong>Notas internas:<\/strong> o campo <em>Notas<\/em> é apenas para uso interno. O que escrever aqui nunca aparece nas faturas impressas do cliente.<\/li><\/ul>",
+        "<p>Clique em <strong>Guardar alterações<\/strong> para guardar. Use <strong>Voltar<\/strong> para regressar à área de vendas sem alterar nada.<\/p>",
+        "<p><strong>Eliminar um cliente:<\/strong> um cliente ligado a faturas ou projetos não pode ser eliminado; elimine ou reatribua esses registos primeiro.<\/p>"
+    ],
+    "login.php": [
+        "<h3>Ajuda: autenticação e controlo de acesso<\/h3>",
+        "<p>Esta entrada funciona como a principal barreira de proteção da aplicação: valida as sessões dos utilizadores, faz verificações defensivas e regista o histórico de acessos.<\/p>",
+        "<ul><li><strong>Verificação da primeira instalação:<\/strong> ao iniciar, é contado o número de linhas na tabela <em>users<\/em>. Se o resultado for zero (0) e o ficheiro de instalação (<em>inc\/user_create_admin.php<\/em>) existir, o utilizador é encaminhado automaticamente para a configuração inicial.<\/li>",
+        "<li><strong>Consultas parametrizadas:<\/strong> a verificação das credenciais evita injeção de SQL passando os valores por consultas preparadas (<em>mysqli_prepare<\/em>). O nome de utilizador é validado em segurança como parâmetro antes de o hash ser verificado.<\/li>",
+        "<li><strong>Integridade do hash:<\/strong> as palavras-passe nunca são guardadas nem comparadas em texto simples. Passam por uma verificação criptográfica unidirecional (<em>password_verify<\/em>) comparada com o hash guardado na base de dados.<\/li>",
+        "<li><strong>Registo de acessos:<\/strong> cada tentativa de autenticação é registada na tabela <em>login_log<\/em>, com o endereço de rede do cliente (<em>REMOTE_ADDR<\/em>), a identificação do navegador (<em>HTTP_USER_AGENT<\/em>) e o resultado (<em>Sucesso<\/em> ou <em>Falha<\/em>), para facilitar auditorias de segurança.<\/li>",
+        "<li><strong>Segurança da sessão:<\/strong> após um início de sessão bem-sucedido, o ID da sessão é regenerado de imediato (<em>session_regenerate_id(true)<\/em>). A sessão antiga deixa de ser válida, o que neutraliza ataques de fixação de sessão antes de as permissões serem definidas.<\/li>",
+        "<li><strong>Script da interface:<\/strong> um script no campo da palavra-passe (<em>#pwd_inside<\/em>) insere um ícone de visibilidade (👁️), que permite alternar entre a palavra-passe oculta e o texto legível.<\/li><\/ul>",
+        "<p>Trate as credenciais com cuidado. Garanta que os ficheiros de instalação são removidos ou bloqueados nos sistemas de produção após a instalação, para impedir acessos não autorizados.<\/p>"
+    ],
+    "program_backup.php": [
+        "<h3>Cópia de segurança do programa<\/h3>",
+        "<p>Faça-a <strong>antes<\/strong> e <strong>depois<\/strong> de uma atualização do programa, quando mudam os ficheiros PHP ou a estrutura da base de dados. Arquiva o código do programa (ficheiros PHP e de configuração) e a <em>estrutura<\/em> da base de dados, para poder repor o código e o esquema se uma atualização correr mal.<\/p>",
+        "<h3>O que fica de fora de propósito<\/h3>",
+        "<p>Para sua segurança, o arquivo nunca contém:<\/p>",
+        "<ul>",
+        "<li><code>inc\/data\/env.ini<\/code> - segredos da base de dados, do e-mail e da API.<\/li>",
+        "<li>Os seus dados contabilísticos - <code>uploads\/<\/code>, o ficheiro da base de dados e <code>storage\/<\/code>.<\/li>",
+        "<li>Cópias de segurança anteriores.<\/li>",
+        "<\/ul>",
+        "<p>Use um <strong>arquivo completo de dados<\/strong> para os dados contabilísticos; as duas cópias complementam-se.<\/p>",
+        "<h3>Cópia combinada automática<\/h3>",
+        "<p>Quando a cópia semanal automática externa é executada, esta cópia do programa é incluída automaticamente numa pasta <code>program\/<\/code>, pelo que a cópia agendada é um único arquivo com os seus dados e o seu programa.<\/p>"
+    ],
+    "account_edit.php": [
+        "<h3>Ajuda: criar\/editar conta<\/h3>",
+        "<p>Este formulário cria uma conta nova ou edita uma existente no seu plano de contas.<\/p>",
+        "<ul><li><strong>Número da conta:<\/strong> não pode ser alterado depois de criado; é o identificador permanente da conta em toda a contabilidade.<\/li><li><strong>Tipo de conta:<\/strong> determina o comportamento da conta em relatórios e lançamentos: rendimento, gasto, banco\/caixa, IVA, ativo, passivo ou capital próprio. Um tipo errado pode classificar mal os seus relatórios.<\/li><li><strong>Conta padrão:<\/strong> opcionalmente, ligue a conta a uma categoria padrão, usada em relatórios fiscais e estatísticos agregados.<\/li><li><strong>Código e taxa de IVA:<\/strong> associe um código de IVA existente (ou escreva um novo) para aplicar automaticamente essa taxa aos lançamentos nesta conta.<\/li><\/ul>",
+        "<p>As contas especiais dos lançamentos automáticos (banco, clientes, vendas, IVA) configuram-se à parte nas definições da empresa; editá-las aqui só muda o nome ou o tipo, não a sua função especial.<\/p>"
+    ],
+    "user_create.php": [
+        "<h3>Ajuda: criar utilizador<\/h3>",
+        "<p>Este formulário cria uma nova conta de utilizador no TinyCash.<\/p>",
+        "<ul><li><strong>Utilizador e palavra-passe:<\/strong> escolha um nome de utilizador único; a palavra-passe é guardada de forma segura (hash) e nunca é armazenada nem mostrada em texto simples.<\/li><li><strong>Função:<\/strong> o <em>Administrador<\/em> tem acesso total, incluindo a gestão de utilizadores e as definições do sistema. O <em>Utilizador<\/em> tem acesso normal ao trabalho diário. Dê direitos de administrador apenas a pessoas de confiança.<\/li><\/ul>",
+        "<p>Só os administradores podem criar contas de utilizador.<\/p>"
+    ],
+    "user_edit.php": [
+        "<h3>Ajuda: editar utilizador<\/h3>",
+        "<p>Este formulário edita o nome de utilizador, a função e a palavra-passe de um utilizador existente.<\/p>",
+        "<ul><li><strong>Função:<\/strong> as alterações aplicam-se no próximo início de sessão do utilizador. Tenha cuidado ao alterar a sua própria função: pode ficar sem acesso às funções de administrador.<\/li><li><strong>Alterar palavra-passe:<\/strong> deixe os dois campos vazios para manter a palavra-passe atual. Preencha-os (iguais) para definir uma nova.<\/li><\/ul>",
+        "<p>Só os administradores podem editar as contas de outros utilizadores.<\/p>",
+        "<p><strong>Funções disponíveis:<\/strong> Administrador (acesso total), Utilizador (trabalho diário) e Contabilista (acesso orientado a consulta e relatórios); a função Contabilista só pode ser atribuída aqui, não na criação da conta.<\/p>"
+    ],
+    "customer_statement.php": [
+        "<p><strong>Extrato de conta:<\/strong> uma lista cronológica das faturas lançadas e dos pagamentos registados do cliente, com saldo acumulado. As faturas em rascunho não são mostradas, porque ainda não são transações reais.<\/p>",
+        "<p>Cada fatura aumenta o saldo (o que o cliente deve); cada pagamento diminui-o. As notas de crédito aparecem como faturas negativas, porque são guardadas com montantes de linha negativos.<\/p>",
+        "<p><strong>Filtro de período:<\/strong> restringir as datas não altera o cálculo do saldo acumulado; uma linha \"Saldo inicial\" mostra o que estava em dívida imediatamente antes do período escolhido, por isso os números estão sempre certos.<\/p>",
+        "<p>Use o botão de exportação CSV da tabela, ou o botão Imprimir, para guardar ou entregar uma cópia do extrato.<\/p>"
+    ],
+    "recurring_invoice_edit.php": [
+        "<p><strong>Modelo de fatura recorrente:<\/strong> defina o cliente, o intervalo de repetição e a próxima data de execução, bem como as linhas que serão copiadas para cada rascunho gerado.<\/p>",
+        "<p><strong>Dias de pagamento<\/strong> é preenchido automaticamente com as condições de pagamento do cliente quando o seleciona, mas pode ser alterado só para este modelo. As faturas recorrentes não suportam moeda estrangeira: os rascunhos gerados são sempre em DKK.<\/p>"
+    ],
+    "my_2fa.php": [
+        "<p><strong>Início de sessão em dois passos (2FA):<\/strong> acrescenta um segundo passo ao iniciar sessão: depois da palavra-passe, introduz também um código de 6 dígitos de uma aplicação de autenticação no telemóvel (Google Authenticator, Authy, 1Password, Bitwarden, etc.). É por conta: cada utilizador ativa-o para si próprio, não é possível ativá-lo para outra pessoa.<\/p>",
+        "<p>Ao ativar, é mostrada uma chave secreta para introduzir manualmente na aplicação (sem código QR: todas as aplicações de autenticação aceitam introdução manual, e assim nenhum serviço externo tem de gerar uma imagem com o seu segredo). Depois confirma com um código real da aplicação antes de o 2FA ser realmente ativado, para que um erro ao escrever a chave nunca o deixe sem acesso.<\/p>",
+        "<p><strong>Os códigos de recuperação<\/strong> são mostrados uma única vez ao ativar o 2FA (ou ao gerá-los de novo); cada um pode ser usado uma vez em vez de um código da aplicação, se perder o acesso ao telemóvel. Guarde-os num local seguro.<\/p>",
+        "<p>Desativar o 2FA ou gerar novos códigos de recuperação exige introduzir de novo a palavra-passe; assim, alguém com uma sessão sequestrada ou deixada aberta não pode retirar a proteção da sua conta.<\/p>",
+        "<p><strong>Onde encontrar esta página:<\/strong> o botão \"⚙️ Configuração\" com o seu nome de utilizador, junto a \"Terminar sessão\", no menu superior e no fundo da barra lateral. Não está em Sistema, para que todos os utilizadores a encontrem.<\/p>",
+        "<p><strong>Iniciar sessão com MitID (opcional):<\/strong> se a instalação tiver um intermediário MitID configurado (secção [mitid] no env.ini), pode ligar aqui o seu MitID uma vez (introduza a palavra-passe atual); depois disso, a página de início de sessão tem um botão \"Iniciar sessão com MitID\". A palavra-passe e o início de sessão em dois passos continuam a funcionar. O TinyCash guarda apenas o identificador fixo do MitID fornecido pelo intermediário, não o seu número CPR.<\/p>"
+    ],
+    "chart_switch.php": [
+        "<h3>Mudar para o plano de contas padrão<\/h3>",
+        "<p>Substitua as suas contas por contas padrão a partir de uma data. Os lançamentos já feitos nunca são movidos.<\/p>",
+        "<ul><li><strong>Substituições:<\/strong> cada uma das suas contas recebe uma conta padrão sugerida (função, mapeamento SAF-T ou nome); altere-a na lista ou mantenha a conta.<\/li><li><strong>Conflitos:<\/strong> uma conta sua com um número padrão: mova-a (sem lançamentos), deixe-a tornar-se a conta padrão (mesmo tipo), importe a conta padrão com um número livre ou não faça nada.<\/li><li><strong>O plano:<\/strong> \"Mostrar o plano\" lista os saldos transferidos com um único documento na data da mudança; nada é lançado antes de confirmar.<\/li><li><strong>Depois:<\/strong> definições, códigos de IVA, produtos, regras bancárias, lojas online, ativos fixos, orçamentos e rascunhos apontam para as contas substitutas; as contas antigas são desativadas e mantêm o histórico.<\/li><\/ul>",
+        "<p>Escolha o primeiro dia de um exercício, após o encerramento do ano, para que o ano não fique dividido entre contas antigas e novas.<\/p>"
+    ],
+    "recurring_expense_edit.php": [
+        "<h3>Modelo de despesa recorrente<\/h3>",
+        "<p>Fornecedor, conta, montante, intervalo e próxima data de uma despesa recorrente.<\/p>",
+        "<ul><li><strong>Próxima data:<\/strong> a data em que é criado o próximo rascunho.<\/li><li><strong>Montante:<\/strong> o montante bruto com IVA, como no documento.<\/li><\/ul>"
+    ],
+    "invoice_mark_paid.php": [
+        "<h3>Registar pagamento<\/h3>",
+        "<p>Para pagamentos que não chegaram por importação bancária: numerário, MobilePay e semelhantes.<\/p>",
+        "<ul><li><strong>Montante:<\/strong> é sugerido o montante total em dívida; reduza-o para um pagamento parcial.<\/li><li><strong>Lançamento:<\/strong> o pagamento é lançado na conta bancária, como na reconciliação bancária.<\/li><\/ul>"
+    ],
+    "invoice_writeoff.php": [
+        "<h3>Anular como incobrável<\/h3>",
+        "<p>Desista do montante em dívida de uma fatura que o cliente não vai pagar.<\/p>",
+        "<ul><li><strong>Lançamento:<\/strong> o montante é lançado como perda na conta de incobráveis; a venda em si mantém-se.<\/li><li><strong>IVA:<\/strong> a regularização do IVA de créditos incobráveis não é feita automaticamente; pergunte ao seu contabilista.<\/li><li><strong>Em alternativa:<\/strong> use uma nota de crédito se a própria venda estava errada.<\/li><\/ul>"
+    ],
+    "invoice_credit.php": [
+        "<h3>Nota de crédito<\/h3>",
+        "<p>Corrija uma fatura lançada; uma fatura lançada nunca é alterada (lei da contabilidade).<\/p>",
+        "<ul><li><strong>Total ou parcial:<\/strong> credite todas as linhas ou apenas algumas quantidades.<\/li><li><strong>Lançamento:<\/strong> a nota de crédito reverte as vendas, o IVA e o valor a receber nas mesmas contas; os bens voltam ao stock.<\/li><li><strong>Data:<\/strong> entre a data da fatura e hoje.<\/li><\/ul>"
+    ],
+    "quote_view.php": [
+        "<h3>Orçamento<\/h3>",
+        "<p>O orçamento \/ confirmação de encomenda para imprimir para o cliente.<\/p>",
+        "<ul><li><strong>Imprimir ou enviar:<\/strong> imprima-o, guarde-o como PDF ou envie-o por e-mail.<\/li><\/ul>"
+    ],
+    "time_entry_edit.php": [
+        "<h3>Registo de horas<\/h3>",
+        "<p>Data, horas, preço por hora e descrição de um registo de horas.<\/p>",
+        "<ul><li><strong>Faturável:<\/strong> só as horas faturáveis são faturadas.<\/li><\/ul>"
+    ],
+    "project_statement.php": [
+        "<h3>Extrato do projeto<\/h3>",
+        "<p>Faturas, pagamentos, custos e outros rendimentos de um projeto por data, com saldo acumulado.<\/p>",
+        "<ul><li><strong>Utilização:<\/strong> a economia de um projeto: o que foi faturado, pago e gasto.<\/li><\/ul>"
+    ],
+    "supplier_edit.php": [
+        "<h3>Fornecedor<\/h3>",
+        "<p>Nome, CVR, contacto e dados bancários de um fornecedor.<\/p>",
+        "<ul><li><strong>Dados bancários:<\/strong> usados pela exportação de pagamentos a fornecedores.<\/li><\/ul>"
+    ],
+    "supplier_statement.php": [
+        "<h3>Extrato do fornecedor<\/h3>",
+        "<p>As despesas lançadas de um fornecedor com o estado de pagamento.<\/p>",
+        "<ul><li><strong>Pagar agora:<\/strong> registe uma despesa por pagar como paga a partir do banco.<\/li><\/ul>"
+    ],
+    "fixed_asset_edit.php": [
+        "<h3>Ativo fixo<\/h3>",
+        "<p>Registe um ativo; a aquisição é lançada de imediato (conta do ativo contra banco).<\/p>",
+        "<ul><li><strong>Bloqueado:<\/strong> depois de lançado, os campos financeiros não podem ser alterados; aliene o ativo e registe-o de novo.<\/li><\/ul>"
+    ],
+    "fixed_asset_dispose.php": [
+        "<h3>Alienação de ativo fixo<\/h3>",
+        "<p>Venda ou abata um ativo.<\/p>",
+        "<ul><li><strong>Lançamento:<\/strong> o valor contabilístico restante é retirado, o preço de venda vai para o banco e o ganho ou a perda é lançado.<\/li><li><strong>IVA:<\/strong> \"Com IVA\" retira do preço 25 % de IVA de venda.<\/li><\/ul>"
+    ],
+    "saft_import.php": [
+        "<h3>Importação SAF-T<\/h3>",
+        "<p>Leia um ficheiro SAF-T de outro sistema e consulte-o: portabilidade de dados.<\/p>",
+        "<ul><li><strong>Só leitura:<\/strong> o ficheiro é mostrado e arquivado; não é lançado na sua contabilidade.<\/li><\/ul>"
+    ],
+    "account_std_mapping.php": [
+        "<h3>Mapear para contas padrão<\/h3>",
+        "<p>Ligue cada conta a uma conta do plano de contas padrão dinamarquês; usado pela exportação SAF-T.<\/p>",
+        "<ul><li><strong>Sugestões:<\/strong> as sugestões marcadas só são guardadas quando carregar em Guardar.<\/li><\/ul>"
+    ],
+    "account_delete.php": [
+        "<h3>Eliminar conta<\/h3>",
+        "<p>Uma conta só pode ser eliminada quando nada a usa.<\/p>",
+        "<ul><li><strong>Verificações:<\/strong> sem lançamentos, produtos, definições, códigos de IVA, regras bancárias, orçamentos, ativos fixos ou rascunhos; caso contrário, desative-a.<\/li><\/ul>"
+    ],
+    "search.php": [
+        "<h3>Pesquisa<\/h3>",
+        "<p>Pesquise em clientes, faturas, despesas, fornecedores, produtos, orçamentos, ativos fixos e registos de horas.<\/p>",
+        "<ul><li><strong>Pelo menos 2 caracteres:<\/strong> cada resultado liga diretamente ao registo.<\/li><\/ul>"
+    ],
+    "full_project_backup.php": [
+        "<h3>Cópia completa do projeto<\/h3>",
+        "<p>Um ZIP com a cópia da base de dados e todos os ficheiros do programa e dos dados.<\/p>",
+        "<ul><li><strong>Guarde-o em segurança:<\/strong> o ZIP contém todos os seus dados; descarregue-o e guarde-o fora do servidor.<\/li><\/ul>"
+    ],
+    "chart_import.php": [
+        "<h3>Importar plano de contas<\/h3>",
+        "<p>Importe contas de um ficheiro Excel (.xlsx) ou CSV que tenha descarregado, por exemplo o plano de contas BAS (Suécia) ou NS 4102 (Noruega).<\/p>",
+        "<ul><li><strong>Passo 1 - pré-visualização:<\/strong> carregue o ficheiro e veja as contas, o tipo de conta que o TinyCash deduz para cada uma e que números já existem.<\/li><li><strong>Passo 2 - criar:<\/strong> as contas novas são criadas. As contas existentes nunca são alteradas.<\/li><li><strong>Tipos de conta:<\/strong> se o ficheiro não tiver coluna de tipo e o pacote do país não conhecer as classes de contas, as contas são importadas como contas de gastos; verifique depois os tipos no plano de contas.<\/li><\/ul>"
+    ],
+    "customer_statement_view.php": [
+        "<h3>Extrato de conta (documento)<\/h3>",
+        "<p>O extrato de conta do cliente como documento A4 com o seu papel timbrado, para imprimir, enviar pelo correio ou guardar como PDF.<\/p>",
+        "<ul><li><strong>Período:<\/strong> o mesmo período da página Extrato de conta. Os números são os mesmos dessa página e do e-mail do extrato.<\/li><li><strong>Enviar:<\/strong> envia o extrato ao cliente por e-mail com este documento anexado em PDF.<\/li><li><strong>Modo de design:<\/strong> mova e redimensione os blocos. Os extratos têm layouts próprios; o primeiro é uma cópia do layout de fatura padrão.<\/li><\/ul>"
+    ],
+    "delivery_note_view.php": [
+        "<h3>Guia de remessa<\/h3>",
+        "<p>O documento que acompanha a mercadoria: remetente, morada de entrega, número do produto, texto e quantidade, sem preços, com uma coluna \"embalado\" e um recibo da entrega.<\/p>",
+        "<ul><li><strong>Origem:<\/strong> criada a partir de uma fatura ou de uma confirmação de encomenda (um orçamento aceite).<\/li><li><strong>Número:<\/strong> a guia de remessa não tem série de numeração própria; leva o número da fatura ou da encomenda.<\/li><li><strong>Modo de design:<\/strong> as guias de remessa têm layouts próprios; o primeiro é uma cópia do layout de fatura padrão.<\/li><\/ul>"
+    ],
+    "reminder_view.php": [
+        "<h3>Lembrete de pagamento (documento)<\/h3>",
+        "<p>O lembrete de uma fatura vencida como documento A4, para imprimir, enviar pelo correio ou guardar como PDF. O texto, o montante em dívida e a taxa são os mesmos do e-mail do lembrete.<\/p>",
+        "<ul><li><strong>Que lembrete:<\/strong> mostra o próximo lembrete, ou o enviado hoje.<\/li><li><strong>Enviado pelo correio:<\/strong> regista o lembrete como enviado sem e-mail; é contado e é lançada uma taxa de lembrete, tal como num lembrete por e-mail.<\/li><li><strong>Modo de design:<\/strong> os lembretes têm layouts próprios; o primeiro é uma cópia do layout de fatura padrão.<\/li><\/ul>"
+    ],
+    "saft_no_mapping.php": [
+        "<h3>Mapeamento SAF-T (Noruega)<\/h3>",
+        "<p>No ficheiro SAF-T norueguês, cada conta tem de ter um código da especificação da atividade (næringsspesifikasjon).<\/p>",
+        "<ul><li><strong>Sugestão:<\/strong> cada conta recebe um código sugerido: o próprio número da conta, o código mais próximo ou o padrão para o tipo de conta.<\/li><li><strong>A sua escolha:<\/strong> só são guardadas as escolhas diferentes da sugestão, para que uma sugestão melhor mais tarde (por exemplo, após renumerar) continue a aplicar-se às restantes.<\/li><\/ul>"
+    ],
+    "ai_export.php": [
+        "<h3>Exportação para IA<\/h3>",
+        "<p>Descarrega um ficheiro de texto que pode dar a um assistente de IA, para que conheça a estrutura da sua base de dados e a versão do programa. Nada é guardado no servidor.<\/p>",
+        "<ul><li><strong>Só a estrutura da base de dados:<\/strong> tabelas e colunas; um ficheiro pequeno, normalmente suficiente.<\/li><li><strong>Com código-fonte:<\/strong> também o código do programa (vários MB), para erros no próprio programa.<\/li><li><strong>Seguro:<\/strong> sem dados contabilísticos, e as palavras-passe e chaves da configuração são substituídas por ***.<\/li><\/ul>"
+    ],
+    "employee_edit.php": [
+        "<h3>Editar funcionário<\/h3>",
+        "<p>Nome, contactos, conta bancária e datas de início e fim de um funcionário.<\/p>",
+        "<ul><li><strong>Número CPR:<\/strong> escreva-o como DDMMAA-XXXX. É encriptado antes de ser guardado; deixe o campo vazio para manter o número atual, ou marque \"Remover o número CPR\".<\/li><li><strong>A chave:<\/strong> a chave de encriptação é CPR_KEY em inc\/data\/env.ini, ou o ficheiro inc\/data\/cpr.key; guarde uma cópia com as suas cópias de segurança, caso contrário os números CPR não poderão ser lidos após um restauro noutro servidor.<\/li><\/ul>"
+    ]
+}

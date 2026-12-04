@@ -1,18 +1,7 @@
-<?php # /company_cvr_sync_action.php v:1.3.1 d:2026-09-15 i:evs
-# NYT (BEK 811/2026-gennemgang, Bilag 3 "låste stamoplysninger" - navn/
-# adresse/CVR-nr må kun opdateres via officielt CVR-opslag, se
-# [[digital-standard-bookkeeping-registration-goal]]): eneste vej til at
-# ændre company_cvr/company_name/company_address/company_zip/company_city.
-# company_settings.php's almindelige gem-handler IGNORERER nu bevidst disse
-# fem nøgler i $_POST['set'] (se dens egen skip-liste) - selv et forfalsket
-# POST-kald mod den store formular kan derfor IKKE længere sætte dem til
-# vilkårlige værdier. Denne handler slår i stedet CVR-nummeret op SERVER-SIDE
-# via den delte cvr_lookup_by_number() (inc/cvr_lookup.inc.php, samme
-# cache/kvote som cvr_proxy.php) og skriver KUN det, det officielle svar
-# faktisk indeholder - aldrig klient-indsendte navn/adresse-værdier.
-# Telefon/email er bevidst IKKE med her (de er ikke en del af bekendtgørelsens
-# liste over låste stamoplysninger) og forbliver frit redigerbare i den
-# almindelige formular.
+<?php # /company_cvr_sync_action.php v:1.3.3 d:2026-11-28 i:evs
+# Eneste vej til at ændre de låste stamoplysninger (CVR, navn, adresse, postnr., by - BEK 811/2026 bilag 3):
+# CVR-nummeret slås op på serveren, og kun registrets svar skrives - company_settings.php ignorerer de fem nøgler.
+# Telefon og mail er ikke låste og rettes i den almindelige formular.
 $rLev = 3;
 require_once 'inc/auth.inc.php';
 require_once 'inc/db_connect.inc.php';
@@ -46,18 +35,7 @@ foreach ($locked_fields as $key => $val) {
     $old[$key] = $before[$key] ?? null;
     $new[$key] = $val;
 
-    $clean_key = DB::escape($conn, $key);
-    $clean_val = DB::escape($conn, $val);
-    if ($db_type === 'sqlite') {
-        $sql = "INSERT INTO settings (setting_key, setting_value)
-                VALUES ('$clean_key', '$clean_val')
-                ON CONFLICT(setting_key) DO UPDATE SET setting_value = excluded.setting_value";
-    } else {
-        $sql = "INSERT INTO settings (setting_key, setting_value)
-                VALUES ('$clean_key', '$clean_val')
-                ON DUPLICATE KEY UPDATE setting_value = '$clean_val'";
-    }
-    DB::query($conn, $sql);
+    setting_set($conn, $key, $val);
 }
 
 log_action($conn, 'UPDATE_COMPANY_CVR_SYNC', 'settings', 0, $old, $new);

@@ -1,4 +1,4 @@
-<?php # /inc/vies.inc.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /inc/vies.inc.php v:1.3.2 d:2026-11-13 i:evs
 // Kontrol af et EU-momsnummer i EU-Kommissionens VIES. Et EU-salg uden moms (rubrik B) kræver, at kunden har et
 // gyldigt momsnummer - kontrollen og dens svar logges i revisionssporet som dokumentation (VIES_CHECK).
 // VIES svarer kun "gyldig"/"ugyldig" når landets egen server svarer; ellers 'unavailable' (prøv igen senere).

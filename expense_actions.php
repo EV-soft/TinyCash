@@ -1,19 +1,7 @@
-<?php # /expense_actions.php v:1.3.1 d:2026-09-15 i:evs
-# POST-handler for sletning/annullering af en udgift (kaldt fra expense_list.php).
-# En ikke-bogført udgift slettes normalt. En allerede bogført udgift
-# (voucher_no sat) kan ikke slettes direkte - i stedet posteres en fuld
-# modpostering (samme jou_id's ledger-linjer, negeret beløb) med sit eget
-# nye bilagsnummer, og selve udgiften markeres is_cancelled=1. Uden denne
-# modpostering ville en annullering ikke have nogen reel effekt i regnskabet,
-# da rapporter/årsafslutning bevidst ikke filtrerer på is_cancelled. Bruger
-# DB::-abstraktionen, så virker på både SQLite og MySQL.
-# RETTET (bruger-anmodet, "kan bogholderen ønske sig mere"): "Betal nu"-
-# logikken er nu udtrukket til mark_expense_paid(), så både det oprindelige
-# enkelt-GET-flow (uændret ekstern adfærd) og et nyt bulk-POST-flow
-# (expense_list.php's "Betal valgte") deler nøjagtig samme, velafprøvede
-# kode - samme mønster som reconcile_action.php/reminder_action.php fra
-# samme session. Sletning/annullering er UÆNDRET og IKKE del af bulk-flowet
-# - langt mere risikofyldt at gøre i klump, og ikke det brugeren bad om.
+<?php # /expense_actions.php v:1.3.3 d:2026-11-30 i:evs
+# POST-handler for sletning/annullering og betaling af en udgift (fra expense_list.php). En ikke-bogført udgift
+# slettes; en bogført annulleres med en fuld modpostering med eget bilagsnummer (rapporter og årsafslutning
+# filtrerer bevidst ikke på is_cancelled). mark_expense_paid() deles med expense_list.php's "Betal valgte".
 ob_start();
 require_once 'inc/auth.inc.php';
 require_once 'inc/db_connect.inc.php';
@@ -45,37 +33,28 @@ function mark_expense_paid($conn, array $s, int $id): string {
         return 'missing_account';      // (se ledger_post() - bank- eller kreditorkontoen findes ikke)
     }
 
-    DB::begin_transaction($conn);
-
-    // Atomisk claim - se [[bugs-batch-19-review]] for baggrunden om hvorfor
-    // en efterfølgende SELECT ikke er nok: kun den forespørgsel der reelt
-    // ændrer paid_date fra NULL, må fortsætte til selve betalingsposteringen.
+    // (en fejl midt i bilaget - fx en konto der ikke findes - ruller kun denne udgift tilbage; før stoppede en
+    // massebetaling med en fejlside, med transaktionen åben, og resten af de valgte udgifter blev ikke behandlet)
+    try { return DB::transaction($conn, fn() => mark_expense_paid_steps($conn, $s, $id, $exp, $today)); }
+    catch (\Throwable $e) { error_log('[mark_expense_paid ' . $id . '] ' . $e->getMessage());  return 'error'; }
+}
+function mark_expense_paid_steps($conn, array $s, int $id, array $exp, string $today): string {
+    // Atomisk claim - kun den forespørgsel der reelt ændrer paid_date fra NULL, må fortsætte til selve betalingsposteringen
     $claim = DB::prepare_and_execute($conn, "UPDATE expenses SET paid_date = ? WHERE exp_id = ? AND paid_date IS NULL", [$today, $id]);
-    if (!$claim || DB::affected_rows($conn, $claim) < 1) {
-        DB::rollback($conn);
-        return 'already_paid';
-    }
+    if (!$claim || DB::affected_rows($conn, $claim) < 1) return 'already_paid';
 
     $acc_bank   = (int)($s['conf_acc_bank']     ?? 5000);
     $acc_credit = (int)($s['conf_acc_creditor'] ?? 4000);
     $gross      = (float)$exp['amount'];
 
-    $pay_voucher = next_voucher_no($conn);
-    $pay_text    = DB::escape($conn, "Betaling af udgift #$id (bilag #{$exp['voucher_no']}): " . $exp['supplier']);
-    // RETTET (§currency-setting-is-cosmetic-label): journal.currency blev
-    // aldrig sat (faldt tilbage til skemaets DEFAULT 'DKK').
-    $pay_currency = DB::escape($conn, $s['currency'] ?? 'DKK');
-    // NYT (BEK 811/2026-gennemgang, [[digital-standard-bookkeeping-registration-goal]]).
-    $cb = journal_created_by_sql($conn);
-    DB::query($conn, "INSERT INTO journal (jou_date, jou_text, trans_type, voucher_no, currency{$cb['col']}) VALUES ('$today', '$pay_text', 'expense_payment', $pay_voucher, '$pay_currency'{$cb['val']})");
-    $pay_jou_id = DB::insert_id($conn);
+    [$pay_jou_id, $pay_voucher] = journal_insert($conn, $today,
+        sprintf(lang('@Payment of expense #%d (voucher #%s): %s'), $id, (string)$exp['voucher_no'], (string)$exp['supplier']), 'expense_payment', null, null, $s['currency'] ?? null);
 
     ledger_post($conn, $pay_jou_id, $acc_credit, $gross);   // DEBET kreditorkonto - gælden udlignes
     ledger_post($conn, $pay_jou_id, $acc_bank,  -$gross);   // KREDIT bank - pengene forlader banken nu
 
     log_action($conn, 'PAY_EXPENSE', 'expenses', $id, ['paid_date' => null], ['paid_date' => $today, 'voucher_no' => $pay_voucher]);
 
-    DB::commit($conn);
     return 'paid';
 }
 
@@ -114,6 +93,8 @@ if ($action === 'mark_paid') {
         redirect('expense_list.php', sprintf(lang('@The account %d does not exist in the chart of accounts - check Company Settings (posting accounts) or the chart of accounts. Nothing was posted.'), ledger_accounts_missing($conn, [(int)($s['conf_acc_bank'] ?? 5000), (int)($s['conf_acc_creditor'] ?? 4000)])[0] ?? 0), 'error');
     } elseif ($status === 'already_paid') {
         redirect('expense_list.php', '@This expense was already marked paid (possibly by a duplicate click).', 'info');
+    } elseif ($status === 'error') {
+        redirect('expense_list.php', '@The payment could not be posted - nothing was changed. See the error log.', 'error');
     } else {
         redirect('expense_list.php');
     }
@@ -132,7 +113,7 @@ $is_already_cancelled = 0;
 $stmt = DB::prepare_and_execute($conn, "SELECT voucher_no, attachment, is_cancelled FROM expenses WHERE exp_id = ?", [$id]);
 if ($stmt) {
     $expense = DB::fetch_assoc($stmt);
-    if (!$expense) { DB::rollback($conn); redirect('expense_list.php', '@Not found - it may already have been deleted.', 'error'); }      // RETTET: meldte succes, selv om intet fandtes (dobbeltklik, en anden fane)
+    if (!$expense) { DB::rollback($conn); redirect('expense_list.php', '@Not found - it may already have been deleted.', 'error'); }
     if ($expense) {
         $voucher_no = !empty($expense['voucher_no']) ? $expense['voucher_no'] : null;
         $filename = $expense['attachment'];
@@ -153,75 +134,69 @@ if ($stmt) {
 // Hvis posten ikke findes, eller den allerede ER annulleret, afbryd
 if ($is_already_cancelled === 1) {
     DB::rollback($conn);
-    redirect("expense_list.php");
+    redirect('expense_list.php', '@This expense was already cancelled (possibly by a duplicate click) - nothing was posted twice.', 'info');      // (gav ingen besked)
 }
 
 // 2. SCENARIEOPDELING BASERET PÅ BOGFØRINGSSTATUS
 if ($voucher_no !== null) {
-    // RETTET: denne annullering poster en rigtig, dags-daterede modpostering (linje ~107 nedenfor) til hovedbogen,
-    // men var det ENESTE af appens posteringsflow (invoice_post_action.php, invoice_credit.php,
-    // reconcile_action.php, expense_edit.php's egen oprettelse har alle tjekket) der aldrig kaldte is_date_locked.
-    // Tjekkes nu FØR noget som helst skrives.
+    // Låst periode tjekkes, før noget skrives - annulleringen poster en dags-dateret modpostering.
     if (is_date_locked($conn, date('Y-m-d'))) {
         DB::rollback($conn);
         redirect('expense_list.php', '@This transaction date is in a locked accounting period and cannot be posted.', 'error');
     }
 
-    // SCENARIE A: Posten ER bogført -> Lav Soft-delete (Bevar fil og revisionsspor)
-    // RETTET: tjekket for "allerede annulleret" ovenfor (linje 45) kører kun ÉN gang tidligt i denne sidevisning -
-    // to næsten-samtidige annulleringsforsøg for samme udgift kunne begge bestå det, FØR nogen af dem nåede at
-    // skrive, og dermed begge poste en fuld modpostering (dobbelt reversering af samme originale beløb).
-    // WHERE-klausulen tjekker nu atomisk is_cancelled=0 ved selve skrivningen, og et 0-rækker-resultat (nogen
-    // nåede allerede at annullere) afbryder resten af flowet, i stedet for at lade en dublet-modpostering ske.
+    // SCENARIE A: Posten ER bogført -> soft-delete (bevar fil og revisionsspor)
+    // WHERE is_cancelled = 0 gør tjek og skrivning atomisk: to samtidige annulleringer giver ikke to modposteringer.
     $upd_stmt = DB::prepare_and_execute($conn, "UPDATE expenses SET is_cancelled = 1, cancelled_by = ? WHERE exp_id = ? AND is_cancelled = 0", [$current_user_id, $id]);
     $success  = $upd_stmt && DB::affected_rows($conn, $upd_stmt) > 0;
     if (!$success) {
-        // RETTET: den oprindelige udgave af denne rettelse tjekkede kun, OM is_cancelled=1 ved en SELECT bagefter
-        // - men det viser blot om SLUTTILSTANDEN er korrekt, ikke om DENNE forespørgsel selv var den, der satte
-        // den. To næsten-samtidige forsøg kunne begge se "is_cancelled=1" efter en anden, hurtigere forespørgsels
-        // commit, og tabervalgets forsøg ville derfor fejlagtigt tro sin egen annullering lykkedes - og fortsætte
-        // til modposteringen nedenfor alligevel (kapløbet var reelt IKKE lukket).
+        // Ingen påvirkede rækker = en anden nåede først; kun den forespørgsel, der selv satte flaget, poster.
         DB::rollback($conn);
         redirect('expense_list.php', '@This expense was already cancelled (possibly by a duplicate click) - nothing was posted twice.', 'info');
     }
 
     if ($success) {
+      // (en fejl midt i modposteringen - fx i ledger_post() - gav en hvid side med transaktionen åben)
+      try {
         // REVISIONSLOG FOR ANNULLERING
         log_action($conn, 'CANCEL_EXPENSE', 'expenses', $id, ['is_cancelled' => 0], ['is_cancelled' => 1]);
 
         // Synkroniser finansjournalen
         DB::prepare_and_execute($conn, "UPDATE journal SET is_cancelled = 1 WHERE voucher_no = ?", [$voucher_no]);
 
-        // RETTET (ALVORLIGT FUND, se): dette var HELE annulleringen - is_cancelled=1 blev sat, men der blev ALDRIG
-        // postet en modpostering. Rapporter/årsafslutning (report_income.php, inc/annual_report.lib.php,
-        // year_end_close.php) filtrerer BEVIDST ikke på is_cancelled (se deres egne kommentarer) - de regner med
-        // at en annullering ALTID ledsages af en rigtig modpostering, der balancerer originalen ud til 0 (præcis
-        // mønsteret ledger_view.php's Annullér allerede bruger).
-        $orig_jou = DB::fetch_assoc(DB::query($conn, "SELECT jou_id, jou_date, currency FROM journal WHERE voucher_no = " . (int)$voucher_no . " LIMIT 1"));
+        // Annulleringen modposterer originalens linjer til 0 (som ledger_view.php's Annullér) - rapporter og årsafslutning
+        // filtrerer bevidst ikke på is_cancelled.
+        $orig_jou = DB::fetch_assoc(DB::query($conn, "SELECT jou_id, jou_date, currency, trans_type FROM journal WHERE voucher_no = " . (int)$voucher_no . " LIMIT 1"));
+        $ea_reopened = false;
         if ($orig_jou) {
             $orig_lines = [];
             $lres = DB::query($conn, "SELECT acc_id, amount FROM ledger WHERE jou_id = " . (int)$orig_jou['jou_id']);
             while ($lr = DB::fetch_assoc($lres)) { $orig_lines[] = $lr; }
 
             if (!empty($orig_lines)) {
-                $cancel_voucher_no = next_voucher_no($conn);
-                $cancel_text = DB::escape($conn, "Annullering af udgift #$id (bilag #$voucher_no)");
-                // RETTET: modposteringen arver nu den oprindelige posterings valuta (i stedet for altid at falde
-                // tilbage til skemaets DEFAULT 'DKK'), så en annullering aldrig fejlagtigt skifter valuta
-                // undervejs.
-                $cancel_currency = DB::escape($conn, $orig_jou['currency'] ?? ($global_settings['currency'] ?? 'DKK'));
-                // NYT (BEK 811/2026-gennemgang, [[digital-standard-bookkeeping-registration-goal]]).
-                $cb = journal_created_by_sql($conn);
-                DB::query($conn, "INSERT INTO journal (jou_date, jou_text, trans_type, voucher_no, currency{$cb['col']}) VALUES ('" . date('Y-m-d') . "', '$cancel_text', 'cancellation', $cancel_voucher_no, '$cancel_currency'{$cb['val']})");
-                $new_jou_id = DB::insert_id($conn);
+                // Modposteringen arver originalens valuta.
+                [$new_jou_id] = journal_insert($conn, date('Y-m-d'), sprintf(lang('@Cancellation of expense #%d (voucher #%s)'), (int)$id, (string)$voucher_no),
+                    'cancellation', null, null, $orig_jou['currency'] ?? null);
                 foreach ($orig_lines as $ol) {
                     ledger_post($conn, $new_jou_id, (int)$ol['acc_id'], -1 * (float)$ol['amount'], true);      // (en modpostering må nulstille en konto der ikke findes)
+                }
+                // Udgiften er oprettet ved bankafstemningen: modposteringen vender også banken - banklinjen afstemmes igen
+                if (($orig_jou['trans_type'] ?? '') === 'bank_direct') {
+                    require_once __DIR__ . '/inc/reconcile.inc.php';
+                    $ea_reopened = reconcile_reopen_bank_line($conn, (int)$orig_jou['jou_id']) > 0;
                 }
             }
         }
 
         DB::commit($conn);
-        redirect('expense_list.php', '@The expense has been cancelled (a reversing entry was posted) or the draft deleted.');
+      } catch (\Throwable $e) {
+        DB::rollback($conn);
+        error_log('[cancel expense ' . $id . '] ' . $e->getMessage());
+        redirect('expense_list.php', lang('@Error saving to database:') . ' ' . htmlspecialchars($e->getMessage()), 'error');
+      }
+        redirect('expense_list.php', $ea_reopened
+            ? lang('@The expense has been cancelled (a reversing entry was posted) or the draft deleted.') . ' ' . lang('@The bank line is back in the bank reconciliation - post it to the right account there.')
+            : '@The expense has been cancelled (a reversing entry was posted) or the draft deleted.');
     } else {
         DB::rollback($conn);
         redirect('expense_list.php', lang('@Error marking cancellation in database:') . ' ' . htmlspecialchars((string)DB::error($conn)), 'error');      // (var en hvid side)

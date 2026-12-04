@@ -1,16 +1,7 @@
-<?php # /db-setup/create_all_tables.core.php v:1.3.0 d:2026-08-30 i:evs
-# Definerer create_all_tables_for($conn, string $db_type): void - opretter
-# det fulde TinyCash-skema (manglende tabeller) på den medsendte forbindelse.
-# $is_sqlite afgøres af den medsendte $db_type-parameter, ikke DB::is_sqlite()
-# (som stadig læser globale $db_type internt) - så funktionen kan kaldes
-# korrekt mod et ANDET regnskab end det der ambient er forbundet, fx fra
-# db-setup/provision_account.php's isolerede forbindelse (flere-regnskaber-
-# funktionen, se planens §"Central arkitektonisk begrænsning"). Kolonnen
-# invoices.inv_status_new er bevidst udeladt - en helt død kolonne, ikke
-# læst eller skrevet noget sted i kodebasen udenfor selve skemadefinitionerne,
-# formentlig et efterladt spor fra et påbegyndt, aldrig afsluttet forsøg på
-# at omdøbe/omtype inv_status. Ikke retroaktiv - allerede installerede
-# databaser beholder kolonnen (harmløs at lade stå).
+<?php # /db-setup/create_all_tables.core.php v:1.3.2 d:2026-11-28 i:evs
+# create_all_tables_for($conn, $db_type): opretter de manglende tabeller på den medsendte forbindelse. Motoren kommer
+# fra parameteren (ikke DB::is_sqlite()), så den også virker mod et andet regnskab (provision_account.php).
+# invoices.inv_status_new er bevidst udeladt - en død kolonne; ældre databaser beholder den.
 /* ==========================================================================
    KERNE-LOGIK udtrukket fra create_all_tables.php (v1.3.0), så den samme
    tabel-opsætning kan genbruges af FLERE forskellige "kaldere" uden at
@@ -29,6 +20,9 @@
 
    100% SIKKERT AT GENKØRE: bruger udelukkende CREATE TABLE IF NOT EXISTS.
    ========================================================================== */
+
+// lang() til skema-funktionernes statuslinjer (acc_ensure_schema() m.fl.) - testopsætningen indlæser ikke php2htm selv
+require_once __DIR__ . '/../inc/php2htm.lib.php';
 
 function create_all_tables_for($conn, string $db_type): void {
 
@@ -189,6 +183,7 @@ $tables_sqlite = [
     interval_type TEXT NOT NULL DEFAULT 'monthly',
     next_run_date DATE,
     last_run_date DATE,
+    anchor_day INTEGER,
     is_active INTEGER DEFAULT 1,
     inv_due_days INTEGER DEFAULT 8,
     cust_reference TEXT,
@@ -219,6 +214,7 @@ $tables_sqlite = [
     interval_type TEXT NOT NULL DEFAULT 'monthly',
     next_run_date DATE,
     last_run_date DATE,
+    anchor_day INTEGER,
     is_active INTEGER DEFAULT 1,
     proj_id INTEGER,
     created_by INTEGER,
@@ -488,6 +484,7 @@ $tables_mysql = [
     interval_type VARCHAR(20) NOT NULL DEFAULT 'monthly',
     next_run_date DATE,
     last_run_date DATE,
+    anchor_day INT,
     is_active TINYINT(1) DEFAULT 1,
     inv_due_days INT DEFAULT 8,
     cust_reference VARCHAR(100),
@@ -518,6 +515,7 @@ $tables_mysql = [
     interval_type VARCHAR(20) NOT NULL DEFAULT 'monthly',
     next_run_date DATE,
     last_run_date DATE,
+    anchor_day INT,
     is_active TINYINT(1) DEFAULT 1,
     proj_id INT,
     created_by INT,
@@ -745,32 +743,50 @@ if ($exp_count_res) {
 // Kontoplanens synlighed (aktiv / dæmpet / slukket) - samme som db-setup/migrate_account_status.php
 require_once __DIR__ . '/../inc/accounts.inc.php';
 foreach (acc_ensure_schema($conn, $is_sqlite) as $ac_line) {
-    if (strpos($ac_line, '[SPRUNGET OVER]') !== 0) echo $ac_line . "
-";
+    if (strpos($ac_line, '[' . lang('@SKIPPED') . ']') !== 0) echo $ac_line . "\n";
 }
 
 // Webbutikker - samme skema som db-setup/migrate_shop_connections.php (shop_ensure_schema(), inc/shop.inc.php)
 require_once __DIR__ . '/../inc/shop.inc.php';
 foreach (shop_ensure_schema($conn, $is_sqlite) as $sh_line) {
-    if (strpos($sh_line, '[SPRUNGET OVER]') !== 0) echo $sh_line . "\n";
+    if (strpos($sh_line, '[' . lang('@SKIPPED') . ']') !== 0) echo $sh_line . "\n";
 }
 
 // Flere fakturalayouts - samme skema som db-setup/migrate_invoice_layouts.php
 // giver eksisterende installationer (il_ensure_schema(), inc/invoice_layouts.inc.php).
 require_once __DIR__ . '/../inc/invoice_layouts.inc.php';
 foreach (il_ensure_schema($conn, $is_sqlite) as $il_line) {
-    if (strpos($il_line, '[SPRUNGET OVER]') !== 0) echo $il_line . "\n";
+    if (strpos($il_line, '[' . lang('@SKIPPED') . ']') !== 0) echo $il_line . "\n";
 }
 // Lager - samme skema som db-setup/migrate_stock.php (stock_ensure_schema(), inc/stock.inc.php)
 require_once __DIR__ . '/../inc/stock.inc.php';
 foreach (stock_ensure_schema($conn, $is_sqlite) as $st_line) {
-    if (strpos($st_line, '[SPRUNGET OVER]') !== 0) echo $st_line . PHP_EOL;
+    if (strpos($st_line, '[' . lang('@SKIPPED') . ']') !== 0) echo $st_line . PHP_EOL;
 }
 // Rykkergebyrer - samme skema som db-setup/migrate_reminder_fees.php (rf_ensure_schema(), inc/reminder.inc.php)
 require_once __DIR__ . '/../inc/reminder.inc.php';
 foreach (rf_ensure_schema($conn, $is_sqlite) as $rf_line) {
-    if (strpos($rf_line, '[SPRUNGET OVER]') !== 0) echo $rf_line . "\n";
+    if (strpos($rf_line, '[' . lang('@SKIPPED') . ']') !== 0) echo $rf_line . "\n";
 }
+// Løn og medarbejdere - samme skema som db-setup/migrate_payroll.php (payroll_ensure_schema(), inc/payroll.inc.php)
+require_once __DIR__ . '/../inc/payroll.inc.php';
+foreach (payroll_ensure_schema($conn, $is_sqlite) as $pr_line) {
+    if (strpos($pr_line, '[' . lang('@SKIPPED') . ']') !== 0) echo $pr_line . "\n";
+}
+// Periodiseringer - samme skema som db-setup/migrate_accruals.php (accrual_ensure_schema(), inc/accrual.inc.php)
+require_once __DIR__ . '/../inc/accrual.inc.php';
+foreach (accrual_ensure_schema($conn, $is_sqlite) as $ac_line) {
+    if (strpos($ac_line, '[' . lang('@SKIPPED') . ']') !== 0) echo $ac_line . "\n";
+}
+// Login med MitID (tilvalg) - samme kolonne som db-setup/migrate_mitid.php
+require_once __DIR__ . '/../inc/oidc.inc.php';
+foreach (mitid_ensure_schema($conn, $is_sqlite) as $mi_line) {
+    if (strpos($mi_line, '[' . lang('@SKIPPED') . ']') !== 0) echo $mi_line . "\n";
+}
+
+// Indeks på opslagskolonnerne - samme liste som db-setup/migrate_lookup_indexes.php (inc/db_indexes.inc.php)
+require_once __DIR__ . '/../inc/db_indexes.inc.php';
+foreach (tc_lookup_indexes_apply($conn) as $ix_line) if (strpos($ix_line, '[OK]') !== 0) echo $ix_line . "\n";
 
 $trg_result = create_append_only_triggers($conn);
 if ($trg_result['created'] > 0) {

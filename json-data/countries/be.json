@@ -16,12 +16,14 @@
     "company_id": {
         "label": "@Enterprise number (KBO/BCE)",
         "short": "Ond.nr.",
+        "example": "0123.456.789",
         "regex": "^[01][0-9]{3}\\.?[0-9]{3}\\.?[0-9]{3}$",
         "registry": null,
         "checksum": "be_mod97"
     },
     "vat_id": {
         "prefix": "BE",
+        "example": "BE0123456789",
         "regex": "^BE[01][0-9]{9}$"
     },
     "zip": {

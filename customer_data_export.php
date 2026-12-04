@@ -1,13 +1,7 @@
-<?php # /customer_data_export.php v:1.3.1 d:2026-09-15 i:evs
-# NY FUNKTION (bruger-anmodet, "kan bogholderen ønske sig mere", runde 27):
-# ingen side kunne samle ALT om én kunde til ét dokument - relevant ved en
-# indsigtsanmodning (GDPR art. 15). KUN adgang/eksport - INGEN sletning eller
-# anonymisering: det ville reelt støde sammen med bogføringslovens 5-års
-# opbevaringspligt for bogførte bilag (fakturaer/journal/ledger), så den del
-# er bevidst IKKE bygget her. Samler stamdata + fakturaer + tilbud + faste
-# fakturaer + mail-log-poster der matcher kundens mailadresse.
-// RETTET: ingen adgangskontrol - enhver bruger (også niveau 1) kunne hente ALLE personoplysninger om en hvilken
-// som helst kunde, inkl. mailloggen. Menuen markerer siden som administratorens (🔒); nu håndhævet.
+<?php # /customer_data_export.php v:1.3.3 d:2026-12-02 i:evs
+# Samler alt om én kunde (stamdata, kontaktpersoner, fakturaer, tilbud, faste fakturaer, webordrer, mails) til en
+# indsigtsanmodning (GDPR art. 15). Kun eksport - sletning ville støde mod bogføringslovens opbevaringspligt.
+# Kun administrator: personoplysninger.
 $rLev = 3;
 require_once 'inc/auth.inc.php';
 require_once 'inc/db_connect.inc.php';
@@ -28,8 +22,8 @@ function gdpr_collect_customer_data($conn, int $cust_id): ?array {
     $data = ['customer' => $cust, 'invoices' => [], 'quotes' => [], 'recurring_invoices' => [], 'sent_mail' => []];
 
     $disc = invoice_discount_sql($conn);
-    // RETTET: kreditnotaer kom ud uden nummer (de har credit_note_no, ikke invoice_no), og fakturaens egne
-    // personoplysninger (leveringsadresse, kundens reference, note) manglede i indsigtsudtrækket.
+    // Kreditnotaer har credit_note_no (ikke invoice_no); fakturaens egne personoplysninger (leveringsadresse,
+    // reference, note) er med.
     $cn_col  = il_column_exists($conn, 'invoices', 'credit_note_no') ? 'credit_note_no, ' : '';
     $inv_res = DB::query($conn, "SELECT invoice_no, {$cn_col}credit_ref, inv_date, inv_due_date, inv_status, currency, delivery_address, cust_reference, inv_note,
             (SELECT COALESCE(SUM(quantity * price_each $disc * (100 + line_vat_rate) / 100.0), 0)
@@ -45,7 +39,7 @@ function gdpr_collect_customer_data($conn, int $cust_id): ?array {
     $ri_res = @DB::query($conn, "SELECT interval_type, next_run_date, is_active, delivery_address, cust_reference, inv_note FROM recurring_invoices WHERE cust_id = $cust_id");
     if ($ri_res) { while ($r = DB::fetch_assoc($ri_res)) { $data['recurring_invoices'][] = $r; } }
 
-    // RETTET: kun mails til kundens egen adresse kom med - mails til kontaktpersonernes adresser manglede
+    // Også mails til kontaktpersonernes adresser.
     $mail_to = [];
     if (!empty($cust['cust_email'])) $mail_to[] = strtolower(trim($cust['cust_email']));
     $ce_res = @DB::query($conn, "SELECT contact_email FROM customer_contacts WHERE cust_id = $cust_id AND contact_email IS NOT NULL AND contact_email != ''");
@@ -57,8 +51,7 @@ function gdpr_collect_customer_data($conn, int $cust_id): ?array {
         if ($m_res) { while ($r = DB::fetch_assoc($m_res)) { $data['sent_mail'][] = $r; } }
     }
 
-    // RETTET: kundens KONTAKTPERSONER (navne, mails, telefoner) og WEBBUTIKSORDRER (med kundens adresse, mail og
-    // telefon i ordredata) manglede - en indsigtsanmodning (GDPR art. 15) blev besvaret ufuldstændigt
+    // Kontaktpersoner og webbutiksordrer rummer også kundens personoplysninger.
     $data['contacts'] = [];
     $c_res = @DB::query($conn, "SELECT * FROM customer_contacts WHERE cust_id = $cust_id");
     if ($c_res) { while ($r = DB::fetch_assoc($c_res)) { unset($r['cust_id']);  $data['contacts'][] = $r; } }
@@ -97,8 +90,8 @@ htm_Card_('@Customer Data Export (GDPR)', 900);
 htm_Note(lang('@Collects everything the system holds about one customer - master data, invoices, quotes, recurring invoice templates, and sent emails - into a single document, for responding to a data access request (GDPR Art. 15). This is an EXPORT tool only - it does not delete or anonymize anything, since bookkeeping-posted invoices must be retained for 5 years under Danish bookkeeping law regardless.'), 'font-size:0.9em; margin-top:-5px;');
 
 echo '<form method="get" style="display:flex; gap:10px; align-items:flex-end; margin-bottom:20px;">';
-echo '<div style="flex:1;"><label style="font-size:0.85em; font-weight:bold; display:block;">' . lang('@Customer') . '</label>';
-htm_Select('cust_id', $cust_options, (string)$cust_id, 'width:100%; padding:6px;');
+echo '<div style="flex:1;">';
+htm_Field(icon: 'fa-user', labl: '@Customer', name: 'cust_id', valu: (string)$cust_id, type: 'sele', opti: $cust_options, wdth: '100%');
 echo '</div>';
 htm_Button(labl: '@Show', type: 'primary', attr: 'data-hint="'.lang('@Show all data held for this customer').'"');
 echo '</form>';
@@ -123,7 +116,10 @@ if ($cust_id > 0) {
             htm_Note(lang('@None found.'), 'font-style:italic;');
         } else {
             $rows = [];
-            foreach ($data['invoices'] as $r) { $rows[] = [htmlspecialchars((string)(!empty($r['invoice_no']) ? $r['invoice_no'] : (!empty($r['credit_note_no']) ? 'KN-' . str_pad((string)$r['credit_note_no'], 6, '0', STR_PAD_LEFT) : '---'))), $r['inv_date'], htmlspecialchars($r['inv_status']), fmt_dk((float)$r['total']) . ' ' . htmlspecialchars($r['currency'])]; }
+            // (visningen på brugerens sprog og datoformat - status stod som databasens "sent"/"paid", datoen som 2026-12-02;
+            // JSON-filen beholder de rå værdier)
+            $gd_date = fn($d) => tc_is_date(substr((string)$d, 0, 10)) ? date(CONF_DATE_FORMAT, strtotime(substr((string)$d, 0, 10))) : htmlspecialchars((string)$d);
+            foreach ($data['invoices'] as $r) { $rows[] = [htmlspecialchars((string)(!empty($r['invoice_no']) ? $r['invoice_no'] : (!empty($r['credit_note_no']) ? 'KN-' . str_pad((string)$r['credit_note_no'], 6, '0', STR_PAD_LEFT) : '---'))), $gd_date($r['inv_date']), tc_invoice_status_label($r['inv_status']), fmt_dk((float)$r['total']) . ' ' . htmlspecialchars((string)$r['currency'])]; }
             htm_Table(['@Invoice No', '@Date', '@Status', '@Total'], $rows, 'gdprInvTbl', 50);
         }
 
@@ -132,7 +128,8 @@ if ($cust_id > 0) {
             htm_Note(lang('@None found.'), 'font-style:italic;');
         } else {
             $rows = [];
-            foreach ($data['quotes'] as $r) { $rows[] = [htmlspecialchars($r['quote_no']), $r['quote_date'], htmlspecialchars($r['status'])]; }
+            $gd_date = fn($d) => tc_is_date(substr((string)$d, 0, 10)) ? date(CONF_DATE_FORMAT, strtotime(substr((string)$d, 0, 10))) : htmlspecialchars((string)$d);
+            foreach ($data['quotes'] as $r) { $rows[] = ['T-' . str_pad((string)$r['quote_no'], 6, '0', STR_PAD_LEFT), $gd_date($r['quote_date']), htmlspecialchars(lang('@' . ucfirst((string)$r['status'])))]; }      // (T-nummeret som på tilbuddet)
             htm_Table(['@Quote No', '@Date', '@Status'], $rows, 'gdprQuoteTbl', 50);
         }
 
@@ -141,7 +138,7 @@ if ($cust_id > 0) {
             htm_Note(lang('@None found.'), 'font-style:italic;');
         } else {
             $rows = [];
-            foreach ($data['sent_mail'] as $r) { $rows[] = [db_ts_local($r['sent_at']), htmlspecialchars($r['subject']), $r['success'] ? lang('@Yes') : lang('@No')]; }
+            foreach ($data['sent_mail'] as $r) { $rows[] = [date(CONF_DATE_FORMAT . ' H:i', strtotime(db_ts_local($r['sent_at']))), htmlspecialchars((string)$r['subject']), $r['success'] ? lang('@Yes') : lang('@No')]; }
             htm_Table(['@Date', '@Subject', '@Success'], $rows, 'gdprMailTbl', 50);
         }
     }

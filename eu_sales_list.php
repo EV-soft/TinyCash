@@ -1,4 +1,4 @@
-<?php # /eu_sales_list.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /eu_sales_list.php v:1.3.2 d:2026-11-15 i:evs
 // Listeindberetning ("EU-salg uden moms"): salg til virksomheder i andre EU-lande pr. købers momsnummer, delt i varer
 // og ydelser, for en måned eller et kvartal. Landepakkens legal.eu_sales_list giver listens navn (DK: "EU-salg uden
 // moms", SE: periodisk sammanställning, FI: yhteenvetoilmoitus) og de felter på momsangivelsen, listen afstemmes mod,

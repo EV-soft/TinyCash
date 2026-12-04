@@ -8,10 +8,7 @@
     }
     function toggleTestLevel(currentLevel) {
         var next = currentLevel + 1; if (next > 3) next = 1;
-        // RETTET: byggede FØR URL\x27en som href.split("?")[0] + "?set_level=" - men et "#" i adressen (fx efter et
-        // klik paa et href="#"-undermenu-/hjaelpe-link) blev haengende, saa "?set_level=" endte INDE i fragmentet
-        // ("side#?set_level=2") og aldrig naaede serveren: niveauet skiftede ikke. URL-API\x27et fjerner fragmentet
-        // og saetter parameteren korrekt, uanset hvad der ellers staar i adressen.
+        // URL-API'et: et "#"-fragment i adressen må ikke sluge "?set_level=" ("side#?set_level=2" når ikke serveren).
         try {
             var u = new URL(window.location.href);
             u.hash = "";
@@ -56,15 +53,28 @@
         var sub = el.nextElementSibling;
         if (sub) sub.classList.toggle("open");
     }
+    // Menuvalget gemmes også i en cookie, så serveren kun sender den valgte menu (inc/menu.inc.php)
+    function tcMenuLayout() {
+        var m = document.cookie.match(/(?:^|; )tc_menu_layout=(sidebar|top)/);
+        if (m) return m[1];
+        try { return localStorage.getItem("tc_menu_layout") === "sidebar" ? "sidebar" : "top"; } catch (e) { return "top"; }
+    }
+    function tcMenuLayoutSave(v) {
+        document.cookie = "tc_menu_layout=" + v + "; path=/; max-age=31536000; SameSite=Lax";
+        try { localStorage.setItem("tc_menu_layout", v); } catch (e) {}
+    }
     function toggleMenuLayout() {
-        var next = (localStorage.getItem("tc_menu_layout") === "sidebar") ? "top" : "sidebar";
-        localStorage.setItem("tc_menu_layout", next);
+        var next = tcMenuLayout() === "sidebar" ? "top" : "sidebar";
+        tcMenuLayoutSave(next);
+        // (den anden menu er ikke sendt med - siden hentes igen)
+        if (!document.getElementById(next === "sidebar" ? "tc-sidebar" : "top-nav")) { location.reload(); return; }
         document.body.classList.toggle("sidebar-mode", next === "sidebar");
     }
     // Anvend gemt layout straks (undgår flash)
     (function() {
-        if (localStorage.getItem("tc_menu_layout") === "sidebar")
-            document.body.classList.add("sidebar-mode");
+        var cur = tcMenuLayout();
+        if (!/(?:^|; )tc_menu_layout=/.test(document.cookie)) tcMenuLayoutSave(cur);
+        if (cur === "sidebar") document.body.classList.add("sidebar-mode");
     })();
     window.onclick = function(e) {
         if (!e.target.closest(".dropdown") && !e.target.closest(".custom-lang-dropdown"))

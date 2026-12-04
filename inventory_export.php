@@ -1,16 +1,9 @@
-<?php # /inventory_export.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /inventory_export.php v:1.3.2 d:2026-11-28 i:evs
 # v1.0.0: CSV-injection-beskyttelse tilføjet (csv_safe()) - se export.php for
 # forklaring. Fundet ved en rapport-/eksportgennemgang.
 require_once 'inc/auth.inc.php';
 require_once 'inc/db_connect.inc.php';
 require_once 'inc/php2htm.lib.php';      // redirect()
-
-// Foranstiller et anførselstegn på celler der starter med =/+/-/@, så
-// Excel/LibreOffice aldrig fortolker fritekst-indhold som en formel.
-function csv_safe($v) {
-    if (!is_string($v) || $v === '') return $v;
-    return (strpbrk($v[0], '=+-@') !== false) ? "'" . $v : $v;
-}
 
 // 1. Vi rydder bufferen for at undgå uønsket output i filen
 if (ob_get_level()) ob_end_clean();
@@ -46,7 +39,7 @@ fputcsv($output, $headers, ';', '"', '');
 // 5. Skriv rækkerne
 while ($row = DB::fetch_assoc($res)) {
     $price = (float)($row['prod_price'] ?? 0);
-    $stock = (float)($row['prod_stock'] ?? 0);      // RETTET: (int) skar decimaler af (fx 7,5 kg -> 7) - også i lagerværdien
+    $stock = (float)($row['prod_stock'] ?? 0);      // (decimaler bevares, fx 7,5 kg)
     // Lageret værdiansættes til kostpris, ikke salgspris (salgsprisen overvurderede lageret med hele avancen).
     // Ukendt kostpris = tom værdi, ikke et gæt.
     $cost = isset($row['prod_cost_price']) && $row['prod_cost_price'] !== null && $row['prod_cost_price'] !== '' ? (float)$row['prod_cost_price'] : null;

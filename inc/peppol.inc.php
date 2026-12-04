@@ -1,4 +1,4 @@
-<?php # /inc/peppol.inc.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /inc/peppol.inc.php v:1.3.2 d:2026-11-22 i:evs
 // Peppol BIS Billing 3.0 (EN 16931) e-faktura og e-kreditnota - EU's og Nordens fælles format (OIOUBL er den danske
 // variant). Samme linjer og totaler som OIOUBL (inc/oioubl.inc.php), men momskategorier efter EN 16931:
 // S = almindelig moms, Z = 0 % indenlands, K = EU-levering til en virksomhed med momsnummer, G = eksport uden for EU.
@@ -102,10 +102,10 @@ function peppol_document($conn, int $inv_id): array {
     // eller sundhedsydelser) er kategori E, ikke nulsats (Z)
     $line_types = tc_invoice_line_vat_types($conn, $inv_id);
 
-    $lines = [];  $groups = [];  $subtotal = 0.0;
+    $lines = [];  $groups = [];  $subtotal = 0.0;  $raw_net = 0.0;  $raw_vat = 0.0;
     $res_l = DB::query($conn, "SELECT * FROM invoice_lines WHERE inv_id = $inv_id ORDER BY line_id ASC");
     while ($res_l && ($l = DB::fetch_assoc($res_l))) {
-        $qty = abs((float)$l['quantity']);
+        $qty = ($credit ? -1 : 1) * (float)$l['quantity'];      // (fortegnet bevares - en rabat- eller returlinje trækker fra, se inc/oioubl.inc.php)
         if ($qty == 0) continue;
         $price = (float)$l['price_each'];
         $disc = (float)($l['discount_pct'] ?? 0);
@@ -115,6 +115,8 @@ function peppol_document($conn, int $inv_id): array {
         $cat = $rate > 0 ? 'S' : (($lt === 'reverse_domestic' && $cust_country === $home) ? 'AE' : ($lt === 'exempt' ? 'E' : $zero_cat));
         $ext = round($qty * $price, 2);
         $subtotal += $ext;
+        $raw = $qty * (float)$l['price_each'] * (100 - $disc) / 100.0;      // (uafrundet, som ved bogføringen)
+        $raw_net += $raw;  $raw_vat += $raw * $rate / 100.0;
         $gk = $cat . '|' . number_format($rate, 2, '.', '');
         $groups[$gk] = ['cat' => $cat, 'rate' => $rate, 'taxable' => ($groups[$gk]['taxable'] ?? 0) + $ext];
         $lines[] = ['text' => trim((string)$l['line_text']) ?: '-', 'qty' => $qty, 'price' => $price, 'rate' => $rate, 'cat' => $cat, 'ext' => $ext];
@@ -124,6 +126,13 @@ function peppol_document($conn, int $inv_id): array {
     $vat_total = 0.0;
     foreach ($groups as $k => $g) { $groups[$k]['tax'] = round($g['taxable'] * $g['rate'] / 100, 2);  $vat_total += $groups[$k]['tax']; }
     $subtotal = round($subtotal, 2);  $vat_total = round($vat_total, 2);  $total = round($subtotal + $vat_total, 2);
+    // Det kunden skylder, er det bogførte beløb (netto og moms afrundet hver for sig, invoice_dkk_totals()) - med
+    // EN 16931's linjeafrunding kunne e-fakturaen sige 1 øre mere eller mindre (1,5 x 0,67 = 1,005 -> 1,01), og kunden
+    // betalte så forkert. Forskellen står som afrunding (BT-114, BR-CO-16): til betaling = inkl. moms + afrunding.
+    $booked   = round(round($raw_net, 2) + round($raw_vat, 2), 2);
+    $rounding = round($booked - $total, 2);
+    if (abs($rounding) > 0.05) $rounding = 0.0;      // (kun øreafrunding - ellers er noget andet galt, og beløbet står som beregnet)
+    $payable  = round($total + $rounding, 2);
 
     $co_addr = peppol_split_address((string)($s['company_address'] ?? ''), (string)($s['company_zip'] ?? ''), (string)($s['company_city'] ?? ''), $home);
     $cust_addr = peppol_split_address((string)$inv['cust_address'], '', '', $cust_country);
@@ -229,7 +238,8 @@ function peppol_document($conn, int $inv_id): array {
     $x .= '</cac:TaxTotal>' . "\n"
         . '<cac:LegalMonetaryTotal><cbc:LineExtensionAmount' . $cid . '>' . $amt($subtotal) . '</cbc:LineExtensionAmount>'
         . '<cbc:TaxExclusiveAmount' . $cid . '>' . $amt($subtotal) . '</cbc:TaxExclusiveAmount><cbc:TaxInclusiveAmount' . $cid . '>' . $amt($total) . '</cbc:TaxInclusiveAmount>'
-        . '<cbc:PayableAmount' . $cid . '>' . $amt($total) . '</cbc:PayableAmount></cac:LegalMonetaryTotal>' . "\n";
+        . ($rounding != 0 ? '<cbc:PayableRoundingAmount' . $cid . '>' . $amt($rounding) . '</cbc:PayableRoundingAmount>' : '')
+        . '<cbc:PayableAmount' . $cid . '>' . $amt($payable) . '</cbc:PayableAmount></cac:LegalMonetaryTotal>' . "\n";
     $tag = $credit ? 'CreditNoteLine' : 'InvoiceLine';  $qtag = $credit ? 'CreditedQuantity' : 'InvoicedQuantity';
     foreach ($lines as $i => $ln) {
         $x .= '<cac:' . $tag . '><cbc:ID>' . ($i + 1) . '</cbc:ID><cbc:' . $qtag . ' unitCode="C62">' . $num($ln['qty']) . '</cbc:' . $qtag . '>'

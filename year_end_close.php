@@ -1,4 +1,4 @@
-<?php # /year_end_close.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /year_end_close.php v:1.3.3 d:2026-12-02 i:evs
 # Afslutter et regnskabsår i to trin: (1) forhåndsvisning - beregner
 # periodens indtægts-/udgiftskonto-saldi og nettoresultat uden at bogføre
 # noget, (2) bekræftelse - poster ÉN journalpostering der nulstiller de
@@ -68,9 +68,6 @@ if ($fy_check) {
 // -------------------------------------------------------------------------
 // Hent KUN egenkapitalkonti (acc_type = 'equity') til dropdown - forhindrer
 // at resultatet ved en fejl posteres på en almindelig indtægts-/udgiftskonto.
-// RETTET 2026-08-15: forvekslede før 'liability' med 'equity' (kopierings-
-// fejl fra migrate_liability_account.php) - fandt derfor ALDRIG den rigtige
-// egenkapitalkonto, selv når migrate_equity_account.php var kørt korrekt.
 // -------------------------------------------------------------------------
 $acc_options = ['' => '-- ' . lang('@Select Account') . ' --'];
 require_once __DIR__ . '/inc/accounts.inc.php';     // valglisten: slukkede konti udeladt, dæmpede nederst
@@ -86,19 +83,8 @@ $has_equity_accounts = (count($acc_options) > 1);
 // Hjælpefunktion: beregn saldo pr. income/expense-konto for en periode
 // -------------------------------------------------------------------------
 function calc_closing_lines($conn, $period_start, $period_end) {
-    // RETTET 2026-08-15: filtrerede før på 'revenue', men den faktiske konto-plan (create_all_tables.php, demo- og
-    // live-data) bruger 'income' - så ALDRIG nogen indtægtskonti blev fundet, kun udgiftskonti. Årsafslut-ningen
-    // har derfor aldrig lukket omsætningen korrekt.
-    // RETTET: manglede samme udelukkelse af trans_type='year_end_close' som blev fundet og rettet i
-    // inc/annual_report.lib.php's arl_income_statement (samme dag, samme rodårsag). Rammer denne funktion
-    // specifikt hvis en periode fejlagtigt tillades at overlappe et allerede afsluttet regnskabsår (se
-    // year_end_validate_period's nye period_start-tjek ovenfor) - uden denne udelukkelse ville en sådan (nu
-    // blokeret) gentaget lukning have genberegnet OG genbogført den forrige lukkeposterings egne linjer.
-    // RETTET: "j.trans_type != 'year_end_close'" så rigtig ud, men trans_type ER nullable (ingen NOT
-    // NULL/standardværdi i skemaet) og reelt NULL på en del af de faktiske journalposter (bekræftet direkte: 3 ud
-    // af 6 rækker i en testdatabase). SQL's tre-værdis-logik gør at "NULL != 'year_end_close'" evaluerer til NULL,
-    // ikke SAND - en sådan række bliver derfor stiltiende UDELUKKET af hele WHERE-klausulen, ikke inkluderet som
-    // ellers tiltænkt.
+    // Indtægtskonti har typen 'income'. Årsafslutningens egne lukkeposteringer udelukkes; NULL trans_type skal med
+    // (SQL's "NULL != x" er ikke sand).
     $sql = "SELECT l.acc_id, a.acc_name, a.acc_type, SUM(l.amount) as balance
             FROM ledger l
             JOIN journal j ON l.jou_id = j.jou_id
@@ -107,7 +93,7 @@ function calc_closing_lines($conn, $period_start, $period_end) {
               AND (j.trans_type IS NULL OR j.trans_type != 'year_end_close')
               AND a.acc_type IN ('income', 'expense')
             GROUP BY l.acc_id
-            HAVING SUM(l.amount) != 0";
+            HAVING ROUND(SUM(l.amount), 2) != 0";
     $res = DB::query($conn, $sql);
 
     $lines = []; $net_result = 0.0;
@@ -135,9 +121,8 @@ function year_end_validate_period($conn, $period_start, $period_end, int $year_i
     if ($period_start === '' || $period_end === '') {
         return lang('@Please select a period start and end date.');
     }
-    // RETTET: perioden kunne redigeres frit - et forkortet år (fx marts-december) markerede HELE regnskabsåret som
-    // lukket, og januar-februars resultat blev aldrig ført over. Og et senere år kunne lukkes før et tidligere, som
-    // så lå bag låsedatoen for altid. Perioden skal nu være præcis det valgte år, og det skal være det ældste åbne.
+    // Perioden skal være præcis det valgte regnskabsår, og det skal være det ældste åbne - ellers blev en del af året
+    // aldrig ført over, eller et tidligere år låst for altid.
     if ($year_id > 0) {
         $fy = DB::fetch_assoc(DB::query($conn, "SELECT start_date, end_date FROM fiscal_years WHERE year_id = $year_id AND is_closed = 0"));
         if (!$fy || substr((string)$fy['start_date'], 0, 10) !== $period_start || substr((string)$fy['end_date'], 0, 10) !== $period_end) {
@@ -160,19 +145,14 @@ function year_end_validate_period($conn, $period_start, $period_end, int $year_i
     if (is_date_locked($conn, $period_end)) {
         return lang('@This period is on or before the current accounting lock date - it may already be closed, or would move the lock date backwards.');
     }
-    // RETTET: kun period_end blev tjekket mod lock-datoen - period_start blev aldrig tjekket. En periode der
-    // starter FØR (eller på) den nuværende lock-dato, men slutter et godt stykke efter, bestod derfor valideringen
-    // uændret, selvom den rækker baglæns ind i et allerede afsluttet regnskabsår.
+    // Også starten tjekkes mod låsedatoen - perioden må ikke række ind i et afsluttet år.
     if (is_date_locked($conn, $period_start)) {
         return lang('@This period starts on or before the current accounting lock date - it would overlap with an already closed period.');
     }
     return null;
 }
 
-// RETTET: $acc_options-dropdown'en viser kun egenkapitalkonti (acc_type = 'equity'), men INTET tjekkede
-// server-side at det POSTEDE equity_acc_id rent faktisk var en af dem - præcis den fejl filens egen kommentar ved
-// $acc_options siger den forhindrer. Bekræftet direkte: postede equity_acc_id=1000 (en almindelig indtægtskonto)
-// blev accepteret uden indsigelse, og hele årets nettoresultat blev bogført derpå i stedet for at blive afvist.
+// Kontoen tjekkes på serveren - kun en egenkapitalkonto må modtage årets resultat.
 function year_end_is_equity_account($conn, $acc_id) {
     if ($acc_id <= 0) return false;
     $row = DB::fetch_assoc(DB::query($conn, "SELECT acc_type FROM accounts WHERE acc_id = " . (int)$acc_id));
@@ -233,13 +213,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['confirm_close'])) {
         if (empty($closing_lines) && $year_id <= 0) {
             $err = lang('@No income or expense postings found in the selected period - nothing to close.');
         } else {
-          // RETTET: KRITISK - hele denne flerdelte bogføring (ny journalpost + N ledger-linjer + ny lock-dato +
-          // markering af regnskabsåret som lukket) kørte HELT uden om DB::begin_transaction/commit/rollback (i
-          // modsætning til alle andre flerdelte posteringsflows i appen), og intet atomisk tjek forhindrede
-          // is_closed=1 i at blive sat blindt uanset dens nuværende værdi. Et dobbeltklik på "Bekræft lukning"
-          // (eller en gensendt formular) kunne derfor nå at poste TO FULDE lukkeposteringer for samme regnskabsår
-          // - hver med sin egen fulde nulstilling af indtægts-/udgiftskonti OG sin egen nettoresultat-postering
-          // til egenkapitalkontoen, en potentielt alvorlig, dobbelt regnskabsmæssig forvrængning.
+          // Hele lukningen (journalpost, ledger-linjer, låsedato, år markeret lukket) i én transaktion, og året claimes
+          // atomisk (is_closed = 0) - et dobbeltklik giver ikke to lukkeposteringer.
           DB::begin_transaction($conn);
           try {
             if ($year_id > 0) {
@@ -255,25 +230,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['confirm_close'])) {
             // bilagsrækken, OG ville forblive hård-sletbar under den nyere
             // regel i ledger_view.php der kun beskytter poster MED voucher_no).
             if (!empty($closing_lines)) {
-            $voucher_no = next_voucher_no($conn);
-            // RETTET (§currency-setting-is-cosmetic-label): journal.currency
-            // blev altid sat til hardkodet 'DKK', uanset firmaets faktisk
-            // konfigurerede bogføringsvaluta.
-            $jou_insert_data = [
-                'jou_date'   => $period_end,
-                'jou_text'   => lang('@Year-end closing') . ' ' . $period_start . ' - ' . $period_end,
-                'trans_type' => 'year_end_close',
-                'currency'   => $global_settings['currency'] ?? 'DKK',
-                'voucher_no' => $voucher_no
-            ];
-            // NYT: bruger-id for hvem der lukkede regnskabsåret - dette array-baserede DB::insert-kald (i
-            // modsætning til de øvrige 13 raw-SQL-steder) bruger journal_created_by_sql's kolonne-fund blot til at
-            // afgøre OM nøglen skal tilføjes, ikke selve SQL-fragmentet.
-            if (journal_created_by_sql($conn)['col'] !== '') {
-                $jou_insert_data['created_by'] = (int)($_SESSION['user_id'] ?? 0);
-            }
-            DB::insert($conn, 'journal', $jou_insert_data);
-            $jou_id = DB::insert_id($conn);
+            [$jou_id, $voucher_no] = journal_insert($conn, (string)$_POST['period_end'], lang('@Year-end closing') . ' ' . $_POST['period_start'] . ' - ' . $_POST['period_end'], 'year_end_close');
 
             // Bogfør nulstillings-linjerne for hver income/expense-konto. Via
             // ledger_post() (ikke rå DB::insert) så created_at/user_id også
@@ -288,8 +245,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['confirm_close'])) {
             }
 
             // Opdater lock-dato, så det afsluttede år ikke kan rettes bagudrettet
-            DB::query($conn, "DELETE FROM settings WHERE setting_key = 'accounting_lock_date'");
-            DB::insert($conn, 'settings', ['setting_key' => 'accounting_lock_date', 'setting_value' => $period_end]);
+            setting_set($conn, 'accounting_lock_date', $period_end);
 
             // Udfyld de resterende detaljer på regnskabsåret - selve
             // is_closed=1-flaget blev allerede atomisk sat/reserveret
@@ -301,17 +257,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['confirm_close'])) {
                 DB::prepare_and_execute($conn, $sql_close, [$_SESSION['user_id'], $jou_id ?: null, $equity_acc, $net_result, $year_id]);
             }
 
-            // RETTET 2026-08-20: brugte før et hånd-rullet, direkte INSERT INTO audit_log i stedet for den fælles
-            // log_action-hjælpefunktion - fungerede, men brugte små bogstaver ("year_end_close") i stedet for den
-            // ellers konsekvente STORE_BOGSTAVER-navngivning (CANCEL_EXPENSE, POST_INVOICE osv.), og var reelt den
-            // eneste log_action-uafhængige logskrivning i hele kodebasen. Fundet under en
-            // revisionsspor-gennemgang.
             log_action($conn, 'YEAR_END_CLOSE', $jou_id ? 'journal' : 'fiscal_years', $jou_id ?: $year_id, null,
                 ['period' => "$period_start - $period_end", 'net_result' => $net_result, 'equity_acc' => $equity_acc]);
 
-            // RETTET: det NÆSTE regnskabsår blev aldrig oprettet - regnskabsår oprettes ellers kun af installations-
-            // migreringen (db-setup/migrate_fiscal_years.php). Efter den første lukning fandtes intet åbent år, og
-            // næste års afslutning kunne ikke laves ("Ingen åbne regnskabsår"). Året efter oprettes nu her (12 måneder).
+            // Næste regnskabsår oprettes her (12 måneder) - ellers fandtes intet åbent år efter den første lukning.
             $ny_start = date('Y-m-d', strtotime($period_end . ' +1 day'));
             $ny_end   = date('Y-m-d', strtotime($ny_start . ' +12 months -1 day'));      // (et forlænget første år efterfølges af et almindeligt år)
             if (!DB::fetch_assoc(DB::query($conn, "SELECT year_id FROM fiscal_years WHERE start_date <= '$ny_start' AND end_date >= '$ny_start'"))) {
@@ -321,15 +270,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['confirm_close'])) {
             DB::commit($conn);
           } catch (Exception $e) {
             DB::rollback($conn);
-            $err = $e->getMessage();
+            $err = htmlspecialchars($e->getMessage());      // (vises som HTML - en databasefejl kan gengive brugerdata)
           }
         }
 
-        // RETTET: $err sættes til '' øverst, så !isset($err) var altid falsk - succesbeskeden blev aldrig vist
         if ($err === '') {
             $msg = lang('@Fiscal year closed successfully.') . ' '
                  . lang('@Net result:') . ' ' . fmt_dk($net_result) . ' ' . htmlspecialchars($global_settings['currency'] ?? 'DKK') . '. '
-                 . ($jou_id ? lang('@Journal entry:') . ' #' . $jou_id : lang('@No closing entry was needed.'));
+                 . ($jou_id ? lang('@Journal entry:') . ' ' . lang('@Voucher') . ' ' . (int)($voucher_no ?? 0) : lang('@No closing entry was needed.'));      // (bilagsnummeret som i hovedbogen - før det interne journal-id, der ikke kunne slås op)
         }
     }
 }
@@ -372,11 +320,26 @@ if (empty($open_years)) {
     $r = @DB::query($conn, "SELECT COUNT(*) FROM bank_statement_temp WHERE is_processed = 0 AND trans_date BETWEEN '$ps_chk' AND '$pe_chk'");
     $r = $r ? DB::fetch_row($r) : null;
     if ($r && (int)$r[0] > 0) $checklist[] = sprintf(lang('@%d unreconciled bank line(s) dated within this period.'), (int)$r[0]);
-    // RETTET: webbutikkens dagssalg der endnu ikke er bogført (model B, "venter på dagen") blev ikke nævnt - efter
-    // lukningen ligger dagene i en låst periode og kan ALDRIG bogføres (shop_book_days() springer dem over)
+    // Webbutikkens ubogførte dagssalg i perioden nævnes - efter lukningen kan de aldrig bogføres.
     $r = @DB::query($conn, "SELECT COUNT(DISTINCT order_date) FROM shop_orders WHERE status = 'pending_day' AND order_date BETWEEN '$ps_chk' AND '$pe_chk'");
     $r = $r ? DB::fetch_row($r) : null;
     if ($r && (int)$r[0] > 0) $checklist[] = sprintf(lang('@%d day(s) of web shop sales within this period are not booked yet - book them under Web shops first.'), (int)$r[0]);
+    // Periodiseringsmåneder i perioden, der ikke er bogført - efter lukningen ligger de i en låst periode
+    if (db_has_table($conn, 'accruals')) {
+        require_once __DIR__ . '/inc/accrual.inc.php';
+        $ye_accr = 0;
+        $ar = DB::query($conn, "SELECT * FROM accruals WHERE is_cancelled = 0 AND posted_months < months");
+        while ($ar && ($a = DB::fetch_assoc($ar))) for ($i = (int)$a['posted_months']; $i < (int)$a['months'] && accrual_month_end($a['start_ym'], $i) <= $pe_chk; $i++) $ye_accr++;
+        if ($ye_accr > 0) $checklist[] = sprintf(lang('@%d accrual month(s) within this period are not posted yet - post them under Accruals first.'), $ye_accr);
+    }
+    // Afskrivninger i perioden, der ikke er kørt - samme grund
+    if (db_has_table($conn, 'fixed_assets')) {
+        require_once __DIR__ . '/inc/fixed_assets.inc.php';
+        $ye_fa = 0;
+        $fr = DB::query($conn, "SELECT * FROM fixed_assets WHERE status = 'active'");
+        while ($fr && ($fa = DB::fetch_assoc($fr))) if (fa_calculate_due_depreciation($fa, (string)$posted_period_end)) $ye_fa++;
+        if ($ye_fa > 0) $checklist[] = sprintf(lang('@%d fixed asset(s) have depreciation within this period that is not posted yet - run the depreciation under Fixed Assets first.'), $ye_fa);
+    }
 
     if (!empty($checklist)) {
         htm_Banner('<i class="fa-solid fa-triangle-exclamation"></i> ' . lang('@Open items found within this period:') . '<ul style="margin:8px 0 0 20px; padding:0;">'
@@ -387,12 +350,8 @@ if (empty($open_years)) {
     $headers = ['@Account', '@Type', '@Balance'];
     $rows = [];
     foreach ($preview['lines'] as $l) {
-        // RETTET: $l['acc_type'] kommer altid småt fra databasen ('income', 'expense' osv.), men den faktiske
-        // oversættelsesnøgle er stort forbogstav (@Income, @Expense) - lang('@income') matchede derfor aldrig
-        // noget i languages.json, og kontotypen kunne aldrig oversættes på denne forhåndsvisning før en
-        // regnskabsafslutning. NB: lang('@'.ucfirst($l['acc_type'])) kan frase-skanneren ikke selv opdage -
-        // forespørgslen ovenfor begrænser acc_type til kun 'income'/'expense' her, så de faktiske nøgler nævnes
-        // bevidst som streng-literaler: '@Income', '@Expense'
+        // acc_type er småt, nøglerne har stort forbogstav - de mulige nøgler står her som literaler, så skanneren finder dem:
+        // '@Income', '@Expense'
         $rows[] = [
             $l['acc_id'] . ' - ' . htmlspecialchars($l['acc_name']),
             lang('@' . ucfirst($l['acc_type'])),
@@ -429,32 +388,14 @@ if (empty($open_years)) {
     <form method="post">
         <?php csrf_field(); ?>
         <div style="display:grid; grid-template-columns: 1fr 1fr; gap:15px; margin-bottom:15px;">
-            <div>
-                <label style="font-size:0.85em; font-weight:bold; display:block; margin-bottom:5px;"><?php echo lang('@Fiscal Year'); ?></label>
-                <?php
-                    // Når et regnskabsår vælges, udfyldes periode-felterne automatisk via JS
-                    echo '<select name="year_id" id="year_id" style="width:100%; padding:8px; border:1px solid var(--border-color); border-radius:4px;" onchange="fillPeriod(this)">';
-                    foreach ($open_years as $yid => $label) {
-                        echo '<option value="'.$yid.'" data-start="'.substr($label,0,10).'" data-end="'.substr($label,-10).'">'.$label.'</option>';
-                    }
-                    echo '</select>';
-                ?>
-            </div>
-            <div>
-                <label style="font-size:0.85em; font-weight:bold; display:block; margin-bottom:5px;"><?php echo lang('@Post Result To'); ?></label>
-                <?php htm_Select('equity_acc_id', $acc_options, '', 'width:100%; padding:8px;'); ?>
-            </div>
+            <?php // Når et regnskabsår vælges, udfyldes periode-felterne automatisk (fillPeriod læser datoerne af valgets tekst)
+            htm_Field(icon: 'fa-calendar', labl: '@Fiscal Year', name: 'year_id', type: 'sele', opti: $open_years, extr: 'id="year_id" onchange="fillPeriod(this)"', wdth: '100%');
+            htm_Field(icon: 'fa-scale-balanced', labl: '@Post Result To', name: 'equity_acc_id', type: 'sele', opti: $acc_options, wdth: '100%'); ?>
         </div>
 
         <div style="display:grid; grid-template-columns: 1fr 1fr; gap:15px; margin-bottom:20px;">
-            <div>
-                <label style="font-size:0.85em; font-weight:bold; display:block; margin-bottom:5px;"><?php echo lang('@Period Start'); ?></label>
-                <input type="date" name="period_start" id="period_start" required readonly style="width:100%; padding:8px; border:1px solid var(--border-color); border-radius:4px; box-sizing:border-box;">
-            </div>
-            <div>
-                <label style="font-size:0.85em; font-weight:bold; display:block; margin-bottom:5px;"><?php echo lang('@Period End'); ?></label>
-                <input type="date" name="period_end" id="period_end" required readonly style="width:100%; padding:8px; border:1px solid var(--border-color); border-radius:4px; box-sizing:border-box;">
-            </div>
+            <?php htm_Field(icon: 'fa-calendar-day', labl: '@Period Start', name: 'period_start', type: 'date', extr: 'id="period_start" required readonly', wdth: '100%');
+            htm_Field(icon: 'fa-calendar-day', labl: '@Period End', name: 'period_end', type: 'date', extr: 'id="period_end" required readonly', wdth: '100%'); ?>
         </div>
 
         <?php
@@ -467,9 +408,9 @@ if (empty($open_years)) {
 
     <script>
     function fillPeriod(sel) {
-        var opt = sel.options[sel.selectedIndex];
-        document.getElementById('period_start').value = opt.getAttribute('data-start');
-        document.getElementById('period_end').value = opt.getAttribute('data-end');
+        var opt = sel.options[sel.selectedIndex], t = opt ? opt.text : '';      // ("ÅÅÅÅ-MM-DD - ÅÅÅÅ-MM-DD")
+        document.getElementById('period_start').value = t.substr(0, 10);
+        document.getElementById('period_end').value = t.slice(-10);
     }
     document.addEventListener('DOMContentLoaded', function() {
         fillPeriod(document.getElementById('year_id'));

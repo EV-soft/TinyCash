@@ -1,14 +1,9 @@
-<?php # /inc/db_connect.inc.php v:1.3.1 d:2026-09-15 i:evs
-# dump_to_sql() medtager nu triggere - manglede FØR helt, så en gendannelse ville stille fjerne append-only-beskyttelsen på journal/ledger igen
-# v1.3.0: DB::fetch_assoc()/fetch_row()/num_rows()/free_result() crashede med
-# et fatal error ("Call to a member function fetch() on bool") hvis den givne
-# forespørgsel fejlede (fx en manglende tabel/kolonne på en installation der
-# mangler migrationer) - ramte en bruger reelt via invoice_view.php. Guard
-# tilføjet alle fire steder, se kommentar ved fetch_assoc().
-# v1.4.0: tilføjet next_invoice_no() - invoice_post_action.php brugte før et
-# kapløbs-sårbart "MAX(invoice_no)+1"-mønster. Se kommentar ved funktionen.
-define('APP_VERSION', '1.3.1');
-define('APP_DATE', '2026-10-30');
+<?php # /inc/db_connect.inc.php v:1.3.7 d:2026-12-04 i:evs
+# Databaseforbindelsen (env.ini / valgt regnskab), DB-klassen over MySQL og SQLite, indstillinger og fælles hjælpefunktioner.
+# PROGRAMVERSIONEN: APP_VERSION / APP_DATE herunder er hele programmets version (vises på Om-siden, i backups og AI-eksporten).
+# Filen indlæses før hver sidevisning. Linje 1 i hver PHP-fil er filens EGEN version og dato - hæves når filen ændres.
+define('APP_VERSION', '1.6');
+define('APP_DATE', '2026-12-04');
 /* 
 // --- 1. SIKKER SESSIONSSTART & SPROGVÆLGER-LOGIK ---
 if (session_status() === PHP_SESSION_NONE) {
@@ -39,9 +34,7 @@ if (isset($_GET['Debug']) && $_GET['Debug'] === 'true' && (!empty($_SESSION['use
 }
 
 // --- 3. DYNAMISK KONFIGURATIONSLÆSER ---
-// RETTET: env.ini flyttet til inc/data/env.ini. De to gamle stier ('inc/env.ini' og rod-'env.ini') beholdes SIDST
-// i listen som bagudkompatibel fallback, så en installation der endnu ikke har flyttet sin fil manuelt (fx via
-// FTP) ikke braser.
+// inc/data/env.ini først; de to gamle stier er fallback for installationer, der ikke har flyttet filen.
 $env_file = null;
 $SøgeStier = [
     __DIR__ . '/data/env.ini',
@@ -95,11 +88,16 @@ if ($config === false) {
 if (!isset($config['ACTIVE_DB'])) {
     die("Fejl: Nøglen ACTIVE_DB blev ikke afundet i env.ini. Indhold fundet: " . implode(', ', array_keys($config)));
 }
+// Den env.ini forbindelsen bruger (inc/data/env.ini eller en af de gamle stier ovenfor) - til moduler med egen sektion,
+// så de ikke kun kigger i inc/data/env.ini (fx [mitid] i en ikke-flyttet inc/env.ini blev aldrig fundet)
+function tc_env_config(): array {
+    static $c = null;
+    return $c ??= (@parse_ini_file($GLOBALS['env_file'] ?? (__DIR__ . '/data/env.ini'), true) ?: []);
+}
 //   var_dump($config['ACTIVE_DB']);  exit; // DEBUG: Fjern denne linje når det virker
 
 // --- TIDSZONE ---
-// RETTET: TinyCash satte aldrig nogen tidszone - PHP brugte serverens php.ini (UTC på mange maskiner). Nu:
-// TIMEZONE i env.ini, ellers dansk tid.
+// TIMEZONE i env.ini, ellers dansk tid - serverens php.ini er ofte UTC.
 $tc_timezone = trim((string)($config['TIMEZONE'] ?? ''));
 if ($tc_timezone === '' || !in_array($tc_timezone, timezone_identifiers_list(), true)) $tc_timezone = 'Europe/Copenhagen';
 date_default_timezone_set($tc_timezone);
@@ -163,8 +161,7 @@ if ($db_type === 'sqlite') {
     // SQLite Engine
     $db_path_rel = $db_settings['DB_PATH'] ?? 'data/tinycash.sqlite';
 
-    // RETTET: realpath kan kun slå stien op, hvis MÅLET allerede findes. Løsning: byg mappe-stien uden om
-    // realpath, opret den om nødvendigt, og brug FØRST realpath på selve mappen (som nu altid findes).
+    // realpath virker kun på noget der findes: opret mappen først, og brug realpath på den.
     $db_dir_rel = dirname($db_path_rel);
     $db_dir_abs = __DIR__ . '/' . $db_dir_rel;
 
@@ -182,6 +179,11 @@ if ($db_type === 'sqlite') {
     $tc_lower = fn($v) => $v === null ? null : mb_strtolower((string)$v, 'UTF-8');
     if ($pdo instanceof Pdo\Sqlite) $pdo->createFunction('tc_lower', $tc_lower, 1);
     else                            $pdo->sqliteCreateFunction('tc_lower', $tc_lower, 1);
+    // SQLite's ROUND() runder en halv øre i et kommatal anderledes end PHP (1,005 -> 1,00 mod PHP's 1,01) - tc_round() er
+    // PHP's round(), så et beløb regnet i SQL (sql_round()) bliver det samme som det bogførte
+    $tc_round = fn($v, $d = 0) => $v === null ? null : round((float)$v, (int)$d);
+    if ($pdo instanceof Pdo\Sqlite) $pdo->createFunction('tc_round', $tc_round, -1);
+    else                            $pdo->sqliteCreateFunction('tc_round', $tc_round, -1);
 
     // Global $conn skal være vores PDO objekt for at Shim virker
     $conn = $pdo;
@@ -193,12 +195,8 @@ if ($db_type === 'sqlite') {
     $db_pass = $db_settings['DB_PASS'] ?? '';
     $db_name = $db_settings['DB_NAME'] ?? '';
 
-    // RETTET: "@" undertrykker kun PHP-advarsler, ikke undtagelser - og siden PHP 8.1 er mysqli's STANDARD
-    // fejltilstand netop at KASTE en mysqli_sql_exception ved en mislykket forbindelse (bekræftet direkte: PHP 8.3
-    // her på maskinen). En hvilken som helst reel MySQL-forbindelsesfejl (forkert kodeord, nede server, forkert
-    // vært) endte derfor som et grimt, ufanget fatal error i stedet for den pæne "MySQL forbindelse
-    // fejlede:..."-besked nedenfor - denne try/catch fanger begge fejltilstande (den ældre false-retur OG den
-    // nyere kastede undtagelse) ens.
+    // try/catch: siden PHP 8.1 kaster mysqli en mysqli_sql_exception ved fejl ("@" fanger kun advarsler) - begge
+    // fejlformer giver den pæne besked nedenfor.
     try {
         $db_port = null;      // ("vært:port" - fx testpakkens lokale MariaDB)
         if (preg_match('/^(.+):(\d+)$/', $db_host, $hp)) { $db_host = $hp[1];  $db_port = (int)$hp[2]; }
@@ -232,9 +230,7 @@ function db_ts_param(string $local): string {
 }
 
 
-// RETTET (samme konsolidering som env.ini ovenfor): system_errors.log
-// flyttet til inc/data/, som allerede har sit eget "Require all denied"
-// (se inc/data/.htaccess) og rummer databasen i forvejen.
+// system_errors.log ligger i inc/data/ (beskyttet af inc/data/.htaccess).
 ini_set('log_errors', 1);
 // (testpakken logger ved siden af sin testdatabase - ellers fyldte hver testkørsel den rigtige fejllog med forventede fejl)
 ini_set('error_log', $tc_test_db !== '' ? sys_get_temp_dir() . '/tinycash_test_errors.log' : __DIR__ . '/data/system_errors.log');
@@ -264,11 +260,27 @@ function setting(string $key, $default = '') {
     $v = get_settings($conn)[$key] ?? null;
     return ($v === null || $v === '') ? $default : $v;
 }
+// Gem/slet én indstilling - den ene måde at skrive til settings på (før havde hver side sin egen: ON CONFLICT /
+// ON DUPLICATE KEY / INSERT OR REPLACE / DELETE+INSERT). Med parametre; indstillings-cachen glemmes.
+function setting_set($conn, string $key, $value): bool {
+    $sql = DB::is_sqlite()
+        ? "INSERT INTO settings (setting_key, setting_value) VALUES (?, ?) ON CONFLICT(setting_key) DO UPDATE SET setting_value = excluded.setting_value"
+        : "INSERT INTO settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)";
+    $ok = DB::prepare_and_execute($conn, $sql, [$key, (string)$value]) !== false;
+    tc_settings_forget();
+    return $ok;
+}
+function setting_delete($conn, string $key): bool {
+    $ok = DB::prepare_and_execute($conn, "DELETE FROM settings WHERE setting_key = ?", [$key]) !== false;
+    tc_settings_forget();
+    return $ok;
+}
 function tc_settings_forget(): void {
     unset($GLOBALS['tc_settings_cache']);
 }
 function tc_settings_touched($sql): void {
-    if (isset($GLOBALS['tc_settings_cache']) && preg_match('/^\s*(INSERT|UPDATE|DELETE|REPLACE)\b[\s\S]*\bsettings\b/i', (string)$sql)) tc_settings_forget();
+    // (kun en skrivning til selve settings-tabellen - før ryddede enhver skrivning med ordet "settings" i teksten cachen)
+    if (isset($GLOBALS['tc_settings_cache']) && preg_match('/^\s*(?:INSERT(?:\s+OR\s+\w+)?\s+INTO|UPDATE|DELETE\s+FROM|REPLACE\s+INTO)\s+[`"]?settings\b/i', (string)$sql)) tc_settings_forget();
 }
 
 require_once __DIR__ . '/country.inc.php';      // landepakken (talformat, momssats, ...) - læses først når den bruges
@@ -280,7 +292,12 @@ define('CONF_DATE_FORMAT', $current_date_format);
 // Tidszonen pr. regnskab (Firmaindstillinger); ellers TIMEZONE i env.ini, ellers landepakkens
 $tc_tz_set = trim((string)($global_settings['timezone'] ?? ''));
 if ($tc_tz_set === '' && trim((string)($config['TIMEZONE'] ?? '')) === '') $tc_tz_set = (string)tc_country_pack('timezone', '');
-if ($tc_tz_set !== '' && $tc_tz_set !== date_default_timezone_get() && in_array($tc_tz_set, timezone_identifiers_list(), true)) date_default_timezone_set($tc_tz_set);
+if ($tc_tz_set !== '' && $tc_tz_set !== date_default_timezone_get() && in_array($tc_tz_set, timezone_identifiers_list(), true)) {
+    date_default_timezone_set($tc_tz_set);
+    // MySQL fik sin tidszone ved forbindelsen (ovenfor, før regnskabets/landepakkens var kendt) - ellers skrev NOW() og
+    // DEFAULT CURRENT_TIMESTAMP fx dansk tid i et finsk eller grønlandsk regnskab
+    if (!DB::is_sqlite() && $conn instanceof mysqli) @mysqli_query($conn, "SET time_zone = '" . date('P') . "'");
+}
 
 // SPROG-LOGIK ER FJERNET HERFRA. STYRES UDELUKKENDE AF AUTH.INC.PHP.
 
@@ -292,11 +309,23 @@ if ($tc_tz_set !== '' && $tc_tz_set !== date_default_timezone_get() && in_array(
 // hævet til noget større og skrevet med fuld dansk tusindtals-formatering: "1.500,00" bliver til "1.500.00" (TO
 // punktummer), og PHPs (float)-cast stopper simpelthen ved det FØRSTE ekstra punktum og returnerer 1.5 - altså et
 // beløb der lige er hævet til 1500 kr endte som 1,50 kr efter gem.
+// Antal eller stykpris på en dokumentlinje: kolonnerne er DECIMAL(12,2) - MySQL afrundede 0,125 stille til 0,13, mens
+// SQLite gemte 0,125, så samme faktura fik to forskellige totaler (og en anden end skærmens forhåndsvisning).
+// Afrundes nu ens på begge motorer; en ændret værdi tælles, så siden kan sige det (tc_rounded_lines_flash()).
+function tc_line_num($raw): float {
+    $v = parse_dk_number($raw);
+    $r = round($v, 2);
+    if (abs($r - $v) > 0.0000001) $GLOBALS['tc_rounded_lines'] = ($GLOBALS['tc_rounded_lines'] ?? 0) + 1;
+    return $r;
+}
+function tc_rounded_lines_flash(): void {
+    if (!empty($GLOBALS['tc_rounded_lines'])) flash(sprintf(lang('@%d quantity or price field(s) had more than 2 decimals and were rounded to 2 decimals.'), (int)$GLOBALS['tc_rounded_lines']), 'warning');
+}
 function parse_dk_number($s): float {
-    // RETTET: mellemrum (også hårdt mellemrum) som tusindtalsseparator - "1 234,50" fra et bankudtræk blev 1 kr
+    // Mellemrum (også hårdt mellemrum) som tusindtalsseparator ("1 234,50" fra bankudtræk).
     $s = str_replace([' ', "\u{00A0}", "\u{202F}", "'"], '', trim((string)$s));
     if ($s === '') return 0.0;
-    // RETTET: samme tegn flere gange kan kun være tusindtalsseparatoren - "1.234.567" blev 1,234 og "1,234,567" 1,234
+    // Samme tegn flere gange kan kun være tusindtalsseparatoren ("1.234.567").
     if (substr_count($s, '.') > 1) $s = str_replace('.', '', $s);
     if (substr_count($s, ',') > 1) $s = str_replace(',', '', $s);
     $has_comma = strpos($s, ',') !== false;
@@ -320,9 +349,14 @@ function parse_dk_number($s): float {
     return (float)$s;
 }
 
-// RETTET: flere bogføringssider kontrollerede kun datoens FORMAT (åååå-mm-dd) - "2026-02-31" slap igennem og blev
-// bogført med en dato der ikke findes (SQLite's datofunktioner giver NULL for den, og strtotime() gør den stille
-// til 3. marts). En gyldig kalenderdato i formatet åååå-mm-dd.
+// En gyldig kalenderdato i formatet åååå-mm-dd ("2026-02-31" afvises - strtotime gør den til 3. marts).
+// En måned som ÅÅÅÅ-MM - også tastet i et tekstfelt (Firefox/Safari kender ikke type=month): "3-2026", "03/2026", "2026-3"
+function tc_period_ym(string $s): string {
+    $s = trim($s);
+    if (preg_match('~^(\d{1,2})\s*[-/.]\s*(\d{4})$~', $s, $m)) return sprintf('%04d-%02d', (int)$m[2], (int)$m[1]);
+    if (preg_match('~^(\d{4})\s*[-/.]\s*(\d{1,2})$~', $s, $m)) return sprintf('%04d-%02d', (int)$m[1], (int)$m[2]);
+    return $s;
+}
 function tc_is_date($d): bool {
     $d = (string)$d;
     return (bool)preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) && checkdate((int)substr($d, 5, 2), (int)substr($d, 8, 2), (int)substr($d, 0, 4));
@@ -334,9 +368,26 @@ function tc_is_date($d): bool {
 function tc_num($raw, ?float $min = null, ?float $max = null): ?float {
     $s = trim((string)$raw);
     if ($s === '' || !preg_match('/^[-+]?[0-9.,][0-9.,\s\x{00A0}\x{202F}\']*$/u', $s) || !preg_match('/[0-9]/', $s)) return null;
+    // Et tusindtalsskilletegn skal stå i grupper af 3 cifre - "1.2.3" og "1.2,5" er tastefejl, ikke 123 og 12,5
+    $t = str_replace([' ', "\u{00A0}", "\u{202F}", "'"], '', $s);
+    $thou = (strpos($t, '.') !== false && strpos($t, ',') !== false) ? (strrpos($t, ',') > strrpos($t, '.') ? '.' : ',')
+          : (substr_count($t, '.') > 1 ? '.' : (substr_count($t, ',') > 1 ? ',' : null));
+    if ($thou !== null && !preg_match('/^[-+]?\d{1,3}(' . preg_quote($thou, '/') . '\d{3})+(' . preg_quote($thou === '.' ? ',' : '.', '/') . '\d*)?$/', $t)) return null;
     $n = parse_dk_number($s);
     if (!is_finite($n) || ($min !== null && $n < $min) || ($max !== null && $n > $max)) return null;
     return $n;
+}
+// Et BELØB fra et tekstfelt: med komma som decimaltegn er "9.000" og "1.250.000" tusindtal (et beløb har aldrig tre
+// decimaler) - parse_dk_number() gav 9 og 1,25. Ikke til antal/timer fra et number-felt, der sender "1.125" for 1,125.
+function parse_dk_money($s): float {
+    $t = str_replace([' ', "\u{00A0}", "\u{202F}"], '', trim((string)$s));
+    if (tc_num_sep()[0] === ',' && preg_match('/^[-+]?[1-9]\d{0,2}(\.\d{3})+$/', $t)) $t = str_replace('.', '', $t);
+    return parse_dk_number($t);
+}
+function tc_money($raw, ?float $min = null, ?float $max = null): ?float {
+    if (tc_num($raw) === null) return null;
+    $n = parse_dk_money($raw);
+    return (($min !== null && $n < $min) || ($max !== null && $n > $max)) ? null : $n;
 }
 // En procent (momssats, rabat): 0-100
 function tc_pct($raw): ?float {
@@ -373,6 +424,12 @@ function tc_account_ok($conn, $acc_id): bool {
 function tc_project_ok($conn, $proj_id, int $keep_id = 0): bool {
     $proj_id = (int)$proj_id;
     return $proj_id <= 0 || (bool)DB::fetch_assoc(DB::query($conn, "SELECT proj_id FROM projects WHERE proj_id = $proj_id AND (is_active = 1 OR proj_id = $keep_id)"));
+}
+// Projektet på et NYT dokument dannet af et andet (kopi, tilbud -> faktura, fast faktura): kun et aktivt projekt følger
+// med som SQL-værdi, ellers 'NULL' - et afsluttet projekt fik ellers ny omsætning hver måned
+function tc_new_doc_proj_sql($conn, $proj_id): string {
+    $p = (int)$proj_id;
+    return ($p > 0 && tc_project_ok($conn, $p)) ? (string)$p : 'NULL';
 }
 // En kunde der findes og ikke ligger i papirkurven (eller $keep_id: den kunde posten allerede har)
 function tc_customer_ok($conn, $cust_id, int $keep_id = 0): bool {
@@ -435,6 +492,22 @@ function tc_fiscal_year_of($conn, int $year): array {
     }
     return ["$year-01-01", "$year-12-31"];
 }
+// Årsvalg til lange lister (hovedbog, udgifter): ?year=<regnskabsårets slutår> eller 'all', ellers det igangværende
+// regnskabsår - hele historikken på én side blev flere MB HTML. Returnerer [fra|null, til|null, valgt, valgmuligheder].
+function tc_list_year_filter($conn, ?string $first_date, ?string $last_date): array {
+    $fy_year = fn(?string $d) => tc_is_date(substr((string)$d, 0, 10)) ? (int)substr(tc_fiscal_year_bounds($conn, substr((string)$d, 0, 10))[1], 0, 4) : null;
+    $cur  = (int)substr(tc_fiscal_year_bounds($conn)[1], 0, 4);
+    $high = max($cur, $fy_year($last_date) ?? $cur);
+    $low  = min($cur, $fy_year($first_date) ?? $cur);
+    $opts = [];
+    for ($y = $high; $y >= $low; $y--) $opts[(string)$y] = (string)$y;
+    $opts['all'] = lang('@All Time');
+    $raw = (string)($_GET['year'] ?? '');
+    $sel = isset($opts[$raw]) ? $raw : (string)$cur;
+    if ($sel === 'all') return [null, null, $sel, $opts];
+    [$from, $to] = tc_fiscal_year_of($conn, (int)$sel);
+    return [$from, $to, $sel, $opts];
+}
 
 // Tal i landets format (landepakkens number.dec/thou - i Danmark 1.234,56). fmt_dk(): til visning.
 // fmt_dk_input(): til et inputfelt eller en CSV-celle, uden tusindtalsseparator (1234,56) - læses igen af
@@ -472,6 +545,28 @@ function db_has_table($conn, string $table): bool {
 function db_has_column($conn, string $table, string $column): bool {
     return in_array(strtolower($column), db_table_columns($conn, $table), true);
 }
+// Findes indekset? (tabellen skal findes - på SQLite er indeksnavnet globalt)
+function tc_index_exists($conn, string $table, string $name): bool {
+    if (!db_has_table($conn, $table) || !preg_match('/^[A-Za-z0-9_]+$/', $table . $name)) return false;
+    if (DB::is_sqlite()) {
+        $res = DB::query($conn, "SELECT name FROM sqlite_master WHERE type = 'index' AND name = '$name'");
+    } else {
+        $res = DB::query($conn, "SELECT INDEX_NAME FROM information_schema.STATISTICS
+                                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '$table' AND INDEX_NAME = '$name'");
+    }
+    return (bool)($res && DB::fetch_assoc($res));
+}
+// Saldoen på en konto i hovedbogen (alle datoer)
+function acc_balance($conn, int $acc_id): float {
+    $r = DB::fetch_row(DB::query($conn, "SELECT COALESCE(SUM(amount), 0) FROM ledger WHERE acc_id = $acc_id"));
+    return round((float)($r[0] ?? 0), 2);
+}
+// En CSV-celle der starter med =, +, - eller @, får et anførselstegn foran, så Excel/LibreOffice aldrig læser
+// fritekst som en formel (CSV-injektion). Kun strenge - tal er upåvirkede.
+function csv_safe($v) {
+    if (!is_string($v) || $v === '') return $v;
+    return (strpbrk($v[0], '=+-@') !== false) ? "'" . $v : $v;
+}
 function db_schema_forget(?string $table = null): void {
     if ($table === null) $GLOBALS['tc_schema_cache'] = [];
     else unset($GLOBALS['tc_schema_cache'][strtolower($table)]);
@@ -494,17 +589,7 @@ function role_to_level(string $role): int {
 // som SQL-liste til "l.acc_id IN (...)". Efter et skift midt i en periode manglede momsen der var bogført på den
 // gamle konto før skiftet, og skiftets saldooverførsel blev talt med som årets moms på den nye konto.
 function tc_vat_acc_list($conn, int $acc): string {
-    static $has_status = null;
-    if ($has_status === null) {
-        if (DB::is_sqlite()) {
-            $has_status = false;
-            $c = DB::query($conn, "PRAGMA table_info(accounts)");
-            if ($c) while ($x = DB::fetch_assoc($c)) if ($x['name'] === 'acc_status') $has_status = true;
-        } else {
-            $c = DB::query($conn, "SHOW COLUMNS FROM accounts LIKE 'acc_status'");
-            $has_status = $c && DB::num_rows($c) > 0;
-        }
-    }
+    $has_status = db_has_column($conn, 'accounts', 'acc_status');
     $ids = [$acc];
     $st  = $has_status ? " AND acc_status = 'off'" : '';
     $res = DB::query($conn, "SELECT acc_id FROM accounts WHERE std_ref_id = $acc AND acc_id <> $acc$st");
@@ -526,11 +611,8 @@ function tc_equity_account($conn): int {
     return (int)($r[0] ?? 0);
 }
 
-// Erstat din nuværende is_date_locked med denne mere robuste version
-// Antal hele kalenderdage fra $from til $to (negativt hvis $to ligger før) - kun datodelen tæller.
-// RETTET: "(int)((strtotime($to) - strtotime($from)) / 86400)" gav én dag for lidt hen over skiftet til
-// sommertid (døgnet er kun 23 timer: 28/3 -> 30/3 2026 blev 1 dag) - en faktura blev "forfalden" en dag for
-// sent i rykkerlisten og restancelisten, og dagstællerne på forsiden og i listerne var forkerte.
+// Antal hele kalenderdage fra $from til $to (negativt hvis $to ligger før) - kun datodelen tæller, så skiftet til
+// sommertid (et døgn på 23 timer) ikke giver en dag for lidt.
 function days_between($from, $to): int {
     $f = DateTime::createFromFormat('!Y-m-d', substr((string)$from, 0, 10));
     $t = DateTime::createFromFormat('!Y-m-d', substr((string)$to, 0, 10));
@@ -538,39 +620,15 @@ function days_between($from, $to): int {
     return (int)$f->diff($t)->format('%r%a');
 }
 
+// Ligger datoen i en låst periode (på eller før accounting_lock_date)? Låsedatoen kommer fra den cachede get_settings()
+// (ryddes ved enhver skrivning til settings) - før én databaseforespørgsel pr. kald, også i løkker over bilag og banklinjer.
 function is_date_locked($conn, $date) {
-    $sql = "SELECT setting_value FROM settings WHERE setting_key = 'accounting_lock_date' LIMIT 1";
-    
-    // Brug din egen wrapper
-    $stmt = DB::prepare($conn, $sql);
-    
-    if ($stmt) {
-        if (DB::is_sqlite()) {
-            $stmt->execute();
-            $row = $stmt->fetch(PDO::FETCH_ASSOC);
-        } else {
-            mysqli_stmt_execute($stmt);
-            $res = mysqli_stmt_get_result($stmt);
-            $row = mysqli_fetch_assoc($res);
-        }
-        
-        if ($row) {
-            $lock_date = $row['setting_value'];
-            if (!empty($lock_date) && strtotime($date) <= strtotime($lock_date)) {
-                return true;
-            }
-        }
-    }
-    return false;
+    $lock_date = (string)(get_settings($conn)['accounting_lock_date'] ?? '');
+    return $lock_date !== '' && strtotime((string)$date) <= strtotime($lock_date);
 }
 
 /* ==========================================================================
-   RETTET: DB::num_rows() på SQLite returnerede ALTID 1 (sandt), så snart
-   forespørgslen bare lykkedes - uanset om der reelt var 0 eller flere
-   matchende rækker. Det gjorde fx "findes brugernavnet allerede?"-tjek i
-   user_create.php altid sandt, selv for helt nye, ledige brugernavne.
-
-   Årsagen: PDO (som SQLite bruger) har ingen pålidelig "tæl rækker uden at
+   DB::num_rows() på SQLite: PDO (som SQLite bruger) har ingen pålidelig "tæl rækker uden at
    forbruge dem"-funktion for SELECT, i modsætning til MySQLi, som som
    standard bufrer hele resultatet med det samme (så num_rows() OG en
    efterfølgende fetch_assoc() begge virker på samme resultat). Det er netop
@@ -611,6 +669,9 @@ class SQLiteBufferedResult {
 }
 
 class DB {
+    // Fejlede den seneste DB::query()? En fejlet INSERT efterlod på SQLite lastInsertId() fra en TIDLIGERE indsættelse -
+    // insert_id() gav så et gammelt journal-id, og posteringslinjerne kom på et andet, allerede bogført bilag
+    private static bool $last_failed = false;
     public static function is_sqlite() {
         global $db_type;
         return ($db_type === 'sqlite');
@@ -620,10 +681,12 @@ class DB {
         // En strukturændring gør den huskede kolonneliste (db_table_columns()) forældet
         if (preg_match('/^\s*(ALTER|CREATE|DROP|RENAME)\s+TABLE/i', (string)$sql)) $GLOBALS['tc_schema_cache'] = [];
         tc_settings_touched($sql);
+        self::$last_failed = true;
         try {
             if ($db_type === 'sqlite') {
                 $stmt = $pdo->query($sql);
                 if ($stmt === false) return false;
+                self::$last_failed = false;
                 // Kun SELECT-forespørgsler bufres til et array (se klassen
                 // ovenfor) - INSERT/UPDATE/DELETE returnerer stadig det rå
                 // PDOStatement-objekt som hidtil, uændret opførsel.
@@ -634,7 +697,9 @@ class DB {
                 return $stmt;
             } else {
                 self::$stmt_affected = null;
-                return mysqli_query($conn, $sql);
+                $r = mysqli_query($conn, $sql);
+                self::$last_failed = ($r === false);
+                return $r;
             }
         } catch (Exception $e) {
             // Vi returnerer false, men vi logger fejlen, så du kan se den i logfilen
@@ -690,26 +755,33 @@ class DB {
             // Lav pladsholdere: SQLite/PDO bruger '?', MySQLi bruger '?' (hvis vi bruger prepared statements)
             $placeholders = implode(", ", array_fill(0, count($data), "?"));
             $sql = "INSERT INTO $table ($fields) VALUES ($placeholders)";
+            self::$last_failed = true;
             if ($db_type === 'sqlite') {
                 global $pdo;
                 $stmt = $pdo->prepare($sql);
-                return $stmt->execute(array_values($data));
+                $ok = $stmt->execute(array_values($data));
+                self::$last_failed = !$ok;
+                return $ok;
             } else {
                 $stmt = mysqli_prepare($conn, $sql);
                 if (!$stmt) return false;
                 // Generer types-string (f.eks. "sss" for 3 strenge)
                 $types = str_repeat("s", count($data));
                 mysqli_stmt_bind_param($stmt, $types, ...array_values($data));
-                return mysqli_stmt_execute($stmt);
+                $ok = mysqli_stmt_execute($stmt);
+                self::$last_failed = !$ok;
+                return $ok;
             }
         }
     // Denne metode gør, at du kan bruge samme kode til både MySQL og SQLite
     public static function prepare_and_execute($conn, $sql, $params = []) {
         global $pdo, $db_type;
         tc_settings_touched($sql);
+        self::$last_failed = true;
         if ($db_type === 'sqlite') {
             $stmt = $pdo->prepare($sql);
             $stmt->execute($params);
+            self::$last_failed = false;
             return $stmt;
         } else {
             $stmt = mysqli_prepare($conn, $sql);
@@ -722,6 +794,7 @@ class DB {
             // Alle "claim"-mønstre (if (!$claim || DB::affected_rows(...) < 1)) fejlede derfor altid på MySQL: en udgift
             // kunne ikke betales, et tilbud ikke skifte status osv. Som på SQLite: noget sandt ved succes.
             // (antallet tages fra statementet - mysqli_affected_rows($conn) giver -1 efter et prepared statement på PHP 8.5)
+            self::$last_failed = false;
             self::$stmt_affected = (int)mysqli_stmt_affected_rows($stmt);
             $res = mysqli_stmt_get_result($stmt);
             return ($res === false && mysqli_stmt_errno($stmt) === 0) ? true : $res;
@@ -847,8 +920,10 @@ class DB {
                 $data->setFetchMode(PDO::FETCH_ASSOC);
                 foreach ($data as $item) {
                     // Nu indeholder $item kun kolonnenavne, og array_values() vil kun returnere data én gang
-                    $vals = array_map(function($v) {
-                        return is_null($v) ? 'NULL' : '"' . str_replace('"', '""', $v) . '"';
+                    // Tekst i enkelte anførselstegn (SQL-standarden): "..." er et navn og godtages kun af SQLite i en
+                    // kompatibilitetstilstand (DQS), som SQLite anbefaler at bygge uden - så kunne dumpet ikke gendannes
+                    $vals = array_map(function($v) use ($pdo) {
+                        return is_null($v) ? 'NULL' : $pdo->quote((string)$v);
                     }, array_values($item));
                     $sqlDump .= "INSERT INTO \"$table\" VALUES (" . implode(", ", $vals) . ");\n";
                 }
@@ -934,17 +1009,15 @@ class DB {
     // Tilføj denne til din DB klasse i inc/db_connect.inc.php
     public static function insert_id($conn) {
         global $db_type, $pdo;
+        if (self::$last_failed) return 0;      // (den seneste forespørgsel fejlede - intet nyt id, ikke et gammelt)
         if ($db_type === 'sqlite') {
             return $pdo->lastInsertId();
         } else {
             return mysqli_insert_id($conn);
         }
     }
-    // RETTET: manglede helt. Flere steder i koden afgør et kapløbsforsøg ("blev DENNE forespørgsel den der skrev,
-    // eller nåede en anden forespørgsel det først?") ved bagefter at SELECT'e og se om den ønskede sluttilstand er
-    // opnået - men det tjekker kun OM tilstanden er korrekt, ikke HVEM der satte den. WHERE <forventet gammel
-    // tilstand>", selvom kun ét af dem reelt ændrede rækken - taberen så bare vinderens allerede-committede
-    // resultat, og ville derfor fejlagtigt tro sit eget forsøg lykkedes.
+    // Antal rækker, DENNE forespørgsel ændrede - til kapløb ("UPDATE ... WHERE <forventet gammel tilstand>"): en
+    // SELECT bagefter viser kun sluttilstanden, ikke hvem der satte den.
     public static function affected_rows($conn, $result = null) {
         global $db_type;
         if ($db_type === 'sqlite') {
@@ -973,12 +1046,8 @@ class DB {
     }
 }
 
-// Central bogføring af én ledger-linje. Medtager registreringsdato (created_at) og bruger-ID KUN hvis kolonnerne
-// findes på ledger-tabellen - så bogføring aldrig knækker på en database hvor migrate_ledger_audit.php endnu ikke
-// er kørt, men compliance-felterne udfyldes når de er til stede. Cross-engine.
-// RETTET (flere regnskaber): fakturaarkivet, e-fakturaerne og SAF-T-arkivet lå i FÆLLES mapper for alle regnskaber
-// (storage/invoices/invoice_<nr>.pdf) - og alle regnskaber starter deres nummerserie samme sted. Returnerer ''
-// eller '<regnskabs-id>/'.
+// Mappe pr. regnskab ('' eller '<regnskabs-id>/') til fakturaarkiv, e-fakturaer og SAF-T - alle regnskaber starter
+// deres nummerserie samme sted.
 function tc_account_storage_subdir(): string {
     $id = (string)($_SESSION['account_id'] ?? '');
     if ($id === '' || !function_exists('account_list')) return '';
@@ -987,6 +1056,31 @@ function tc_account_storage_subdir(): string {
     $safe = preg_replace('/[^A-Za-z0-9_-]/', '', $id);
     return $safe !== '' ? $safe . '/' : '';
 }
+// Backupfiler i den fælles backups/-mappe bærer regnskabets id (også det første regnskabs), så hvert regnskab kun ser
+// sine egne: tc_backup_name('FULL_BACKUP', '2026-11-24_...zip') -> FULL_BACKUP_<regnskab>_2026-11-24_....zip.
+// Uden regnskabsregister (klassisk installation med én database) er navnene som før.
+function tc_backup_tag(): string {
+    $id = (string)($_SESSION['account_id'] ?? '');
+    if ($id === '' || !function_exists('account_list') || !account_list(true)) return '';
+    return preg_replace('/[^A-Za-z0-9_-]/', '', $id);
+}
+function tc_backup_name(string $prefix, string $rest): string {
+    $t = tc_backup_tag();
+    return $prefix . '_' . ($t !== '' ? $t . '_' : '') . $rest;
+}
+// Hører backupfilen til det aktuelle regnskab? Ældre filer uden regnskabs-id tilhører det første regnskab.
+function tc_backup_is_mine(string $file): bool {
+    $b = basename($file);
+    $t = tc_backup_tag();
+    if ($t === '') return true;
+    if (strpos($b, '_' . $t . '_') !== false) return true;
+    $all = account_list(true);
+    foreach ($all as $a) {
+        $o = preg_replace('/[^A-Za-z0-9_-]/', '', (string)($a['id'] ?? ''));
+        if ($o !== '' && strpos($b, '_' . $o . '_') !== false) return false;
+    }
+    return (string)($all[0]['id'] ?? '') === (string)($_SESSION['account_id'] ?? '');
+}
 // Mappen <base>/<undermappe> - oprettes ved behov
 function tc_account_storage_dir(string $base): string {
     $dir = rtrim($base, '/') . '/' . tc_account_storage_subdir();
@@ -994,9 +1088,8 @@ function tc_account_storage_dir(string $base): string {
     return $dir;
 }
 
-// Firmalogoets mappe og fil. RETTET: logoet lå altid som images/logo.* - fælles for ALLE regnskaber på installationen,
-// så et logo uploadet i regnskab B stod på regnskab A's fakturaer og tilbud. Følger nu samme opdeling som
-// tc_account_storage_dir(): det første regnskab beholder images/logo.*, de øvrige images/<regnskab>/logo.*.
+// Firmalogoets mappe og fil - pr. regnskab som tc_account_storage_dir(): det første regnskab beholder images/logo.*,
+// de øvrige images/<regnskab>/logo.*.
 const TC_LOGO_EXTS = ['png', 'jpg', 'jpeg', 'webp', 'gif'];
 function tc_logo_dir(): string {
     return tc_account_storage_dir('images');
@@ -1015,8 +1108,7 @@ function tc_custom_mail_body(array $settings): string {
     return ($b === '' || $b === "Please find your invoice attached.\n\nBest regards,") ? '' : $b;
 }
 
-// RETTET: et kontonummer der IKKE findes i kontoplanen blev bogført uden videre (fx en indstilling der peger på
-// standardværdien 5000, som kontoplanen ikke har). Nu en Exception - kalderne bogfører i en transaktion og ruller
+// Et kontonummer, der ikke findes i kontoplanen, giver en Exception - kalderne bogfører i en transaktion og ruller
 // tilbage med en forklaring.
 function ledger_accounts_missing($conn, array $acc_ids): array {
     $missing = [];
@@ -1034,54 +1126,43 @@ function ledger_post($conn, $jou_id, $acc_id, $amount, bool $allow_missing = fal
         }
         $known[(int)$acc_id] = true;
     }
-    static $has_audit = null;
-    if ($has_audit === null) {
-        $has_audit = false;
-        if (DB::is_sqlite()) {
-            $res = DB::query($conn, "PRAGMA table_info(ledger)");
-            if ($res) {
-                while ($r = DB::fetch_assoc($res)) {
-                    if (strtolower($r['name']) === 'created_at') { $has_audit = true; break; }
-                }
-            }
-        } else {
-            $res = DB::query($conn, "SHOW COLUMNS FROM ledger LIKE 'created_at'");
-            $has_audit = ($res && DB::num_rows($res) > 0);
-        }
-    }
+    $has_audit = db_has_column($conn, 'ledger', 'created_at');
     $jou_id = (int)$jou_id;
     $acc_id = (int)$acc_id;
     $amount = (float)$amount;
+    // (et bilag der ikke blev oprettet - INSERT INTO journal fejlede: linjerne må ikke stå uden bilag)
+    if ($jou_id <= 0) throw new Exception(function_exists('lang') ? lang('@The journal entry could not be created - nothing was posted.') : 'The journal entry could not be created - nothing was posted.');
     if ($has_audit) {
         $uid = (int)($_SESSION['user_id'] ?? 0);
         $now = date('Y-m-d H:i:s');
-        return DB::query($conn, "INSERT INTO ledger (jou_id, acc_id, amount, created_at, user_id) VALUES ($jou_id, $acc_id, $amount, '$now', $uid)");
+        $lp_ok = DB::query($conn, "INSERT INTO ledger (jou_id, acc_id, amount, created_at, user_id) VALUES ($jou_id, $acc_id, $amount, '$now', $uid)");
+    } else {
+        $lp_ok = DB::query($conn, "INSERT INTO ledger (jou_id, acc_id, amount) VALUES ($jou_id, $acc_id, $amount)");
     }
-    return DB::query($conn, "INSERT INTO ledger (jou_id, acc_id, amount) VALUES ($jou_id, $acc_id, $amount)");
+    // En fejlet linje kaster, så transaktionen rulles tilbage - næsten ingen kaldere tjekker svaret, og bilaget
+    // blev ellers gemt med kun den ene side (ubalance i hovedbogen).
+    if (!$lp_ok) throw new Exception((function_exists('lang') ? lang('@Error saving to database:') : 'Error saving to database:') . ' ' . DB::error($conn));
+    return $lp_ok;
 }
 
-// NYT: journal har ingen fælles opretningsfunktion (i modsætning til ledger_post ovenfor) - hvert af de 13 steder
-// i koden, der selv skriver "INSERT INTO journal", bygger sin egen SQL-streng fra bunden med sine egne kolonner
-// (trans_type/proj_id varierer fra sted til sted). I stedet for at kopiere et fuldt findes-kolonnen-tjek ind i
-// alle 13, giver denne lille delte funktion KUN den ekstra ", created_by"-kolonne + ", <bruger-id>"-værdi, parate
-// til at sættes ind i hvert steds eksisterende kolonne-/værdiliste - samme graceful "virker uanset om migrationen
-// er kørt endnu"-filosofi som ledger_posts eget $has_audit-tjek, blot uden at tvinge alle 13 steder til én fælles
-// funktionssignatur (hvilket ville have krævet at omskrive hvert steds allerede forskelligartede opbygning, med
-// langt højere risiko for fejl i midt i regnskabskritisk kode).
-function journal_created_by_sql($conn): array {
-    static $has = null;
-    if ($has === null) {
-        $has = false;
-        if (DB::is_sqlite()) {
-            $res = DB::query($conn, "PRAGMA table_info(journal)");
-            if ($res) { while ($r = DB::fetch_assoc($res)) { if (strtolower($r['name']) === 'created_by') { $has = true; break; } } }
-        } else {
-            $res = DB::query($conn, "SHOW COLUMNS FROM journal LIKE 'created_by'");
-            $has = ($res && DB::num_rows($res) > 0);
-        }
+// Opretter et bilag i journalen - alle posteringsflows bruger den, så hvert bilag får det samme: bilagsnummer fra den
+// fælles tæller ($voucher = null) eller et givet, firmaets bogføringsvaluta (eller $currency, fx originalens ved en
+// modpostering), hvem der bogførte (created_by, når kolonnen findes) og evt. projekt. $text er RÅ tekst (parametriseret).
+// Kaster ved fejl, så ledger-linjerne aldrig står uden bilag. Returnerer [jou_id, voucher_no].
+function journal_insert($conn, string $date, string $text, ?string $type = null, ?int $voucher = null, ?int $proj = null, ?string $currency = null): array {
+    $voucher = $voucher ?? next_voucher_no($conn);
+    $row = ['jou_date' => $date, 'jou_text' => $text, 'voucher_no' => $voucher,
+            'currency' => ($currency !== null && $currency !== '') ? $currency : (string)setting('currency', 'DKK')];
+    if ($type !== null && $type !== '') $row['trans_type'] = $type;
+    if ($proj !== null && $proj > 0) $row['proj_id'] = $proj;
+    if (db_has_column($conn, 'journal', 'created_by')) $row['created_by'] = (int)($_SESSION['user_id'] ?? 0);
+    $ok = DB::insert($conn, 'journal', $row);
+    $id = $ok ? (int)DB::insert_id($conn) : 0;
+    if ($id <= 0) {
+        $msg = function_exists('lang') ? lang('@Could not create the journal entry:') : 'Could not create the journal entry:';
+        throw new Exception($msg . ' ' . DB::error($conn));
     }
-    if (!$has) return ['col' => '', 'val' => ''];
-    return ['col' => ', created_by', 'val' => ', ' . (int)($_SESSION['user_id'] ?? 0)];
+    return [$id, (int)$voucher];
 }
 
 // Fælles, hulfrit bilagsnummer (voucher_no) på tværs af ALLE posteringstyper
@@ -1092,15 +1173,7 @@ function journal_created_by_sql($conn): array {
 // gracefult tilbage til et best-effort MAX+1 hvis migrationen (db-setup/
 // migrate_voucher_counter.php) ikke er kørt endnu, ligesom ledger_post().
 function next_voucher_no($conn) {
-    static $has_counter = null;
-    if ($has_counter === null) {
-        if (DB::is_sqlite()) {
-            $res = DB::query($conn, "SELECT name FROM sqlite_master WHERE type='table' AND name='voucher_counter'");
-        } else {
-            $res = DB::query($conn, "SHOW TABLES LIKE 'voucher_counter'");
-        }
-        $has_counter = ($res && DB::num_rows($res) > 0);
-    }
+    $has_counter = db_has_table($conn, 'voucher_counter');
 
     if (!$has_counter) {
         return _voucher_fallback_max($conn) + 1;
@@ -1112,11 +1185,8 @@ function next_voucher_no($conn) {
         DB::insert($conn, 'voucher_counter', ['id' => 1, 'next_no' => _voucher_fallback_max($conn) + 1]);
     }
 
-    // UPDATE'en tager en rækkelås (MySQL InnoDB) / eksklusiv skrivelås (SQLite)
-    // inden for den kaldende transaktion, så to samtidige posteringer aldrig
-    // kan få samme nummer.
-    // RETTET: et allerede brugt bilagsnummer (fx efter import eller en nulstillet tæller) blev udstedt igen - to
-    // bilag med samme nummer. Et brugt nummer springes over (samme værn som next_invoice_no()).
+    // UPDATE'en tager en rækkelås (MySQL InnoDB) / eksklusiv skrivelås (SQLite) inden for den kaldende transaktion, så
+    // to samtidige posteringer aldrig får samme nummer. Et allerede brugt nummer (import, nulstillet tæller) springes over.
     for ($guard = 0; $guard < 3; $guard++) {
         DB::query($conn, "UPDATE voucher_counter SET next_no = next_no + 1 WHERE id = 1");
         $row = DB::fetch_assoc(DB::query($conn, "SELECT next_no FROM voucher_counter WHERE id = 1"));
@@ -1146,15 +1216,7 @@ function _voucher_fallback_max($conn) {
 // (invoice_no_counter) så de to nummerserier ikke blander sig. Fundet ved en
 // faktura-/fakturaflow-gennemgang.
 function next_invoice_no($conn) {
-    static $has_counter = null;
-    if ($has_counter === null) {
-        if (DB::is_sqlite()) {
-            $res = DB::query($conn, "SELECT name FROM sqlite_master WHERE type='table' AND name='invoice_no_counter'");
-        } else {
-            $res = DB::query($conn, "SHOW TABLES LIKE 'invoice_no_counter'");
-        }
-        $has_counter = ($res && DB::num_rows($res) > 0);
-    }
+    $has_counter = db_has_table($conn, 'invoice_no_counter');
 
     if (!$has_counter) {
         return _invoice_no_fallback_max($conn) + 1;
@@ -1169,9 +1231,7 @@ function next_invoice_no($conn) {
         DB::insert($conn, 'invoice_no_counter', ['id' => 1, 'next_no' => $start]);
     }
 
-    // RETTET: tælleren tjekkede ikke om nummeret allerede var brugt - fakturaer med numre der er kommet ind uden om
-    // den (import, demo-data, en ændret startværdi) ville give DUBLEREDE fakturanumre, når tælleren nåede dertil.
-    // Et brugt nummer springes nu over: tælleren rykkes forbi det højeste eksisterende nummer.
+    // Et allerede brugt nummer (import, demodata, ændret startværdi) springes over: tælleren rykkes forbi det højeste.
     for ($guard = 0; $guard < 3; $guard++) {
         // Samme atomiske UPDATE-mønster som next_voucher_no().
         DB::query($conn, "UPDATE invoice_no_counter SET next_no = next_no + 1 WHERE id = 1");
@@ -1194,15 +1254,7 @@ function _invoice_no_fallback_max($conn) {
 // (credit_note_no_counter) - samme atomiske mønster som next_invoice_no ovenfor - så kreditnotaer og almindelige
 // fakturaer aldrig deler numre.
 function next_credit_note_no($conn) {
-    static $has_counter = null;
-    if ($has_counter === null) {
-        if (DB::is_sqlite()) {
-            $res = DB::query($conn, "SELECT name FROM sqlite_master WHERE type='table' AND name='credit_note_no_counter'");
-        } else {
-            $res = DB::query($conn, "SHOW TABLES LIKE 'credit_note_no_counter'");
-        }
-        $has_counter = ($res && DB::num_rows($res) > 0);
-    }
+    $has_counter = db_has_table($conn, 'credit_note_no_counter');
 
     if (!$has_counter) {
         return null; // migration ikke kørt endnu - stille degradering, samme mønster som andre nyere kolonner
@@ -1211,7 +1263,7 @@ function next_credit_note_no($conn) {
     $row = DB::fetch_assoc(DB::query($conn, "SELECT next_no FROM credit_note_no_counter WHERE id = 1"));
     $cn_max = fn() => (int)(DB::fetch_row(DB::query($conn, "SELECT MAX(credit_note_no) FROM invoices"))[0] ?? 0);
     if (!$row) {
-        // RETTET: startede altid ved 1 - også når der allerede fandtes kreditnotaer (dublerede kreditnotanumre)
+        // Starter efter den højeste eksisterende kreditnota.
         DB::insert($conn, 'credit_note_no_counter', ['id' => 1, 'next_no' => $cn_max() + 1]);
     }
 
@@ -1238,18 +1290,7 @@ function next_credit_note_no($conn) {
 // aging_report.php/index.php/project_view.php/reconcile_list.php/recurring_invoices.php/reminder_action.php/reminders.php/subledger_reconciliation.php
 // for de øvrige kaldesteder, alle rettet i samme runde.
 function invoice_lines_has_discount_col($conn): bool {
-    static $has = null;
-    if ($has === null) {
-        $has = false;
-        if (DB::is_sqlite()) {
-            $dcc = DB::query($conn, "PRAGMA table_info(invoice_lines)");
-            if ($dcc) { while ($dccr = DB::fetch_assoc($dcc)) { if ($dccr['name'] === 'discount_pct') { $has = true; break; } } }
-        } else {
-            $dcc = DB::query($conn, "SHOW COLUMNS FROM invoice_lines LIKE 'discount_pct'");
-            $has = ($dcc && DB::num_rows($dcc) > 0);
-        }
-    }
-    return $has;
+    return db_has_column($conn, 'invoice_lines', 'discount_pct');
 }
 
 // Returnerer SQL-fragmentet der ganger et linjebeløb ned med rabatten - eller
@@ -1266,88 +1307,76 @@ function invoice_discount_sql($conn, string $prefix = ''): string {
 // expense-rækkens egne account_id/amount/vat_rate, så en kaldende funktion aldrig behøver et separat if/else for
 // "har linjer eller ej".
 function expense_lines_has_table($conn): bool {
-    static $has = null;
-    if ($has === null) {
-        if (DB::is_sqlite()) {
-            $r = DB::query($conn, "SELECT name FROM sqlite_master WHERE type='table' AND name='expense_lines'");
-            $has = ($r && DB::fetch_assoc($r)) ? true : false;
-        } else {
-            $r = DB::query($conn, "SHOW TABLES LIKE 'expense_lines'");
-            $has = ($r && DB::num_rows($r) > 0);
-        }
-    }
-    return $has;
+    return db_has_table($conn, 'expense_lines');
 }
 
 function expense_get_lines($conn, int $exp_id): array {
-    $rows = [];
-    if (expense_lines_has_table($conn)) {
-        $res = DB::query($conn, "SELECT account_id, amount, line_vat_rate, description FROM expense_lines WHERE exp_id = $exp_id ORDER BY line_id ASC");
-        if ($res) { while ($r = DB::fetch_assoc($res)) { $rows[] = $r; } }
-    }
-    if (empty($rows)) {
-        $exp = DB::fetch_assoc(DB::query($conn, "SELECT account_id, amount, vat_rate FROM expenses WHERE exp_id = $exp_id"));
-        if (!$exp) return [];
-        $rows = [['account_id' => $exp['account_id'], 'amount' => $exp['amount'], 'line_vat_rate' => $exp['vat_rate'], 'description' => null]];
+    return expense_get_lines_many($conn, [$exp_id])[$exp_id] ?? [];
+}
+
+// expense_get_lines() for mange udgifter i få opslag (lister og momsafstemning gik før to-tre opslag pr. udgift).
+// Returnerer [exp_id => linjer]; en udgift der ikke findes, er ikke med.
+function expense_get_lines_many($conn, array $exp_ids): array {
+    $exp_ids = array_values(array_unique(array_filter(array_map('intval', $exp_ids), fn($i) => $i > 0)));
+    $raw = [];
+    foreach (array_chunk($exp_ids, 500) as $chunk) {
+        $in = implode(',', $chunk);
+        if (expense_lines_has_table($conn)) {
+            $res = DB::query($conn, "SELECT exp_id, account_id, amount, line_vat_rate, description FROM expense_lines WHERE exp_id IN ($in) ORDER BY exp_id, line_id ASC");
+            if ($res) { while ($r = DB::fetch_assoc($res)) { $raw[(int)$r['exp_id']][] = $r; } }
+        }
+        // En udgift uden linjer er én linje på udgiftens egen konto
+        $missing = array_values(array_filter($chunk, fn($i) => !isset($raw[$i])));
+        if ($missing) {
+            $res = DB::query($conn, "SELECT exp_id, account_id, amount, vat_rate FROM expenses WHERE exp_id IN (" . implode(',', $missing) . ")");
+            if ($res) { while ($exp = DB::fetch_assoc($res)) {
+                $raw[(int)$exp['exp_id']] = [['account_id' => $exp['account_id'], 'amount' => $exp['amount'], 'line_vat_rate' => $exp['vat_rate'], 'description' => null]];
+            } }
+        }
     }
 
     // Løs hver linjes momssats: linjens egen, ellers dens konto standardsats
     // (samme "pr.-post override, ellers kontoens standard"-mønster som
     // expenses.vat_rate/accounts.vat_rate allerede brugte for én-konto-udgifter).
-    $result = [];
-    foreach ($rows as $r) {
-        $acc_id = (int)$r['account_id'];
-        $gross  = (float)$r['amount'];
-        $rate   = (isset($r['line_vat_rate']) && $r['line_vat_rate'] !== null && $r['line_vat_rate'] !== '') ? (float)$r['line_vat_rate'] : null;
-        if ($rate === null) {
-            $acc_row = DB::fetch_assoc(DB::query($conn, "SELECT vat_rate, acc_type FROM accounts WHERE acc_id = $acc_id"));
-            // (en salgskonto uden sats har landets standardsats, som på fakturaen og i bankafstemningen)
-            $rate = ($acc_row && $acc_row['vat_rate'] === null && $acc_row['acc_type'] === 'income') ? tc_vat_std_rate() : (float)($acc_row['vat_rate'] ?? 0);
+    $acc_cache = [];
+    $out = [];
+    foreach ($exp_ids as $exp_id) {
+        if (!isset($raw[$exp_id])) continue;
+        $result = [];
+        foreach ($raw[$exp_id] as $r) {
+            $acc_id = (int)$r['account_id'];
+            $gross  = (float)$r['amount'];
+            $rate   = (isset($r['line_vat_rate']) && $r['line_vat_rate'] !== null && $r['line_vat_rate'] !== '') ? (float)$r['line_vat_rate'] : null;
+            if ($rate === null) {
+                if (!array_key_exists($acc_id, $acc_cache)) $acc_cache[$acc_id] = DB::fetch_assoc(DB::query($conn, "SELECT vat_rate, acc_type FROM accounts WHERE acc_id = $acc_id")) ?: null;
+                $acc_row = $acc_cache[$acc_id];
+                // (en salgskonto uden sats har landets standardsats, som på fakturaen og i bankafstemningen)
+                $rate = ($acc_row && $acc_row['vat_rate'] === null && $acc_row['acc_type'] === 'income') ? tc_vat_std_rate() : (float)($acc_row['vat_rate'] ?? 0);
+            }
+            $vat = ($rate > 0) ? round($gross * $rate / (100 + $rate), 2) : 0.0;
+            $net = round($gross - $vat, 2);
+            // Omvendt betalingspligt (EU-køb m.m.): fakturaen er uden moms, så beløbet er netto. Momsen beregnes oven i
+            // og bogføres både som skyldig (rc_acc) og som købsmoms - rc_vat, uden at ændre betalingen. Se tc_vat_rc_info().
+            $rc = tc_vat_rc_info($conn, $acc_id);
+            $rc_vat = 0.0;
+            if ($rc) { $vat = 0.0;  $net = $gross;  $rate = 0.0;  $rc_vat = round($gross * $rc['rate'] / 100, 2); }
+            $result[] = ['account_id' => $acc_id, 'gross' => $gross, 'vat_rate' => $rate, 'vat' => $vat, 'net' => $net, 'description' => $r['description'] ?? null,
+                         'rc_vat' => $rc_vat, 'rc_acc' => $rc ? $rc['acc'] : 0, 'rc_type' => $rc ? $rc['type'] : null];
         }
-        $vat = ($rate > 0) ? round($gross * $rate / (100 + $rate), 2) : 0.0;
-        $net = round($gross - $vat, 2);
-        // Omvendt betalingspligt (EU-køb m.m.): fakturaen er uden moms, så beløbet er netto. Momsen beregnes oven i
-        // og bogføres både som skyldig (rc_acc) og som købsmoms - rc_vat, uden at ændre betalingen. Se tc_vat_rc_info().
-        $rc = tc_vat_rc_info($conn, $acc_id);
-        $rc_vat = 0.0;
-        if ($rc) { $vat = 0.0;  $net = $gross;  $rate = 0.0;  $rc_vat = round($gross * $rc['rate'] / 100, 2); }
-        $result[] = ['account_id' => $acc_id, 'gross' => $gross, 'vat_rate' => $rate, 'vat' => $vat, 'net' => $net, 'description' => $r['description'] ?? null,
-                     'rc_vat' => $rc_vat, 'rc_acc' => $rc ? $rc['acc'] : 0, 'rc_type' => $rc ? $rc['type'] : null];
+        $out[$exp_id] = $result;
     }
-    return $result;
+    return $out;
 }
 
 // NYT: "Slet" på en kunde/leverandør er nu en gendannelig blødsletning (deleted_at) - se
 // db-setup/migrate_trash_bin.php/trash_bin.php. Stille degraderet til "vis alle" (tom streng) hvis migrationen
 // ikke er kørt endnu.
 function customers_active_filter($conn, string $prefix = ''): string {
-    static $has = null;
-    if ($has === null) {
-        if (DB::is_sqlite()) {
-            $r = DB::query($conn, "PRAGMA table_info(customers)");
-            $has = false;
-            if ($r) { while ($row = DB::fetch_assoc($r)) { if ($row['name'] === 'deleted_at') { $has = true; break; } } }
-        } else {
-            $r = DB::query($conn, "SHOW COLUMNS FROM customers LIKE 'deleted_at'");
-            $has = ($r && DB::num_rows($r) > 0);
-        }
-    }
-    return $has ? "{$prefix}deleted_at IS NULL" : "1=1";
+    return db_has_column($conn, 'customers', 'deleted_at') ? "{$prefix}deleted_at IS NULL" : "1=1";
 }
 
 function suppliers_active_filter($conn, string $prefix = ''): string {
-    static $has = null;
-    if ($has === null) {
-        if (DB::is_sqlite()) {
-            $r = DB::query($conn, "PRAGMA table_info(suppliers)");
-            $has = false;
-            if ($r) { while ($row = DB::fetch_assoc($r)) { if ($row['name'] === 'deleted_at') { $has = true; break; } } }
-        } else {
-            $r = DB::query($conn, "SHOW COLUMNS FROM suppliers LIKE 'deleted_at'");
-            $has = ($r && DB::num_rows($r) > 0);
-        }
-    }
-    return $has ? "{$prefix}deleted_at IS NULL" : "1=1";
+    return db_has_column($conn, 'suppliers', 'deleted_at') ? "{$prefix}deleted_at IS NULL" : "1=1";
 }
 
 function invoice_dkk_totals($conn, int $inv_id): array {
@@ -1371,6 +1400,22 @@ function invoice_dkk_totals($conn, int $inv_id): array {
     $total_incl = round($total_excl + $total_vat, 2);
 
     return ['excl' => $total_excl, 'vat' => $total_vat, 'incl' => $total_incl, 'exch_rate' => $exch_rate];
+}
+
+// invoice_dkk_totals() for mange fakturaer i ét opslag (før to opslag pr. faktura) - samme afrunding: først i fakturaens
+// valuta, så omregnet. $where er en betingelse på fakturaerne (alias i). Returnerer [inv_id => samme felter].
+function invoice_dkk_totals_many($conn, string $where): array {
+    $disc = invoice_discount_sql($conn, 'l.');
+    $out = [];
+    $res = DB::query($conn, "SELECT i.inv_id, i.exch_rate, COALESCE(SUM(l.quantity * l.price_each $disc), 0) AS net,
+            COALESCE(SUM(l.quantity * l.price_each $disc * l.line_vat_rate / 100.0), 0) AS vat
+        FROM invoices i LEFT JOIN invoice_lines l ON l.inv_id = i.inv_id WHERE $where GROUP BY i.inv_id, i.exch_rate");
+    while ($res && ($r = DB::fetch_assoc($res))) {
+        $excl = round((float)$r['net'], 2);  $vat = round((float)$r['vat'], 2);  $rate = (float)($r['exch_rate'] ?? 0);
+        if ($rate > 0) { $excl = round($excl * $rate, 2);  $vat = round($vat * $rate, 2); }
+        $out[(int)$r['inv_id']] = ['excl' => $excl, 'vat' => $vat, 'incl' => round($excl + $vat, 2), 'exch_rate' => $rate];
+    }
+    return $out;
 }
 
 // DELVIS KREDITNOTA: en faktura der kun er krediteret for en del, beholder sin status (sendt/betalt) - det kunden
@@ -1399,14 +1444,26 @@ function invoice_fees_sql($conn, string $alias = 'i'): string {
 }
 // Det åbne beløb på en faktura (DKK): total + kreditnotaer + rykkergebyrer - betalinger
 function invoice_open_dkk($conn, int $inv_id): float {
-    $paid = DB::fetch_assoc(DB::query($conn, "SELECT COALESCE(SUM(amount), 0) AS paid FROM invoice_payments WHERE inv_id = $inv_id"));
+    $paid = DB::fetch_assoc(DB::query($conn, "SELECT COALESCE(SUM(amount), 0) AS paid FROM invoice_payments WHERE inv_id = $inv_id OR inv_id IN (SELECT ci.inv_id FROM invoices ci WHERE ci.credit_ref = $inv_id)"));      // (som invoice_paid_sql())
     return round(invoice_dkk_totals($conn, $inv_id)['incl'] + invoice_credited_dkk($conn, $inv_id) + invoice_fees_dkk($conn, $inv_id) - (float)($paid['paid'] ?? 0), 2);
 }
 // Samme kreditnotabeløb som et SQL-udtryk til lister (fakturaen har alias $alias)
 function invoice_credited_sql($conn, string $alias = 'i'): string {
-    $disc = invoice_discount_sql($conn, 'cl.');
-    return "(SELECT COALESCE(SUM(cl.quantity * cl.price_each $disc * (100 + cl.line_vat_rate) / 100.0 * COALESCE(NULLIF(ci.exch_rate, 0), 1)), 0)"
-         . " FROM invoices ci JOIN invoice_lines cl ON cl.inv_id = ci.inv_id WHERE ci.credit_ref = $alias.inv_id)";
+    return "(SELECT COALESCE(SUM(" . invoice_incl_sql($conn, 'ci') . "), 0) FROM invoices ci WHERE ci.credit_ref = $alias.inv_id)";
+}
+// Et beløb afrundet til $dec decimaler som PHP's round() - på SQLite via tc_round() (se forbindelsen ovenfor)
+function sql_round(string $expr, int $dec = 2): string {
+    return (DB::is_sqlite() ? 'tc_round(' : 'ROUND(') . $expr . ', ' . $dec . ')';
+}
+// Fakturaen $alias' total inkl. moms i bogføringsvalutaen, afrundet PRÆCIS som ved bogføringen (invoice_dkk_totals():
+// netto og moms hver for sig til øre i fakturaens valuta, så x kurs og igen til øre). Uden afrundingen gik summen
+// over mange fakturaer fra debitorkontoen (33,33 + 25 % moms = 41,6625 her, 41,66 bogført).
+function invoice_incl_sql($conn, string $alias = 'i'): string {
+    $disc = invoice_discount_sql($conn, 'tl.');
+    $x    = "COALESCE(NULLIF($alias.exch_rate, 0), 1)";
+    $net  = "(SELECT COALESCE(SUM(tl.quantity * tl.price_each $disc), 0) FROM invoice_lines tl WHERE tl.inv_id = $alias.inv_id)";
+    $vat  = "(SELECT COALESCE(SUM(tl.quantity * tl.price_each $disc * tl.line_vat_rate / 100.0), 0) FROM invoice_lines tl WHERE tl.inv_id = $alias.inv_id)";
+    return "(" . sql_round(sql_round($net) . " * $x") . " + " . sql_round(sql_round($vat) . " * $x") . ")";
 }
 
 // ÅBNE FAKTURAER - den ene definition alle lister og rapporter bruger (før havde hver side sin egen kopi af formlen og sit
@@ -1415,17 +1472,63 @@ function invoice_credited_sql($conn, string $alias = 'i'): string {
 //   invoice_total_sql = linjer inkl. moms x kurs + kreditnotaer (negative) + bogførte rykkergebyrer
 //   invoice_paid_sql  = registrerede betalinger
 //   invoice_open_sql  = total - betalt (negativt = kunden har penge til gode)
-function invoice_total_sql($conn, string $alias = 'i'): string {
-    $disc = invoice_discount_sql($conn, 'tl.');
-    return "((SELECT COALESCE(SUM(tl.quantity * tl.price_each $disc * (100 + tl.line_vat_rate) / 100.0), 0) FROM invoice_lines tl WHERE tl.inv_id = $alias.inv_id)"
-         . " * COALESCE(NULLIF($alias.exch_rate, 0), 1) + " . invoice_credited_sql($conn, $alias) . " + " . invoice_fees_sql($conn, $alias) . ")";
+// Tilbuddets total inkl. moms, afrundet som på tilbuddet (quote_view.php: netto og moms hver for sig) - listen og
+// opfølgningsmailen viste ellers en øre mere end selve tilbuddet
+function quote_incl_sql(string $alias = 'q'): string {
+    $net = "(SELECT COALESCE(SUM(ql.quantity * ql.price_each), 0) FROM quote_lines ql WHERE ql.quote_id = $alias.quote_id)";
+    $vat = "(SELECT COALESCE(SUM(ql.quantity * ql.price_each * ql.line_vat_rate / 100.0), 0) FROM quote_lines ql WHERE ql.quote_id = $alias.quote_id)";
+    return "(" . sql_round($net) . " + " . sql_round($vat) . ")";
 }
+function invoice_total_sql($conn, string $alias = 'i'): string {
+    return "(" . invoice_incl_sql($conn, $alias) . " + " . invoice_credited_sql($conn, $alias) . " + " . invoice_fees_sql($conn, $alias) . ")";
+}
+// En tilbagebetaling til kunden registreres på kreditnotaen (bankafstemningen) - den hører med til originalens betalinger.
+// Før stod originalen efter en tilbagebetaling stadig med det tilbagebetalte som "til gode", og debitorafstemningen afveg.
+// (to separate summer: med "inv_id = x OR inv_id IN (SELECT ... credit_ref = x)" blev underforespørgslen kørt for HVER
+// betalingsrække for hver faktura - 3.000 fakturaer tog over 5 minutter)
 function invoice_paid_sql(string $alias = 'i'): string {
-    return "(SELECT COALESCE(SUM(tp.amount), 0) FROM invoice_payments tp WHERE tp.inv_id = $alias.inv_id)";
+    return "((SELECT COALESCE(SUM(tp.amount), 0) FROM invoice_payments tp WHERE tp.inv_id = $alias.inv_id)"
+         . " + (SELECT COALESCE(SUM(tcp.amount), 0) FROM invoices cp JOIN invoice_payments tcp ON tcp.inv_id = cp.inv_id WHERE cp.credit_ref = $alias.inv_id))";
 }
 function invoice_open_sql($conn, string $alias = 'i'): string {
     return "(" . invoice_total_sql($conn, $alias) . " - " . invoice_paid_sql($alias) . ")";
 }
+// Et projekts posteringer fra hovedbogen, der ikke kommer fra en faktura eller udgift (dem tæller projektet fra deres egne
+// tabeller): Diverse posteringer, afskrivninger, lønbilag, periodiseringer (og deres annullering) - kun på resultatkonti.
+// Hovedbogens fortegn: + på en udgiftskonto = omkostning, - på en indtægtskonto = indtægt. Brug: SELECT ... FROM + WHERE.
+function project_ledger_sql(string $proj_expr): string {
+    return "ledger pl JOIN journal pj ON pj.jou_id = pl.jou_id JOIN accounts pa ON pa.acc_id = pl.acc_id
+            WHERE pj.proj_id = $proj_expr AND pj.trans_type IN ('manual', 'depreciation', 'cancellation', 'payroll', 'accrual') AND pa.acc_type IN ('income', 'expense')";
+}
+
+// Findes en bankregel med samme mønster? Uden hensyn til store/små bogstaver - også æøå, som matchningen (mb_stripos)
+function bank_rule_exists($conn, string $pattern): bool {
+    $want = mb_strtolower(trim($pattern));
+    $res = DB::query($conn, "SELECT pattern FROM bank_match_rules");
+    while ($res && ($r = DB::fetch_row($res))) if (mb_strtolower(trim((string)$r[0])) === $want) return true;
+    return false;
+}
+
+// Et lønbilags tekst ("Løn 2026-10: navn") er fortrolig som resten af lønmodulet (niveau 3) - andre ser kun "Løn"
+function journal_text_for_viewer(?string $text, ?string $trans_type): string {
+    if ($trans_type === 'payroll' && (int)($_SESSION['user_level'] ?? 0) < 3) return lang('@Salary (confidential)');
+    return (string)$text;
+}
+
+// En udgifts dele pr. projekt: en delt udgift (expense_lines) med hver linjes projekt - ellers udgiftens eget - og en
+// udgift uden linjer som én del. Kolonner: exp_id, part_proj, part_amount, part_acc, part_desc + udgiftens exp_date,
+// exp_type, is_cancelled, voucher_no, supplier, description. Brug: SELECT ... FROM (expense_parts_sql($conn)) ep WHERE ...
+function expense_parts_sql($conn): string {
+    $cols = 'e.exp_id, e.exp_date, e.exp_type, e.is_cancelled, e.voucher_no, e.supplier, e.description';
+    if (!db_has_table($conn, 'expense_lines')) return "SELECT $cols, e.proj_id AS part_proj, e.amount AS part_amount, e.account_id AS part_acc, NULL AS part_desc FROM expenses e";
+    $lp = db_has_column($conn, 'expense_lines', 'proj_id') ? 'COALESCE(NULLIF(el.proj_id, 0), e.proj_id)' : 'e.proj_id';
+    return "SELECT $cols, $lp AS part_proj, el.amount AS part_amount, el.account_id AS part_acc, el.description AS part_desc
+              FROM expenses e JOIN expense_lines el ON el.exp_id = e.exp_id
+            UNION ALL
+            SELECT $cols, e.proj_id AS part_proj, e.amount AS part_amount, e.account_id AS part_acc, NULL AS part_desc
+              FROM expenses e WHERE NOT EXISTS (SELECT 1 FROM expense_lines x WHERE x.exp_id = e.exp_id)";
+}
+
 // De fakturaer der kan have et restbeløb: bogførte originaler (ikke kladder, ikke kreditnotaerne selv - de indgår i
 // originalens total). Status alene siger ikke om der er noget åbent: 'credited' kan stadig skylde et gebyr eller have
 // en betaling der skal tilbage, og 'paid' kan være overbetalt. Brug "... AND " . invoice_open_sql(...) . " > 0.01" for
@@ -1442,15 +1545,7 @@ function invoice_open_where(string $alias = 'i'): string {
 // samme ved oprettelse - et tilbud er intet regnskabsdokument, så der er
 // ingen tilsvarende juridisk grund til at vente.
 function next_quote_no($conn) {
-    static $has_counter = null;
-    if ($has_counter === null) {
-        if (DB::is_sqlite()) {
-            $res = DB::query($conn, "SELECT name FROM sqlite_master WHERE type='table' AND name='quote_no_counter'");
-        } else {
-            $res = DB::query($conn, "SHOW TABLES LIKE 'quote_no_counter'");
-        }
-        $has_counter = ($res && DB::num_rows($res) > 0);
-    }
+    $has_counter = db_has_table($conn, 'quote_no_counter');
 
     if (!$has_counter) {
         $mq = DB::fetch_assoc(DB::query($conn, "SELECT MAX(quote_no) AS m FROM quotes"));
@@ -1479,47 +1574,17 @@ function next_quote_no($conn) {
 // -----------------------------------------------------------------------
 // DB-NIVEAU APPEND-ONLY PÅ HOVEDBOGEN (bogføringsloven)
 // -----------------------------------------------------------------------
-// Delt mellem db-setup/migrate_append_only_ledger.php (eksisterende
-// installationer) og create_all_tables.core.php (friske installationer),
-// så de to steder ikke kan glide fra hinanden. Se migrate_append_only_
-// ledger.php's egen, udførlige kommentar for den fulde begrundelse for
-// hvert enkelt tjek. Bevidst "best effort" - kaster ALDRIG en fejl videre,
-// da fraværet af triggere ikke må forhindre selve installationen/
-// migrationen i at gennemføre (PHP-lagets tjek er stadig det primære værn).
-// RETTET 2026-08-20 (fundet under den systematiske migrations-gennemgang
-// efter migration_credit.php's flerlagsfejl): returnerede FØR kun et
-// heltal (antal oprettet). Kaldende kode (migrate_append_only_ledger.php)
-// tolkede "0" som "alle findes allerede" - men 0 kunne LIGE SÅ GODT betyde
-// "alle 4 forsøg fejlede stille" (fx manglende TRIGGER-rettighed, ikke
-// ualmindeligt på delt hosting) - fejlen forsvandt kun i PHP's egen
-// error_log, usynlig for den admin der kører migrationen. Returnerer nu et
-// array med både antal oprettet OG en liste over hvad der reelt fejlede,
-// så kaldende kode kan vise en ærlig besked i stedet for en falsk
-// "allerede anvendt".
+// Delt mellem db-setup/migrate_append_only_ledger.php og create_all_tables.core.php, så de ikke glider fra
+// hinanden. "Best effort" - kaster aldrig videre (PHP-laget er det primære værn). Returnerer både antal oprettede
+// og hvad der fejlede (fx manglende TRIGGER-rettighed på delt hosting), så migrationen kan vise det ærligt.
 function create_append_only_triggers($conn): array {
     global $pdo, $db_type;
     $created = 0;
     $failed = [];
 
-    // NYT: to tilføjelser til denne allerede eksisterende funktion: (a) trg_expenses_*-triggerne nedenfor - "ingen
-    // database-trigger på expenses"-hullet. expense_edit.php havde allerede PRÆCIS samme felt-begrænsning i
-    // PHP-laget (beløb/konto/dato/type låst, kun leverandør/beskrivelse/projekt frit redigerbart på en bogført
-    // udgift) - denne trigger håndhæver nu DEN SAMME, allerede besluttede politik på selve databaseniveauet, samme
-    // mønster som journal/ledger allerede fik 2026-08-20.
-    // RETTET SAMTIDIG: funktionen sprang FØR enhver trigger allerede fundet ved navn helt over (både SQLite- og
-    // MySQL-grenen) - en ÆNDRET trigger-definition (som netop journal-opdateringen her) ville derfor ALDRIG slå
-    // igennem på en installation, der allerede havde den gamle udgave oprettet, uanset hvor mange gange
-    // migrationen blev kørt igen. Ubetinget DROP+CREATE (samme to kald, blot uden "spring over hvis
-    // findes"-tjekket foran) gør funktionen reelt idempotent OGSÅ ved fremtidige definitionsændringer, ikke kun
-    // ved førstegangsoprettelse.
-    $journal_has_created_by = false;
-    if (DB::is_sqlite()) {
-        $res = DB::query($conn, "PRAGMA table_info(journal)");
-        if ($res) { while ($r = DB::fetch_assoc($res)) { if (strtolower($r['name']) === 'created_by') { $journal_has_created_by = true; break; } } }
-    } else {
-        $res = DB::query($conn, "SHOW COLUMNS FROM journal LIKE 'created_by'");
-        $journal_has_created_by = ($res && DB::num_rows($res) > 0);
-    }
+    // Også trg_expenses_*: samme feltlås på en bogført udgift som expense_edit.php (beløb/konto/dato/type).
+    // Ubetinget DROP+CREATE, så en ændret trigger-definition slår igennem ved en ny kørsel.
+    $journal_has_created_by = db_has_column($conn, 'journal', 'created_by');
 
     if ($db_type === 'sqlite') {
         $jou_created_by_chk = $journal_has_created_by ? " OR NEW.created_by IS NOT OLD.created_by" : "";
@@ -1626,18 +1691,8 @@ function create_append_only_triggers($conn): array {
                 END IF; END",
         ];
         foreach ($triggers as $name => $sql) {
-            // RETTET: denne løkke havde INGEN try/catch, i modsætning til SQLite-grenen ovenfor - stod derfor i
-            // direkte modstrid med funktionens egen "kaster ALDRIG en fejl videre"-kontrakt lige herover. Siden
-            // PHP 8.1 KASTER mysqli_query m.fl. en mysqli_sql_exception ved fejl i stedet for at returnere false
-            // (bekræftet direkte, samme rodårsag som de to andre rettelser) - og den helt konkrete fejl
-            // kommentaren selv nævner ("manglende TRIGGER-rettighed, ikke ualmindeligt på delt hosting") ville
-            // derfor have væltet HELE create_all_tables_for/en frisk MySQL-installation, i stedet for blot at
-            // springe triggerne over som tilsigtet.
+            // try/catch: mysqli kaster siden PHP 8.1 - en manglende TRIGGER-rettighed må ikke vælte installationen.
             try {
-                // RETTET (se funktionens egen kommentar foroven): "SHOW TRIGGERS... hvis findes, spring
-                // over"-tjekket er fjernet - DROP+CREATE køres nu ubetinget hver gang, så en ÆNDRET
-                // trigger-definition (fx journal-opdateringens nye created_by-tjek) rent faktisk slår igennem ved
-                // en fornyet kørsel.
                 @mysqli_query($conn, "DROP TRIGGER IF EXISTS `$name`");
                 if (mysqli_query($conn, $sql)) {
                     $created++;
@@ -1655,21 +1710,9 @@ function create_append_only_triggers($conn): array {
     return ['created' => $created, 'failed' => $failed];
 }
 
-// RETTET (bruger-rapport "oversættelsesforslag er stadig blankt"): sporet til at INGEN af de tre steder i
-// projektet, der laver udgående HTTPS-curl-kald (translation_manager.php's OpenAI-kald, inc/help.lib.php's to
-// OpenAI-kald, inc/enablebanking.lib.php's bank-API-kald), satte CURLOPT_CAINFO - på en server/udviklingsmaskine
-// uden en systemkonfigureret CA-rodcertifikat-liste (bekræftet konkret her: både curl.cainfo og openssl.cafile er
-// ukommenteret/tomme i php.ini) fejler ETHVERT sådant kald med curl-fejl 60 ("unable to get local issuer
-// certificate"). translation_manager.php's egen getAiSuggestion fangede fejlen og faldt tavst tilbage til den
-// urørte engelske nøgle i stedet for et rigtigt AI-forslag - så det SÅ ud som om funktionen "virkede"
-// (success:true), men gav aldrig en reel oversættelse, hvilket brugeren oplevede som at forslaget "stadig er
-// blankt".
-// Fælles løsning: bundler selv en ajourført CA-rodcertifikat-liste (Mozillas, hentet fra curl.se/ca/cacert.pem,
-// samme kilde curl selv anbefaler) i inc/cacert.pem, og peger eksplicit på den her - så alle tre kaldssteder
-// virker uafhængigt af den underliggende servers php.ini, uanset om den kører på Windows (hvor dette langt fra er
-// ualmindeligt at mangle) eller Linux. tc_curl_init ligger i denne fil, fordi db_connect.inc.php er det ene
-// include, alle sider (og alle tre kaldssteder) reelt har til fælles - php2htm.lib.php er det ikke (se fx
-// bank_integration_connect.php).
+// CA-rodcertifikater bundlet i inc/cacert.pem (Mozillas, fra curl.se) - ellers fejler alle HTTPS-kald (OpenAI,
+// Enable Banking) med curl-fejl 60 på en server uden konfigureret CA-liste. Ligger her, fordi alle kaldssteder
+// inkluderer db_connect.inc.php.
 function tc_curl_init(string $url) {
     $ch = curl_init($url);
     $cacert = __DIR__ . '/cacert.pem';

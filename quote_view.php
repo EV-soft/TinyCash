@@ -1,4 +1,4 @@
-<?php # /quote_view.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /quote_view.php v:1.3.2 d:2026-11-24 i:evs
 # Tilbud/Ordrebekræftelse - visning til kunden (også det papir der bliver til PDF'en i mailen). Titlen skifter
 # mellem "TILBUD" og "ORDREBEKRÆFTELSE" efter status (ét dokument, ikke to skabeloner).
 # Designtilstand (bruger-anmodet): papiret består af blokke der kan flyttes, gøres bredere og skjules, gemt pr.
@@ -13,7 +13,7 @@ $quote_id = (int)($_GET['id'] ?? 0);
 $sql = "SELECT q.*, c.cust_name, c.cust_email, c.cust_address, c.cust_cvr
         FROM quotes q JOIN customers c ON q.cust_id = c.cust_id WHERE q.quote_id = $quote_id";
 $q = DB::fetch_assoc(DB::query($conn, $sql));
-if (!$q) redirect('quote_list.php', '@Not found - it may already have been deleted.', 'error');      // RETTET: hvid side med teksten "Faktura ikke fundet" for et tilbud
+if (!$q) redirect('quote_list.php', '@Not found - it may already have been deleted.', 'error');
 
 $s   = get_settings($conn);
 $cur = $s['currency'] ?? 'DKK';
@@ -31,7 +31,7 @@ htm_Header($doc_title . ' ' . $quote_no_display);
 showMenu();
 echo doc_design_css();
 doc_profile_banner($s);
-doc_toolbar_();
+doc_fields_begin();      // (knapperne i felterne "Blanket" og "Layout" - doc_fields_end() nedenfor)
 $status = $q['status'];
 if ($status === 'draft' || $status === 'sent') {
     htm_Button(icon:'fa-envelope', labl:'@Send via Mail', type:'info', attr:'onclick="generateAndSendQuote('.$quote_id.')" id="mailBtn" data-hint="'.lang('@Email this quote to the customer').'"');
@@ -55,17 +55,11 @@ if (in_array($status, ['accepted', 'converted'], true)) {      // (følgesedlen 
     htm_Button(icon:'fa-truck', labl:'@Delivery Note', type:'secondary', link:'delivery_note_view.php?quote='.$quote_id, attr:'data-hint="'.lang('@The delivery note for the goods - items and quantities without prices').'"');
 }
 htm_Button(icon:'fa-copy', labl:'@Duplicate Quote', type:'secondary', attr:'onclick="' . htm_confirm_js('@Create a new draft quote with the same customer and lines?', "tcPost('quote_duplicate.php?id=$quote_id')") . '" data-hint="'.lang('@Create a new draft with the same customer, lines and settings - useful for repeat quoting').'"');
-if ($lay['on']) {
-    htm_Button(icon:'fa-pencil-ruler', labl:'@Design Mode', type:'secondary', attr:'onclick="docToggleDesign()" id="qDesignBtn" data-hint="'.lang('@Move, resize and hide the blocks of the quote - saved in the quote layout shown').'"');
-}
 htm_Button(icon:'fa-print', labl:'@Print', type:'primary', attr:'onclick="window.print()" data-hint="'.lang('@Print this quote').'"');
 htm_Button(icon:'fa-arrow-left', labl:'@Back', type:'secondary', link:'quote_list.php', attr:'data-hint="'.lang('@Return to the quote list').'"');
-echo '</div>';
-if ($lay['on']) doc_layout_bar($lay['list'], $lay['id'], lang('@Show the quote with another layout - Design Mode moves the blocks of the layout shown here'));
+doc_fields_end($lay, 'qDesignBtn', lang('@Move, resize and hide the blocks of the quote - saved in the quote layout shown'), lang('@Show the quote with another layout - Design Mode moves the blocks of the layout shown here'));
 
-// RETTET: selve tilbuddet (papiret, som også bliver til PDF'en der mailes) blev altid vist på bogholderens sprog,
-// mens fakturaen følger kundens sprog (kundekortet). Samme midlertidige sprogskift som invoice_view.php - kun
-// papiret; knapperne ovenfor forbliver på bogholderens sprog. Gendannes straks efter papiret.
+// Papiret (også PDF'en) på kundens sprog, som invoice_view.php - knapperne forbliver på bogholderens sprog.
 $qv_lang = doc_customer_lang($conn, (int)$q['cust_id']);
 doc_lang_push($qv_lang);
 if ($qv_lang !== '') $doc_title = in_array($q['status'], ['accepted', 'converted'], true) ? lang('@Order Confirmation') : lang('@Quote');

@@ -1,4 +1,4 @@
-<?php # /db-setup/migrate_append_only_ledger.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /db-setup/migrate_append_only_ledger.php v:1.3.1 d:2026-11-20 i:evs
 // Skift til projektroden så auth.inc.php's CWD-relative includes ('inc/...')
 // virker når scriptet køres direkte fra db-setup/ (ellers 500).
 chdir(dirname(__DIR__));
@@ -30,7 +30,7 @@ header('Content-Type: text/plain; charset=utf-8');
    (samme dag), så en gendannelse ikke stille fjerner denne beskyttelse igen.
    ========================================================================== */
 
-echo "Motor: $db_type\n\n";
+echo (sprintf(lang('@Engine: %s'), $db_type) . "\n\n");
 
 // RETTET (samme sweep som create_append_only_triggers()'s egen rettelse,
 // se dens kommentar): "SHOW TRIGGERS" kan kaste en mysqli_sql_exception i
@@ -58,20 +58,21 @@ $failed  = $result['failed'];
 // Fejlen forsvandt kun i PHP's error_log, usynlig for admin. Viser nu de
 // faktiske fejl, hvis der er nogen, i stedet for en falsk "allerede anvendt".
 if ($created > 0) {
-    echo "[OK] $created ny(e) trigger(e) oprettet.\n";
+    echo ('[OK] ' . sprintf(lang('@%s new trigger(s) created.'), $created) . "\n");
 }
 if (!empty($failed)) {
-    echo "[FEJL] " . count($failed) . " trigger(e) KUNNE IKKE oprettes:\n";
+    $n_failed = count($failed);
+    echo ('[' . lang('@ERROR') . '] ' . sprintf(lang('@%s trigger(s) could NOT be created:'), $n_failed) . "\n");
     foreach ($failed as $name => $msg) {
         echo "  - $name: $msg\n";
     }
-    echo "Tjek at databasebrugeren har TRIGGER-rettigheden (almindeligt begrænset på delt hosting).\n";
+    echo (lang('@Check that the database user has the TRIGGER privilege (often restricted on shared hosting).') . "\n");
 } elseif ($created === 0) {
-    echo "[SPRUNGET OVER] Alle triggere findes allerede (var $before før kørsel).\n";
+    echo ('[' . lang('@SKIPPED') . '] ' . sprintf(lang('@All triggers already exist (%s before the run).'), $before) . "\n");
 }
 
-echo "\nFærdig. Bogførte poster i journal/ledger er nu beskyttet mod ændring/sletning på selve databaseniveauet, uanset adgangsvej.\n";
+echo ("\n" . lang('@Done. Posted entries in journal/ledger are now protected against changes/deletion at the database level itself, whatever the access path.') . "\n");
 if (!empty($failed)) {
-    echo "OBS: se fejlene ovenfor - beskyttelsen er IKKE fuldt aktiveret endnu.\n";
+    echo (lang('@NOTE: see the errors above - the protection is NOT fully active yet.') . "\n");
 }
 ?>

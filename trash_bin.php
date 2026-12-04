@@ -1,4 +1,4 @@
-<?php # /trash_bin.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /trash_bin.php v:1.3.2 d:2026-11-24 i:evs
 # NY FUNKTION (bruger-anmodet, "kan bogholderen ønske sig mere", runde 31):
 # "Slet" på en kunde/leverandør blev tidligere en permanent, uigenkaldelig
 # handling. Denne side lister alle blødslettede (deleted_at IS NOT NULL)
@@ -35,16 +35,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             $check_proj = DB::num_rows(DB::query($conn, "SELECT proj_id FROM projects WHERE cust_id = $id")) > 0;
             $quotes_res = @DB::query($conn, "SELECT quote_id FROM quotes WHERE cust_id = $id");
             $check_quotes = $quotes_res && DB::num_rows($quotes_res) > 0;
-            // RETTET: også faste fakturaer (en permanent sletning ville efterlade en skabelon uden kunde)
+            // (også faste fakturaer)
             $rec_res = @DB::query($conn, "SELECT recur_id FROM recurring_invoices WHERE cust_id = $id");
             if ($rec_res && DB::fetch_assoc($rec_res)) $check_quotes = true;
             if ($check_inv || $check_proj || $check_quotes) {
                 $err = lang('@Cannot permanently delete: this record is still linked to invoices, projects or quotes.');
             } else {
                 $old_row = DB::fetch_assoc(DB::query($conn, "SELECT * FROM customers WHERE cust_id = $id"));
-                // RETTET: kun en kunde der rent faktisk ligger i papirkurven kan slettes endeligt, og kundens
-                // kontaktpersoner (navn, e-mail, telefon) slettes med - de blev før liggende som forældreløse
-                // personoplysninger efter en "endelig" sletning (GDPR).
+                // Kun en kunde i papirkurven kan slettes endeligt, og kontaktpersonerne slettes med (GDPR).
                 $old_contacts = [];
                 $oc_res = @DB::query($conn, "SELECT * FROM customer_contacts WHERE cust_id = $id");
                 while ($oc_res && ($oc = DB::fetch_assoc($oc_res))) $old_contacts[] = $oc;
@@ -74,7 +72,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             }
         } elseif ($_POST['action'] === 'purge') {
             $check_exp = DB::num_rows(DB::query($conn, "SELECT exp_id FROM expenses WHERE supplier_id = $id")) > 0;
-            $rec_res = @DB::query($conn, "SELECT recur_id FROM recurring_expenses WHERE supplier_id = $id");      // RETTET: også faste udgifter
+            $rec_res = @DB::query($conn, "SELECT recur_id FROM recurring_expenses WHERE supplier_id = $id");      // (også faste udgifter)
             if ($rec_res && DB::fetch_assoc($rec_res)) $check_exp = true;
             // Også varemodtagelser: lagerbevægelsen er dokumentationen for hvem der leverede - leverandøren forsvandt fra den
             $sm_res = @DB::query($conn, "SELECT move_id FROM stock_movements WHERE supplier_id = $id LIMIT 1");

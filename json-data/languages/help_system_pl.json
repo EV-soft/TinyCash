@@ -1,80 +1,71 @@
 {
     "index.php": [
-        "<h3>Pomoc dotycząca przeglądu pulpitu nawigacyjnego<\/h3>",
-        "<p>Witamy w Twoim głównym panelu kontrolnym. Na tej stronie gromadzone są aktualne dane finansowe i kluczowe wskaźniki pobierane bezpośrednio z bazy danych.<\/p>",
-        "<ul><li><strong>Przychody w bieżącym roku:<\/strong> Pokazuje łączną wartość sprzedaży brutto wynikającą ze wszystkich zrealizowanych faktur w bieżącym roku kalendarzowym.<\/li><\/ul>",
-        "<li><strong>Nierozliczone faktury:<\/strong> Łączna liczba faktur, które zostały wysłane, ale obecnie oczekują na płatność.<\/li>",
-        "<li><strong>Ostrzeżenie o stanie magazynowym:<\/strong> Wyświetla liczbę produktów, których aktualny stan magazynowy spadł do poziomu równego lub poniżej zdefiniowanego minimalnego poziomu zapasów bezpieczeństwa. Jeśli liczba ta jest większa od zera, widżet zmienia kolor, aby Cię o tym powiadomić.<\/li>",
-        "<li><strong>Łączna liczba klientów:<\/strong> Łączna liczba unikalnych profili klientów zarejestrowanych w systemie.<\/li>",
-        "<p>Skorzystaj z listy <em>„Najnowsze faktury”,<\/em> aby wyświetlić szczegóły, lub kliknij numer referencyjny, aby edytować go bezpośrednio. Panel <em>„Szybkie działania<\/em>” zawiera skróty umożliwiające tworzenie rekordów bez konieczności korzystania z głównego menu nawigacyjnego.<\/p>"
+        "<h3>Pomoc do przeglądu<\/h3>",
+        "<p>Twoje centrum dowodzenia: kluczowe wskaźniki, lista zadań i trzy wykresy, zbudowane na zaksięgowanej księgowości.<\/p>",
+        "<ul><li><strong>Sprzedaż łącznie \/ Wydatki łącznie:<\/strong> saldo wszystkich kont przychodów i kosztów w księdze głównej (bez księgowania zamknięcia roku) - te same liczby co w rachunku zysków i strat.<\/li><li><strong>Zysk netto:<\/strong> sprzedaż minus wydatki - na zielono przy zysku, na czerwono przy stracie.<\/li><li><strong>Moje zadania:<\/strong> to, co czeka teraz: szkice, nieuzgodnione wiersze bankowe, przeterminowane faktury, rachunki płatne w ciągu 7 dni, oferty do monitorowania, niski stan magazynu, klienci bez e-maila, zbliżający się termin VAT, konta ponad budżetem i zaległe szablony cykliczne. Kliknij wiersz, aby tam przejść.<\/li><\/ul>",
+        "<p>Dane demonstracyjne pojawiają się tylko, gdy księga główna jest całkiem pusta (nowa instalacja), i są wyraźnie oznaczone.<\/p>",
+        "<ul><li><strong>Zmiana salda:<\/strong> zaksięgowane saldo kont bankowych i kasowych w wybranym okresie (1\/3\/6\/12 miesięcy) do dziś.<\/li><li><strong>Wyniki finansowe:<\/strong> zaksięgowane przychody i koszty w poszczególnych okresach wybranego zakresu.<\/li><li><strong>Prognoza przepływów (najbliższe 4 tygodnie):<\/strong> oczekiwane wpływy (otwarte faktury według terminu) i wypływy (niezapłacone zaksięgowane faktury dostawców według terminu) - po terminie, w tym tygodniu, tygodnie 2-4 i później.<\/li><\/ul>"
     ],
     "sales_hub.php": [
-        "<h3>Centrum sprzedaży i zarządzanie fakturami<\/h3>",
-        "<p>Ten główny moduł umożliwia monitorowanie, filtrowanie oraz zarządzanie wszystkimi rozliczeniami klientów i dokumentami sprzedaży.<\/p>",
-        "<ul><li><strong>Rejestr faktur:<\/strong> Wyświetla listę wszystkich wygenerowanych faktur z możliwością wyszukiwania, zawierającą numery faktur, daty wystawienia, nazwy klientów oraz kwoty całkowite wraz z podatkiem VAT.<\/li><\/ul>",
-        "<li><strong>Śledzenie statusu:<\/strong> Faktury są podzielone na kategorie według etapu cyklu życia: <em>Wersja robocza<\/em> (możliwość edycji, jeszcze nie wysłana), <em>Wysłana<\/em> (otwarta, oczekująca na płatność) oraz <em>Opłacona<\/em> (uregulowana).<\/li>",
-        "<li><strong>Skróty:<\/strong> Kliknij dowolny wiersz lub numer faktury, aby otworzyć edytor. Za pomocą podstawowych przycisków możesz utworzyć nową fakturę, wyeksportować dane lub wystawić notę kredytową w przypadku zwrotów.<\/li>",
-        "<p>Skorzystaj z parametrów wyszukiwania nad tabelą, aby szybko wyodrębnić rekordy według określonych przedziałów czasowych, nazwisk klientów lub konkretnych statusów płatności.<\/p>"
+        "<h3>Pulpit sprzedaży &amp; zarządzanie fakturami<\/h3>",
+        "<p>Ten centralny moduł pozwala śledzić, filtrować i zarządzać wszystkimi fakturami dla klientów i dokumentami sprzedaży.<\/p>",
+        "<ul><li><strong>Rejestr faktur:<\/strong> przeszukiwalna lista wszystkich faktur z numerem, datą, klientem i kwotą brutto.<\/li>",
+        "<li><strong>Status:<\/strong> faktury mają status: <em>Szkic<\/em> (edytowalna, jeszcze niewysłana), <em>Wysłana<\/em> (otwarta, czeka na płatność) i <em>Zapłacona<\/em> (rozliczona).<\/li>",
+        "<li><strong>Skróty:<\/strong> kliknij wiersz lub numer faktury, aby otworzyć edytor. Przyciskami tworzysz nową fakturę, eksportujesz dane lub wystawiasz fakturę korygującą.<\/li><\/ul>",
+        "<p>Użyj pól wyszukiwania nad tabelą, aby filtrować według okresu, klienta lub statusu płatności.<\/p>",
+        "<p><strong>Inne statusy:<\/strong> faktura może być też <em>Anulowana<\/em> (nigdy nie ściągnięta) lub <em>Skorygowana<\/em> (wystawiono do niej korektę) - nie są to filtry, lecz etykiety na fakturze.<\/p>",
+        "<p><strong>Płatności częściowe:<\/strong> wysłana faktura z płatnością częściową (zarejestrowaną w uzgodnieniu bankowym) pokazuje pozostałą kwotę w małym wierszu „Pozostało:” pod kwotą.<\/p>"
     ],
     "invoice_edit.php": [
-        "W tym miejscu możesz tworzyć lub edytować faktury dla swoich klientów.",
-        "Wybierz klienta z listy, aby utworzyć nową fakturę.",
-        "Wprowadź prawidłową datę wystawienia faktury oraz termin płatności.",
-        "Wybierz produkt z rozwijanego menu, aby wstawić go do wiersza.",
-        "System automatycznie pobiera cenę i stawkę VAT z bazy danych.",
-        "Ilość i cenę można dostosować ręcznie w każdym wierszu.",
-        "Suma częściowa, podatek VAT i suma całkowita są obliczane automatycznie na dole strony.",
-        "Notatki wewnętrzne nie będą widoczne na wydrukowanej fakturze klienta.",
-        "Pamiętaj, aby kliknąć „Zapisz fakturę”, aby bezpiecznie zapisać wprowadzone zmiany."
+        "<h3>Pomoc do tworzenia i edycji faktur<\/h3>",
+        "<p>Tutaj tworzysz lub edytujesz faktury dla klientów:<\/p>",
+        "<ul><li>Wybierz klienta z listy, aby rozpocząć nową fakturę.<\/li>",
+        "<li>Podaj datę faktury i termin płatności.<\/li>",
+        "<li>Wybierz towar z listy, aby wstawić go do wiersza.<\/li>",
+        "<li>Cena i stawka VAT pobierane są automatycznie z bazy danych.<\/li>",
+        "<li>Ilość i cenę można zmienić ręcznie w każdym wierszu.<\/li>",
+        "<li>Suma netto, VAT i suma brutto obliczane są automatycznie na dole.<\/li>",
+        "<li>Notatki wewnętrzne nie pojawiają się na fakturze klienta.<\/li>",
+        "<li>Kliknij <strong>Zapisz fakturę<\/strong>, aby zapisać zmiany.<\/li><\/ul>",
+        "<p><strong>Waluta obca:<\/strong> gdy moduł walut jest włączony, możesz wystawić fakturę w walucie obcej z kursem wymiany - faktura pokazuje tę walutę, a księgowość przelicza i księguje w walucie bazowej.<\/p>"
     ],
     "setup_chart.php": [
-        "<h3>Konfiguracja planu kont i instalacja – pomoc dotycząca bezpieczeństwa<\/h3>",
-        "<p>Ten obszar roboczy służący do inicjalizacji zajmuje się wyborem, weryfikacją oraz tworzeniem w bazie danych podstawowych szablonów planu kont (COA) niezbędnych do śledzenia transakcji.<\/p>",
-        "<ul><li><strong>Dostępne szablony:<\/strong> Do wyboru są trzy różne szablony: <em>„Prosty”<\/em> (idealny dla freelancerów i firm usługowych bez zapasów magazynowych), <em>„Standardowy”<\/em> (przeznaczony dla małych firm z podstawowym rozliczeniem podatku VAT, ewidencją pojazdów i sprawami administracyjnymi) oraz <em>„Rozszerzony”<\/em> (kompleksowy układ dla struktur korporacyjnych z pracownikami, amortyzacją i aktywami finansowymi).<\/li><\/ul>",
-        "<li><strong>Ocena zajętości przed wykonaniem:<\/strong> Przed przetworzeniem korekt procedura wykonuje zapytanie obliczeniowe dotyczące pojedynczych wierszy (<em>COUNT(*)<\/em>) w docelowej tabeli kont. Jeśli system wykryje istniejące tablice danych profilowych, przełącznik instalacyjny blokuje się automatycznie, aby zagwarantować trwałość danych.<\/li>",
-        "<li><strong>Granice destrukcyjnego skracania tabeli:<\/strong> Podczas inicjalizacji czystej struktury księgi interfejs bazy danych usuwa istniejące struktury za pomocą polecenia operacyjnego <em>TRUNCATE<\/em>. Powoduje to całkowite zresetowanie macierzy śledzenia kluczy przed rozpoczęciem sekwencji wprowadzania danych.<\/li>",
-        "<li><strong>Parametryzowana macierz wstawiania zbiorczego:<\/strong> Wiersze tablicowe analizowane z bloków danych źródłowych (<em>coa_*.json<\/em>) są kompilowane przy użyciu standardowych struktur baz danych (<em>mysqli_prepare<\/em>). Procedura ta w sposób przejrzysty powiązuje identyfikatory liczbowe, ciągi znaków nazw oraz ułamki podatkowe, aby zapobiec wyjątkom związanym z rzutowaniem typów.<\/li>",
-        "<li><strong>Blokada przechwytywania na poziomie systemu (w przypadku zduplikowanego klucza):<\/strong> Po pomyślnym utworzeniu tabeli specjalny moduł śledzący zapisuje znacznik stanu wdrożenia w tablicy ustawień. Proces inicjalizacji dodaje trwały znacznik walidacji, dzięki czemu podczas kolejnych uruchomień system omija bezpośrednio etap konfiguracji.<\/li>",
-        "<li><strong>Asynchroniczna synchronizacja podglądu DOM:<\/strong> Wybrane struktury bazy danych są natychmiast przenoszone do pamięci po stronie klienta za pomocą skryptów do ciągłego przetwarzania danych (<em>json_encode<\/em>). Funkcje interaktywne dynamicznie modyfikują bloki szablonów, aktualizując widoki tabel i dostosowując flagi typów w całym interfejsie bez konieczności odświeżania strony.<\/li>",
-        "<p>Przed rozpoczęciem operacji należy dokładnie zapoznać się z modelami konfiguracji księgi, ponieważ uruchomienie pełnego cyklu szablonu powoduje wyczyszczenie pustych tabel docelowych i ustanowienie trwałej architektury śledzenia.<\/p>"
+        "<h3>Konfiguracja planu kont<\/h3>",
+        "<p>Wybierz plan kont dla nowej księgowości - lub w dowolnej chwili przejrzyj duński standardowy plan kont.<\/p>",
+        "<ul><li><strong>Cztery możliwości:<\/strong> oficjalny standardowy plan kont 2026 (duński Erhvervsstyrelsen, zalecany) i trzy szablony - Prosty, Tradycyjny i Rozszerzony - będące wyborem ze standardowego planu z tymi samymi numerami i nazwami.<\/li><li><strong>Podgląd:<\/strong> szukaj, filtruj według rodzaju konta kolorowymi przyciskami, sortuj klikając kolumnę i sprawdź, które konta standardowe odpowiadają twoim (✓ po numerze).<\/li><li><strong>Konflikty:<\/strong> jeśli któreś z twoich kont używa numeru standardowego, zostaje oznaczone z proponowanym rozwiązaniem - rozwiązanie wybiera się na stronie Przejdź na standardowy plan kont.<\/li><li><strong>Instalacja:<\/strong> możliwa tylko w pustym planie kont. Konta księgowania w ustawieniach firmy i kody VAT są ustawiane na konta wybranego planu.<\/li><\/ul>"
     ],
     "customer_edit.php": [
-        "<h3>Pomoc dotycząca zarządzania klientami<\/h3>",
-        "<p>Na tej stronie możesz utworzyć nowy profil klienta lub zaktualizować dane istniejącego klienta w bazie danych.<\/p>",
-        "<ul><li><strong>Wymagane dane:<\/strong> Podanie <em>nazwy klienta<\/em> jest konieczne do zapisania profilu. Pozostałe dane są opcjonalne, ale zaleca się ich podanie w celu prawidłowego wystawienia faktury.<\/li><\/ul>",
-        "<li><strong>Dane firmy:<\/strong> Podanie numeru <em>CVR<\/em> (numeru rejestracyjnego firmy) oraz danych wyznaczonej <em>osoby kontaktowej<\/em> gwarantuje profesjonalny i poprawny układ dokumentów finansowych podczas ich generowania.<\/li>",
-        "<li><strong>Warunki płatności:<\/strong> Pole <em>„Termin płatności<\/em>” określa domyślny okres kredytowy dla danego klienta (domyślnie ustawiony na 8 dni). Podczas tworzenia nowej faktury dla tego klienta termin płatności zostanie automatycznie dostosowany na podstawie tej wartości.<\/li>",
-        "<li><strong>Uwagi wewnętrzne:<\/strong> Pole <em>„Uwagi<\/em>” służy wyłącznie do celów wewnętrznego śledzenia i administracji. Informacje wpisane w tym miejscu nigdy nie pojawią się na wydrukowanych fakturach dla klientów.<\/li>",
-        "<p>Kliknij <strong>„Zapisz zmiany”,<\/strong> aby bezpiecznie zapisać wprowadzone zmiany. Użyj przycisku <strong>„Wstecz”,<\/strong> aby powrócić do centrum sprzedaży bez wprowadzania zmian w danych.<\/p>"
+        "<h3>Pomoc: zarządzanie klientami<\/h3>",
+        "<p>Na tej stronie utworzysz nowego klienta lub zaktualizujesz dane istniejącego klienta.<\/p>",
+        "<ul><li><strong>Dane wymagane:<\/strong> <em>nazwa klienta<\/em> jest wymagana do zapisu. Pozostałe dane są opcjonalne, ale zalecane do poprawnego fakturowania.<\/li>",
+        "<li><strong>Dane firmy:<\/strong> podanie numeru <em>CVR<\/em> (numeru rejestrowego firmy) i <em>osoby kontaktowej<\/em> zapewnia poprawny, profesjonalny wygląd dokumentów.<\/li>",
+        "<li><strong>Warunki płatności:<\/strong> pole <em>Dni płatności<\/em> określa domyślny termin płatności dla tego klienta (domyślnie 8 dni). Przy nowej fakturze dla klienta termin płatności dostosowuje się automatycznie do tej wartości.<\/li>",
+        "<li><strong>Notatki wewnętrzne:<\/strong> pole <em>Notatki<\/em> służy wyłącznie do użytku wewnętrznego. To, co tu wpiszesz, nigdy nie pojawi się na wydrukowanych fakturach klienta.<\/li><\/ul>",
+        "<p>Kliknij <strong>Zapisz zmiany<\/strong>, aby zapisać. Przycisk <strong>Wstecz<\/strong> wraca do sprzedaży bez zmiany danych.<\/p>",
+        "<p><strong>Usuwanie klienta:<\/strong> klienta powiązanego z fakturami lub projektami nie można usunąć; najpierw usuń lub przenieś te powiązania.<\/p>"
     ],
     "bank_import_step1.php": [
-        "<h3>Pomoc dotycząca importowania wyciągów bankowych<\/h3>",
-        "<p>Ten moduł umożliwia importowanie transakcji finansowych z banku za pomocą standardowego pliku CSV, co pozwala uniknąć ręcznego wprowadzania danych do księgi.<\/p>",
-        "<ul><li><strong>Wczytaj zapisany profil:<\/strong> Jeśli często importujesz dane z tego samego banku, możesz wybrać wcześniej zapisany profil z menu rozwijanego, aby natychmiast przywrócić własne mapowania kolumn.<\/li><\/ul>",
-        "<li><strong>Podgląd danych i automatyczne wykrywanie separatorów:<\/strong> Po przesłaniu pliku CSV wyświetla się 6-wierszowy fragment przykładowy. System automatycznie wykrywa, czy w pliku jako separatory używane są średniki (;) czy przecinki (,), a następnie przypisuje kolumny jako <em>Kol. 1, Kol. 2<\/em> itd.<\/li>",
-        "<li><strong>Pola mapowania kolumn:<\/strong> Podaj dokładne numery kolumn zawierających dane. Silnik próbuje wstępnie wypełnić te pola, analizując nagłówki pod kątem słów takich jak <em>„Date\/Dato<\/em>”, <em>„Text\/Tekst<\/em>” lub <em>„Amount\/Beløb<\/em>”.<\/li>",
-        "<li><strong>Pomiń wiersze:<\/strong> Większość plików bankowych zawiera na początku wiersz nagłówkowy lub metadane. Ustaw tę opcję na 1 (lub wyższą wartość), aby silnik importujący nie traktował tekstowych nagłówków jako wpisów finansowych.<\/li>",
-        "<li><strong>Zapisz profil układu:<\/strong> Aby uniknąć ręcznego przypisywania kolumn przy następnym użyciu, wpisz nazwę banku w polu <em>„Zapisz jako profil”<\/em> i kliknij ikonę dyskietki (💾), aby zapisać konfigurację.<\/li>",
-        "<p>Dokładnie sprawdź swoje ustawienia w tabeli podglądu, a następnie kliknij <strong>„Zakończ import”,<\/strong> aby przenieść dane strukturalne do środowiska przetwarzania.<\/p>"
+        "<h3>Pomoc do importu wyciągów bankowych<\/h3>",
+        "<p>Ten moduł importuje operacje bankowe ze zwykłego pliku CSV, bez ręcznego księgowania.<\/p>",
+        "<ul><li><strong>Wczytaj zapisany profil:<\/strong> jeśli często importujesz z tego samego banku, wybierz zapisany profil, by od razu odtworzyć przypisanie kolumn.<\/li>",
+        "<li><strong>Podgląd &amp; separator:<\/strong> po przesłaniu pliku widać próbkę 6 wierszy. System rozpoznaje średnik (;) lub przecinek (,) jako separator i nazywa kolumny <em>Kol. 1, Kol. 2<\/em> itd.<\/li>",
+        "<li><strong>Przypisanie kolumn:<\/strong> podaj numery kolumn z danymi. Pola są wstępnie uzupełniane na podstawie nagłówków takich jak <em>Date\/Data<\/em>, <em>Text\/Tytuł<\/em> lub <em>Amount\/Kwota<\/em>.<\/li>",
+        "<li><strong>Pomiń wiersze:<\/strong> większość plików bankowych ma u góry wiersz nagłówka. Ustaw 1 (lub więcej), by nagłówki nie były czytane jako operacje.<\/li>",
+        "<li><strong>Zapisz profil:<\/strong> aby następnym razem nie przypisywać kolumn od nowa, wpisz nazwę banku w <em>Zapisz jako profil<\/em> i kliknij ikonę dyskietki (💾).<\/li><\/ul>",
+        "<p>Sprawdź dokładnie ustawienia na podglądzie, a potem kliknij <strong>Zakończ import<\/strong>.<\/p>",
+        "<p><strong>Po imporcie:<\/strong> przechodzisz do uzgodnienia bankowego, gdzie każdy wiersz dopasowuje się do faktury lub klasyfikuje jako wydatek.<\/p>"
     ],
     "reconcile_list.php": [
-        "<h3>Pomoc w zakresie uzgadniania sald bankowych<\/h3>",
-        "<p>W tym obszarze roboczym możesz dopasować pozycje z zaimportowanych wyciągów bankowych do niezapłaconych faktur sprzedaży lub szybko przypisać koszty operacyjne do odpowiednich kont księgowych.<\/p>",
-        "<ul><li><strong>Kwoty zaznaczone na zielono (wpływy):<\/strong> Te wiersze dotyczą płatności od klientów. System automatycznie przeszukuje bazę danych w poszukiwaniu niezapłaconych faktur o identycznej kwocie całkowitej. W przypadku znalezienia dokładnego dopasowania lista rozwijana faktur zostanie podświetlona na <span style='color:#2ecc71; font-weight:bold;'>zielono<\/span> i automatycznie zaznaczona.<\/li><\/ul>",
-        "<li><strong>Obliczanie opłat (⚡ Opłata):<\/strong> Jeśli płatność pochodzi z bramki płatniczej (np. Stripe, MobilePay), kliknij link <em>⚡ Opłata<\/em>. Spowoduje to dynamiczne obliczenie i naliczenie opłat manipulacyjnych bezpośrednio na wskazane konto opłatowe zgodnie z ustalonymi wcześniej modelami obliczeniowymi – stałymi, względnymi lub mieszanymi.<\/li>",
-        "<li><strong>Kwoty w kolorze czerwonym (płatności wychodzące):<\/strong> Obejmują one wydatki kartowe, płatności na rzecz dostawców lub przelewy. Wybierz odpowiednie konto kosztów lub aktywów z listy rozwijanej, aby zaklasyfikować ten wpis.<\/li>",
-        "<li><strong>Czynności wykonywane w bazie danych po potwierdzeniu:<\/strong> Po kliknięciu <strong>przycisku „OK”<\/strong> aplikacja przeprowadza trzystopniową sekwencję księgowania podwójnego: w <em>dzienniku<\/em> przypisywany jest unikalny identyfikator śledzenia, do <em>księgi<\/em> głównej dodawane są pasujące zapisy bilansujące, a wpis tymczasowy jest oznaczany jako trwale przetworzony.<\/li>",
-        "<li><strong>Usuwanie wpisów:<\/strong> Kliknij ikonę kosza (🗑️), aby usunąć poszczególne tymczasowe wpisy, które nie powinny znajdować się w Twojej księgowości.<\/li>",
-        "<p>Proszę dokładnie sprawdzić każdą pozycję transakcji. Po zweryfikowaniu danych należy kliknąć zielony przycisk, aby bezpiecznie przetworzyć dane i zaksięgować je w księgach rachunkowych.<\/p>"
-    ],
-    "settings_fees.php": [
-        "<h3>Pomoc dotycząca konfiguracji zasad opłat<\/h3>",
-        "<p>Ten panel administracyjny umożliwia automatyczne obliczanie opłat transakcyjnych pobieranych przez zewnętrzne bramki płatnicze lub konta handlowe (takie jak Stripe, MobilePay czy PayPal).<\/p>",
-        "<ul><li><strong>Nazwa źródła:<\/strong> Należy podać unikalny identyfikator dostawcy usług transakcyjnych (np. <em>stripe<\/em>). Wartość ta odpowiada tagowi źródła importu transakcji podczas przetwarzania wierszy w systemie uzgadniania.<\/li><\/ul>",
-        "<li><strong>Modele rozliczeniowe:<\/strong> Wybierz sposób naliczania opłat: <ul><li><em>Stała kwota:<\/em> Odlicza stałą stawkę od każdej pozycji transakcji, niezależnie od wartości.<\/li><li><em>Procent:<\/em> Odlicza zmienny procent oparty wyłącznie na sumie brutto.<\/li><li><em>Mieszane:<\/em> Łączy zarówno składniki stałe, jak i dynamiczne wartości procentowe w celu uzyskania bardzo dokładnego odwzorowania transakcji.<\/li><\/ul><\/li>",
-        "<li><strong>Pola „Stawki” i „Stawki stałe”:<\/strong> Wprowadź zmienne dynamiczne wykorzystywane w układach obliczeń matematycznych. W przypadku stawek procentowych sformatuj kwotę przy użyciu standardowych ułamków dziesiętnych (np. wprowadź <em>0,014<\/em>, aby przypisać układ przetwarzania 1,4%). W przypadku stałych korekt zdefiniuj bezpośrednio dokładną wartość liczbową (np. 1,00).<\/li>",
-        "<li><strong>Aktywne zarządzanie regułami:<\/strong> Na dolnym panelu wyświetla się pełny wykaz skonfigurowanych reguł aktywnych w bieżącej instancji silnika. Kliknij ikonę kosza (🗑️), aby trwale usunąć zbędne reguły z głównych ustawień systemu.<\/li>",
-        "<p>Kliknij <strong>„Zapisz regułę”<\/strong>, aby natychmiast zatwierdzić zmiany. Po zarejestrowaniu reguły są natychmiast dostępne w Twoim aktywnym obszarze roboczym do uzgadniania za pośrednictwem narzędzia z ikoną błyskawicy.<\/p>"
+        "<h3>Pomoc do uzgodnienia bankowego<\/h3>",
+        "<p>Tutaj dopasowujesz zaimportowane wiersze bankowe do otwartych faktur sprzedaży lub szybko przypisujesz wydatki do właściwego konta.<\/p>",
+        "<ul><li><strong>Zielone kwoty (wpływy):<\/strong> płatności klientów. System szuka otwartych faktur o dokładnie tej samej kwocie. Po znalezieniu lista faktur jest podświetlona na <span style='color:#2ecc71; font-weight:bold;'>zielono<\/span> i wstępnie wybrana.<\/li>",
+        "<li><strong>Opłaty (⚡ Opłata):<\/strong> jeśli płatność pochodzi od operatora płatności (np. Stripe, MobilePay), kliknij <em>⚡ Opłata<\/em>. Opłata jest liczona według twoich reguł (stała, procentowa lub mieszana) i księgowana na konto opłat.<\/li>",
+        "<li><strong>Czerwone kwoty (wypływy):<\/strong> wydatki kartą, płatności dla dostawców lub przelewy. Wybierz odpowiednie konto kosztów lub aktywów.<\/li>",
+        "<li><strong>Po potwierdzeniu:<\/strong> kliknięcie <strong>OK<\/strong> tworzy zapis w podwójnej księgowości: wpis w <em>dzienniku<\/em>, zbilansowane wiersze w <em>księdze głównej<\/em>, a wiersz bankowy zostaje oznaczony jako przetworzony.<\/li>",
+        "<li><strong>Odrzucanie:<\/strong> ikoną kosza (🗑️) usuwasz wiersze bankowe, które nie należą do księgowości.<\/li><\/ul>",
+        "<p>Sprawdź dokładnie każdy wiersz, a potem kliknij zielony przycisk, aby wprowadzić go do ksiąg.<\/p>",
+        "<p><strong>Blokada okresu:<\/strong> operacji sprzed daty blokady (ustawienia firmy lub zamknięcie roku) nie można uzgodnić - zamknięte okresy są chronione.<\/p>",
+        "<p><strong>Płatności częściowe:<\/strong> jeśli kwota z banku jest niższa niż suma faktury, rejestruje się ją jako płatność częściową - faktura pozostaje „wysłana”, a pozostała kwota (na liście) maleje. Gdy płatności osiągną pełną kwotę, faktura automatycznie staje się „zapłacona”.<\/p>"
     ],
     "inventory_status.php": [
         "<h3>Pomoc dotycząca stanu zapasów<\/h3>",
@@ -87,13 +78,10 @@
         "<p>Regularnie sprawdzaj pozycje produktów, aby upewnić się, że stany magazynowe w systemie są w pełni zgodne z procesami fizycznej ewidencji zapasów.<\/p>"
     ],
     "product_edit.php": [
-        "<h3>Pomoc dotycząca zarządzania produktami i zapasami<\/h3>",
-        "<p>Za pomocą tego formularza można utworzyć nową pozycję produktu lub zaktualizować dane, ceny i progi stanów magazynowych istniejącego wpisu w katalogu.<\/p>",
-        "<ul><li><strong>Cena sprzedaży i wartość netto:<\/strong> Wprowadź podstawową cenę sprzedaży bez podatku VAT. System automatycznie obsługuje zarówno zapis z przecinkami (,) jak i kropkami (.), aby zapewnić poprawność zapisów danych.<\/li><\/ul>",
-        "<li><strong>Mapowanie kont przychodów:<\/strong> Wybierz odpowiednią kategorię obrotów z planu kont. To menu rozwijane wyświetla wyłącznie konta <em>przychodów<\/em>. Zmiana tego konta powoduje automatyczną aktualizację obliczeń podatku VAT zgodnie z aktywną stawką podatkową przypisaną do tego konta.<\/li>",
-        "<li><strong>Dynamiczne wycena brutto (cena z VAT):<\/strong> Dolny panel podsumowujący oblicza i wyświetla ostateczną cenę detaliczną dla klienta w czasie rzeczywistym. Analizuje on wprowadzoną kwotę netto w oparciu o stawkę podatkową powiązaną z wybranym kontem przychodów.<\/li>",
-        "<li><strong>Śledzenie stanów magazynowych i progi ostrzegawcze:<\/strong> <ul><li><em>W magazynie:<\/em> Określa aktualną fizyczną ilość dostępną w magazynie.<\/li><li><em>Minimalny poziom:<\/em> Ustawia krytyczny próg zapasów. Gdy aktualny stan magazynowy spadnie do tego poziomu lub poniżej, na pulpicie nawigacyjnym uruchamiają się automatyczne wskaźniki ostrzegawcze, sygnalizujące konieczność uzupełnienia zapasów.<\/li><\/ul><\/li>",
-        "<p>Kliknij przycisk <strong>„Zapisz zmiany”<\/strong> lub <strong>„Utwórz produkt”<\/strong>, aby przesłać dane konfiguracyjne do centralnego modułu przetwarzania. Użyj przycisku <strong>„Anuluj”,<\/strong> aby odrzucić zmiany i bezpiecznie powrócić do głównego interfejsu magazynowego.<\/p>"
+        "<h3>Pomoc do towarów &amp; magazynu<\/h3>",
+        "<p>Ten formularz tworzy nowy towar lub zmienia dane, ceny i progi stanu istniejącego.<\/p>",
+        "<ul><li><strong>Cena sprzedaży netto:<\/strong> wpisz cenę sprzedaży bez VAT. Przecinek (,) i kropka (.) są rozpoznawane automatycznie.<\/li><li><strong>Konto:<\/strong> wybierz konto z planu kont, na które księguje się sprzedaż towaru. Konto z kodem VAT określa stawkę VAT towaru.<\/li><li><strong>Cena brutto:<\/strong> dolny panel na bieżąco oblicza cenę końcową dla klienta z ceny netto i stawki VAT wybranego konta.<\/li><li><strong>Stan &amp; progi ostrzegawcze:<\/strong> <ul><li><em>Na stanie:<\/em> aktualna ilość fizyczna.<\/li><li><em>Poziom min.:<\/em> próg krytyczny - gdy stan go osiągnie lub spadnie niżej, na pulpicie pojawiają się ostrzeżenia.<\/li><\/ul><\/li><\/ul>",
+        "<p>Kliknij <strong>Zapisz zmiany<\/strong> lub <strong>Utwórz towar<\/strong>. <strong>Anuluj<\/strong> odrzuca zmiany i wraca do przeglądu magazynu.<\/p>"
     ],
     "expense_list.php": [
         "<h3>Pomoc dotycząca przeglądu wydatków<\/h3>",
@@ -104,60 +92,35 @@
         "<li><strong>Pasek akcji:<\/strong> Użyj przycisków akcji, aby modyfikować lub usuwać elementy. Kliknięcie ikony kosza powoduje wyświetlenie ostrzeżenia z prośbą o potwierdzenie przed wykonaniem jakiejkolwiek operacji usuwania w silniku danych.<\/li>",
         "<p>Regularnie sprawdzaj tę tabelę, aby upewnić się, że udokumentowane dowody są kompletne, konta są prawidłowo przypisane, a wydatki odpowiadają wypływom środków pieniężnych.<\/p>"
     ],
-    "expense_edit.php": [
-        "<h3>Pomoc dotycząca wprowadzania wydatków<\/h3>",
-        "<p>Na tym ekranie można wprowadzić lub edytować wydatek operacyjny. Po lewej stronie znajduje się panel „Split-Screen Document Depot”, który umożliwia przeglądanie i dołączanie plików podczas wpisywania danych.<\/p>",
-        "<ul><li><strong>Numer dokumentu (nr dokumentu):<\/strong> Wprowadź numer referencyjny faktury lub paragonu (bilagsnummer). Dzięki temu fizyczne lub cyfrowe archiwum dokumentów zostanie powiązane z zapisem księgowym. Jeśli pole to pozostanie puste, nie zostanie wypełnione.<\/li><\/ul>",
-        "<li><strong>Procedura w Document Depot:<\/strong> Kliknij dowolny plik w lewej kolumnie, aby otworzyć interaktywny podgląd z możliwością przewijania. Kliknij przycisk <em>„Tilknyt”<\/em> (Załącz), aby dołączyć ten konkretny dokument do danego wpisu wydatków.<\/li>",
-        "<li><strong>Tradycyjne przesyłanie:<\/strong> Jeśli plik nie znajduje się w Twoim magazynie, nadal możesz skorzystać z tradycyjnego selektora plików znajdującego się na dole formularza, aby przesłać dokument bezpośrednio z komputera.<\/li>",
-        "<p>Po kliknięciu przycisku „Zapisz” system automatycznie skopiuje plik do stałego archiwum plików przesłanych, wyczyści folder źródłowy repozytorium oraz utworzy księgowe zapisy rozliczeniowe.<\/p>"
-    ],
     "ledger_view.php": [
-        "<h3>Pomoc dotycząca księgi głównej<\/h3>",
-        "<p>Ten ekran zawiera ścieżkę audytu przedstawiającą pełny obraz Twojej działalności finansowej, pokazując surowe dane transakcji pogrupowane bezpośrednio według wpisów w dzienniku operacyjnym.<\/p>",
-        "<ul><li><strong>Grupowanie ksiąg (nr):<\/strong> Dokumenty finansowe są przechowywane zgodnie z zasadami podwójnego zapisu. Wiele wierszy o tym samym unikalnym <em>numerze księgi<\/em> należy do dokładnie tej samej sekwencji transakcji księgowych.<\/li><\/ul>",
-        "<li><strong>Numer dokumentu (nr dokumentu):<\/strong> Wprowadź numer faktury lub paragonu. Pozwoli to powiązać fizyczne archiwum dokumentów z systemem. Jeśli pole pozostanie puste, transakcja zostanie zarejestrowana bez odniesienia do dokumentu zewnętrznego.<\/li>",
-        "<li><strong>Zasady dotyczące obciążeń i uznania:<\/strong> <ul><li><em>Debet (+):<\/em> Wyświetlane na <span style='color:green; font-weight:bold;'>zielono<\/span>, reprezentują zmiany w aktywach lub koszty operacyjne.<\/li><li><em>Kredyt (-):<\/em> Wyświetlane na <span style='color:red; font-weight:bold;'>czerwono<\/span>, pokazują zmniejszenie puli aktywów, zmiany w kapitale własnym lub obroty przychodów.<\/li><\/ul><\/li>",
-        "<li><strong>Kasowanie kaskadowe:<\/strong> ikona kosza (🗑️) znajduje się wyłącznie w górnym wierszu pakietu dziennika. Kliknięcie tej ikony uruchamia chroniony skrypt cofający w ramach struktury transakcji bazy danych, co pozwala na bezpieczne usunięcie wpisu strukturalnego <em>w dzienniku<\/em> oraz wszystkich powiązanych pozycji bilansujących <em>w księdze głównej<\/em> jednocześnie.<\/li>",
-        "<p>Skorzystaj z tego interfejsu tabelarycznego, aby wykrywać nieprawidłowości księgowe, weryfikować stan bilansowania zapisów oraz zapewnić przejrzystą kontrolę całego zestawu ksiąg rachunkowych prowadzonych metodą podwójnego zapisu.<\/p>"
+        "<h3>Pomoc do księgi głównej<\/h3>",
+        "<p>Ten ekran pokazuje pełną ścieżkę audytu księgowości, pogrupowaną według zapisów.<\/p>",
+        "<ul><li><strong>Grupowanie (#):<\/strong> wiersze z tym samym nr dziennika należą do tego samego zapisu w podwójnej księgowości.<\/li><li><strong>Numer dowodu:<\/strong> pojawia się po zaksięgowaniu (nadawany automatycznie, ciągła numeracja). Zaksięgowanego zapisu z numerem dowodu nie można już bezpośrednio edytować ani usunąć.<\/li><li><strong>Wn i Ma:<\/strong> kwoty po stronie Wn są <span style='color:green; font-weight:bold;'>zielone<\/span>, po stronie Ma <span style='color:red; font-weight:bold;'>czerwone<\/span>.<\/li><li><strong>Stornowanie zapisu:<\/strong> ikona kosza w wierszu nagłówka stornowuje zapis prawdziwym zapisem odwrotnym zamiast go usuwać - oryginał i storno pozostają widoczne (przekreślone), a ścieżka audytu zostaje zachowana.<\/li><\/ul>",
+        "<p>Używaj tej tabeli, by znajdować nieprawidłowości, sprawdzać bilansowanie i utrzymać księgi w pełni audytowalne.<\/p>"
     ],
     "vat_report.php": [
-        "<h3>Pomoc dotycząca raportu VAT<\/h3>",
-        "<p>Ten panel analityczny agreguje i oblicza zobowiązania podatkowe oraz kwoty podlegające zwrotowi na podstawie zapisów księgowych z bieżącego roku obrotowego.<\/p>",
-        "<ul><li><strong>Filtrowanie według roku:<\/strong> Instrukcja przetwarza wartości dynamicznie na podstawie zmiennej roku podanej w ciągu zapytania adresu URL. Jeśli rok nie został wyraźnie określony, silnik obliczeniowy wybiera dane z bieżącego roku kalendarzowego.<\/li><\/ul>",
-        "<li><strong>Mapowanie oparte na planie kont:<\/strong> Zamiast opierać się na sztywnych tagach transakcyjnych, zapytanie dopasowuje wartości poprzez odczyt parametrów <em>vat_code<\/em> i <em>vat_rate,<\/em> które są bezpośrednio zintegrowane z konfiguracją planu kont.<\/li>",
-        "<li><strong>Podstawa kwot netto:<\/strong> System sumuje całkowity obrót netto lub koszty podstawowe w ramach identycznych grup podatkowych, tworząc kwotę bazową przed przeprowadzeniem oceny.<\/li>",
-        "<li><strong>Moduł obliczania podatku VAT:<\/strong> Obciążenie podatkowe jest obliczane dla każdej pozycji z osobna przy użyciu standardowych parametrów arytmetycznych opartych na wartościach procentowych ($Kwota netto × \\frac{Stawka VAT}{100}$). Wartość ta stanowi pomoc podczas kontroli danych na potrzeby oficjalnych sprawozdań dla organów podatkowych lub przygotowywania publicznych bilansów.<\/li>",
-        "<p>Jeśli dane wydają się być nieprawidłowo wyrównane, sprawdź, czy do odpowiednich kont przypisano właściwe kody. Skorzystaj z niniejszego zestawienia danych, aby dokładnie wykonać bieżące zadania związane ze sprawozdawczością podatkową przedsiębiorstwa.<\/p>"
+        "<h3>Pomoc do raportu VAT<\/h3>",
+        "<p>VAT do zapłaty lub do zwrotu za okres, odczytany z rzeczywistej księgowości - nie przeliczony ze stawek kont.<\/p>",
+        "<ul><li><strong>Okres:<\/strong> wybierz rok i rodzaj okresu używany w twoim kraju (miesiąc, dwa miesiące, kwartał, półrocze lub rok).<\/li><li><strong>VAT należny \/ VAT naliczony:<\/strong> kwoty rzeczywiście zaksięgowane na kontach VAT (ustawienia firmy), więc raport zawsze zgadza się z księgą główną.<\/li><li><strong>Pola deklaracji:<\/strong> pola deklaracji VAT twojego kraju (z pakietu krajowego), obliczone z kodów VAT kont i zaokrąglone tak, jak wymaga urząd skarbowy. Przepisz te liczby do portalu VAT.<\/li><li><strong>Ostrzeżenie: różni się od księgi:<\/strong> pojawia się, gdy VAT do zapłaty z deklaracji różni się o 1 lub więcej od kont VAT - zwykle konto z błędnym lub brakującym kodem VAT.<\/li><li><strong>Tabela szczegółowa:<\/strong> kwoty netto według kodu VAT, tylko do kontroli.<\/li><\/ul>",
+        "<p>Jeśli liczba wygląda źle, sprawdź kody VAT kont w planie kont i w Kodach VAT.<\/p>"
     ],
     "report_income.php": [
-        "<h3>Pomoc dotycząca rachunku zysków i strat oraz podatku VAT<\/h3>",
-        "<p>Ten panel analityczny gromadzi wskaźniki wyników finansowych w dwóch zestawieniach operacyjnych: w oficjalnym układzie strukturalnym wskaźników wydajności oraz w przejrzystym bilansie przedstawiającym stan podatkowy netto.<\/p>",
-        "<ul><li><strong>Obliczanie przychodów:<\/strong> Moduł wyszukuje pozycje powiązane wyłącznie z dokumentami klientów oznaczonymi jako <em>opłacone<\/em>. Salda niezapłacone lub w fazie projektu są całkowicie wykluczone z tych obliczeń obrotów w celu zachowania przejrzystości bazy danych.<\/li><\/ul>",
-        "<li><strong>Indeksowanie kosztów operacyjnych:<\/strong> Wydatki są grupowane poprzez przyporządkowanie lokalnych kont do standardowych numerów referencyjnych z rejestru głównego (<em>std_ref_id<\/em>). Dzięki temu lokalne ośrodki kosztowe są płynnie przenoszone do ustrukturyzowanych grup podatkowych przedsiębiorstwa.<\/li>",
-        "<li><strong>Roczne wskaźniki wydajności:<\/strong> Ocena marży netto wyświetla się na dole siatki układu ($Przychody – Koszty ogółem$). Jeśli wyniki finansowe są dodatnie, tekst wyświetla się automatycznie na <span style='color:#2ecc71; font-weight:bold;'>zielono<\/span>; straty netto są zaznaczone na <span style='color:#ff7675; font-weight:bold;'>czerwono<\/span>.<\/li>",
-        "<li><strong>Szczegółowy podział rozliczeń podatku VAT:<\/strong> <ul><li><em>Należny podatek VAT od sprzedaży:<\/em> Łączne zobowiązania podatkowe zebrane dynamicznie na podstawie sfinalizowanych sum pozycji na fakturach.<\/li><li><em>Podatek VAT od zakupów podlegający odliczeniu:<\/em> zagregowane podatki naliczone podlegające odliczeniu, pochodzące z rejestrów zatwierdzonych transakcji.<\/li><li><em>Stan salda netto:<\/em> odejmuje pule śledzenia, aby ustalić, czy masz aktywne zobowiązanie podatkowe do rozliczenia (<span style='color:#e67e22; font-weight:bold;'>podatek VAT do zapłaty<\/span>), czy też należność do zwrotu (<span style='color:#27ae60; font-weight:bold;'>podatek<\/span> <span style='color:#27ae60; font-weight:bold;'>VAT do otrzymania<\/span>).<\/li><\/ul><\/li>",
-        "<p>Wartości te należy wykorzystywać do sporządzania sprawozdań dla kierownictwa, przeprowadzania regularnych audytów oraz porządkowania danych przed złożeniem obowiązkowych aktualizacji podatkowych do organów administracyjnych.<\/p>"
+        "<h3>Pomoc do rachunku zysków i strat &amp; VAT<\/h3>",
+        "<p>Ten raport tworzy rachunek zysków i strat oraz dokładne rozliczenie VAT bezpośrednio z zaksięgowanej księgowości (dziennik i księga główna) - nie bezpośrednio z faktur czy wydatków.<\/p>",
+        "<ul><li><strong>Przychody:<\/strong> suma wszystkich zapisów na kontach przychodów (podwójna księgowość), niezależnie od statusu faktur - twoja rzeczywista księgowość, nie tylko zapłacone faktury.<\/li><li><strong>Koszty:<\/strong> pogrupowane według konta kosztów, na które je zaksięgowano, prosto z księgi głównej.<\/li><li><strong>Wynik roku:<\/strong> przychody minus koszty, na zielono przy nadwyżce i na czerwono przy stracie.<\/li><li><strong>Dokładne rozliczenie VAT:<\/strong> VAT należny i VAT naliczony do odliczenia odczytywane są z dwóch kont VAT (ustawienia firmy) i dają VAT netto do zapłaty lub zwrotu.<\/li><\/ul>",
+        "<p>Raport sumuje całą księgowość ze wszystkich dat. Dla jednego roku obrotowego użyj zamiast tego <strong>Zamknij rok obrotowy<\/strong>.<\/p>"
     ],
     "chart_of_accounts.php": [
-        "<h3>Pomoc dotycząca planu kont<\/h3>",
-        "<p>Ten rejestr główny reguluje strukturę finansową Twojej organizacji, określając sposób klasyfikacji, śledzenia i agregowania pozycji księgi podwójnej w poszczególnych modułach sprawozdawczych.<\/p>",
-        "<ul><li><strong>Przypisanie typów kont:<\/strong> Każdy zapis operacyjny jest przypisany do jednej z czterech podstawowych grup finansowych: <ul><li><em>Przychody:<\/em> Obroty ze sprzedaży i strumienie dochodów.<\/li><li><em>Koszty:<\/em> Wydatki operacyjne i ogólne koszty ogólne.<\/li><li><em>Aktywa:<\/em> zasoby firmy, salda gotówkowe i należności.<\/li><li><em>Zobowiązania:<\/em> zobowiązania korporacyjne, długi i fundusze kapitałowe.<\/li><\/ul><\/li><\/ul>",
-        "<li><strong>Specyfikacje podatkowe (kod i stawka VAT):<\/strong> Wyświetla aktywne parametry podatkowe przejęte bezpośrednio z połączonego rejestru <em>vat_codes<\/em>. Jeśli konto jest wyłączone z obliczeń, wyświetla się jako <em>„Brak”<\/em> wraz z pustym wpisem w postaci prostej linii na pulpicie nawigacyjnym (-).<\/li>",
-        "<li><strong>Standardowe mapowanie referencyjne (Std Ref):<\/strong> Mapuje niestandardowe lokalne konfiguracje finansowe bezpośrednio na definicje szablonów głównych (<em>std_accounts<\/em>). To ustrukturyzowane mapowanie gwarantuje, że zlokalizowane konta biznesowe są poprawnie przenoszone do ujednoliconych zestawień przychodów i podatków korporacyjnych.<\/li>",
-        "<li><strong>Opcje narzędzia dynamicznego:<\/strong> Kliknij przycisk <strong>„Dodaj nowe konto”<\/strong> (➕), aby dodać nowy węzeł finansowy. Skorzystaj z lokalnych wyzwalaczy w wierszu akcji, aby edytować podstawowe parametry lub bezpiecznie usunąć zbędne konta ze struktury bazy danych.<\/li>",
-        "<p>Wprowadzaj zmiany w kontach z rozwagą. Zmiany strukturalne mają dynamiczny wpływ na sposób, w jaki zapisy transakcji wpływają na salda w dzienniku głównym oraz na historyczne dane księgowe.<\/p>"
+        "<h3>Pomoc do planu kont<\/h3>",
+        "<p>Ten rejestr określa strukturę finansową firmy. Każdy zapis w dzienniku i księdze głównej jest powiązany z jednym z tych kont.<\/p>",
+        "<ul><li><strong>Kod &amp; stawka VAT:<\/strong> kod i stawka z powiązanego kodu VAT. Konta bez kodu VAT pokazują „-”.<\/li><li><strong>Konta specjalne:<\/strong> konta ustawione w ustawieniach firmy do automatycznych zapisów (bank, należności, sprzedaż, VAT należny, VAT naliczony) mają kolorową etykietę. Zmieniaj ich nazwy lub usuwaj je ostrożnie - najpierw zmień rolę w ustawieniach firmy.<\/li><li><strong>Dodawanie &amp; edycja:<\/strong> kliknij <strong>Nowe konto<\/strong>, aby utworzyć konto. Akcjami wiersza edytujesz lub usuwasz istniejące.<\/li><\/ul>",
+        "<p>Zmieniaj konta ostrożnie - zmiany struktury wpływają na dziennik, księgę główną i raporty.<\/p>"
     ],
     "about.php": [
-        "<h3>O TinyCash – Pomoc i audyt bezpieczeństwa – Pomoc<\/h3>",
-        "<p>W niniejszym podsumowaniu informacyjnym śledzone są wskaźniki metadanych, aktualne wartości referencyjne środowiska uruchomieniowego oraz kontrole dostępu do granic infrastruktury w całym ekosystemie aplikacji.<\/p>",
-        "<ul><li><strong>Parametry wersji podstawowej:<\/strong> Pobierane dynamicznie z definicji konfiguracji systemu, panel rejestruje ciąg znaków <em>APP_VERSION<\/em> wraz z najnowszym znacznikiem czasu wydania (<em>APP_DATE<\/em>).<\/li><\/ul>",
-        "<li><strong>Telemetria środowiskowa w czasie rzeczywistym:<\/strong> Ta tablica prezentacyjna gromadzi bezpośrednie definicje metadanych konfiguracyjnych z macierzy ustawień podstawowych, wyświetlając w przejrzysty sposób w aktywnym oknie przeglądarki informacje o aktualnych wersjach silnika (<em>APP_VERSION<\/em>), przełączniki języków lokalizacji oraz dynamiczne statystyki silnika (<em>phpversion<\/em>).<\/li>",
-        "<li><strong>Automatyczne kontrole przechwytywania katalogów:<\/strong> Skrypt strony uruchamia moduł kontroli bezpieczeństwa (<em>check_security_lock<\/em>) w celu sprawdzenia docelowych adresów żądań w sieci lokalnej w odniesieniu do chronionych skryptów zależności (<em>db_connect.inc.php<\/em>). Ta pętla diagnostyczna analizuje zwrócony pakiet nagłówków HTTP pod kątem występowania wyjątków serwera.<\/li>",
-        "<li><strong>Weryfikacja blokady dostępu (kod stanu 403\/404):<\/strong> Jeśli reguły ścieżki ochronnej (<em>.htaccess<\/em>) działają prawidłowo, żądanie docelowe jest blokowane przez kontener serwera, co powoduje wygenerowanie wyjątku całkowitej odmowy dostępu lub braku zasobu. Moduł dekoduje ten stan wyjątku w celu potwierdzenia, że ograniczenia blokady katalogów są aktywne.<\/li>",
-        "<li><strong>Ostrzeżenia o narażeniu:<\/strong> Gdy pętla przechwytująca wykryje standardową, prawidłową odpowiedź zamiast wyjątku bariery, silnik usuwa wskaźnik stanu bezpieczeństwa i wyświetla zlokalizowane ostrzeżenie o narażeniu, informujące administratorów, że podstawowe zasoby kodu źródłowego są obecnie niezabezpieczone.<\/li>",
-        "<li><strong>Specyfikacje docelowe ekosystemu:<\/strong> System rejestruje profile środowiskowe jako konteksty księgowe oparte na jednej walucie, zaprojektowane tak, aby zachować szybkość śledzenia struktur, a jednocześnie zapewnić, że izolacja danych strukturalnych na poziomie lokalnym pozostaje pod pełną kontrolą administratora.<\/li>",
-        "<p>Jeśli na węzłach produkcyjnych pojawi się ostrzeżenie o naruszeniu bezpieczeństwa, należy niezwłocznie sprawdzić nadpisania reguł serwera, aby zapobiec przeanalizowaniu przez osoby trzecie kluczowych plików konfiguracyjnych.<\/p>"
+        "<h3>Pomoc do strony O programie &amp; stan systemu<\/h3>",
+        "<p>Ta strona pokazuje podstawowe informacje o instalacji TinyCash i szybką kontrolę stanu systemu.<\/p>",
+        "<ul><li><strong>Wersja &amp; stan systemu:<\/strong> wersja programu, wersja PHP, serwer WWW, silnik bazy danych i bieżący język.<\/li><li><strong>Kontrola bezpieczeństwa:<\/strong> sprawdza, czy kluczowe pliki (np. konfiguracja bazy danych) są zablokowane przed bezpośrednim dostępem przez .htaccess. Czerwone ostrzeżenie oznacza, że serwer może nie egzekwować tej ochrony - sprawdź jego konfigurację.<\/li><li><strong>Ostatni błąd (tylko administratorzy):<\/strong> jeśli w ciągu ostatnich 24 godzin zapisano błąd, widać tu krótkie podsumowanie, a pełny komunikat po najechaniu - przydatne, by szybko zauważyć problem bez przeglądania dzienników.<\/li><\/ul>",
+        "<p>Jeśli kontrola bezpieczeństwa pokazuje ostrzeżenie na serwerze produkcyjnym, to pilne - sprawdź, czy pliki .htaccess są aktywne.<\/p>"
     ],
     "login.php": [
         "<h3>Pomoc dotycząca uwierzytelniania i kontroli dostępu<\/h3>",
@@ -171,11 +134,573 @@
         "<p>Należy zwracać szczególną uwagę na zarządzanie danymi uwierzytelniającymi. Należy zadbać o to, by pliki instalacyjne rezerwowe były automatycznie usuwane lub blokowane w systemach produkcyjnych po wdrożeniu, aby zapobiec nieuprawnionemu dostępowi z zewnątrz.<\/p>"
     ],
     "user_list.php": [
-        "<h3>Pomoc dotycząca zarządzania użytkownikami i kontroli dostępu<\/h3>",
-        "<p>To środowisko pracy umożliwia administratorom kontrolowanie, modyfikowanie i zarządzanie profilami systemowymi oraz uprawnieniami dostępu w całym ekosystemie aplikacji.<\/p>",
-        "<ul><li><strong>Ochrona bramy dostępnej wyłącznie dla administratorów:<\/strong> Silnik uruchomieniowy przeprowadza lokalną ocenę bezpieczeństwa (<em>_SESSION[&#x27;user_role&#x27;]<\/em>) przed wyświetleniem elementów. Jeśli aktywny profil nie posiada uprawnień administracyjnych, wykonanie zostaje natychmiast wstrzymane poprzez wyjątek dostępu do terminala.<\/li><\/ul>",
-        "<li><strong>Dynamiczna identyfikacja ról:<\/strong> Role użytkowników są sprawdzane bezpośrednio na podstawie danych z bazy. Profile zidentyfikowane jako <em>administratorzy<\/em> otrzymują charakterystyczny, dobrze widoczny układ identyfikatora, natomiast profile drugorzędne są oznaczane jako standardowi operatorzy.<\/li>",
-        "<li><strong>Mechanizmy zabezpieczające oparte na logice samokontroli:<\/strong> Aktywny profil użytkownika jest chroniony za pomocą warunków logicznych. Administratorzy nie mogą usuwać ani obniżać uprawnień swoich własnych aktywnych kont, co zapobiega całkowitemu przypadkowemu pozbawieniu ich uprawnień administracyjnych.<\/li>",
-        "<p>Należy systematycznie przeglądać tabele użytkowników, aby zapewnić dokładność rejestrów rozliczeniowych w całej lokalnej sieci operacyjnej.<\/p>"
+        "<h3>Pomoc do zarządzania użytkownikami<\/h3>",
+        "<p>Ta strona wypisuje wszystkie konta użytkowników i pozwala administratorom decydować, kto ma dostęp do TinyCash.<\/p>",
+        "<ul><li><strong>Role:<\/strong> administratorzy mają osobną etykietę. Role to <em>Administrator<\/em> (pełny dostęp), <em>Użytkownik<\/em> (codzienna praca) i <em>Księgowy<\/em> (do ustawienia przy edycji istniejącego użytkownika).<\/li><li><strong>Edycja \/ usuwanie:<\/strong> akcjami wiersza zmieniasz dane użytkownika lub usuwasz konto. Własnego konta nie możesz usunąć ani obniżyć, by przypadkiem się nie zablokować.<\/li><li><strong>Nowy użytkownik:<\/strong> kliknij <strong>Nowy użytkownik<\/strong>, aby utworzyć kolejne konto.<\/li><\/ul>",
+        "<p>Tylko administratorzy widzą i używają tej strony.<\/p>"
+    ],
+    "recurring_invoices.php": [
+        "<p><strong>Faktury cykliczne:<\/strong> szablony faktur, które powtarzają się automatycznie - np. miesięczny czynsz, abonament lub stała opłata. Każdy szablon ma klienta, częstotliwość (co miesiąc\/kwartał\/rok) i własne wiersze.<\/p>",
+        "<p>Nowa faktura <strong>w szkicu<\/strong> powstaje automatycznie, gdy nadejdzie zaplanowana data - sprawdza się to przy każdej stronie odwiedzanej po zalogowaniu (na zwykłym hostingu nie ma prawdziwego harmonogramu). Szkic nigdy nie jest księgowany automatycznie; sprawdzasz i księgujesz go sam, jak każdą ręczną fakturę.<\/p>",
+        "<p>Użyj <strong>Generuj teraz<\/strong>, aby od razu utworzyć następną fakturę bez czekania na datę. Użyj <strong>Wstrzymaj<\/strong>, aby czasowo zatrzymać szablon bez jego usuwania.<\/p>"
+    ],
+    "mail_inbox.php": [
+        "<h3>Pomoc do skrzynki odbiorczej<\/h3>",
+        "<p>Ta strona czyta pocztę przychodzącą bezpośrednio ze skonfigurowanych skrzynek, aby obsłużyć załączniki bez opuszczania TinyCash.<\/p>",
+        "<ul><li><strong>Trzy skrzynki:<\/strong> przełączaj się między <em>Dowody &amp; paragony<\/em>, <em>Faktury dostawców<\/em> i <em>Kopie faktur (sprzedaż)<\/em> - każda czyta osobną skrzynkę.<\/li><li><strong>Załączniki:<\/strong> kliknij załącznik, aby go podejrzeć lub pobrać.<\/li><li><strong>Szybka rejestracja:<\/strong> w skrzynkach dowodów i dostawców <em>Zarejestruj<\/em> przenosi od razu do nowego wydatku z tym dokumentem jako załącznikiem.<\/li><\/ul>",
+        "<p>Dane dostępu do skrzynek są w env.ini na serwerze - skontaktuj się z administratorem, jeśli skrzynka się nie wczytuje.<\/p>"
+    ],
+    "quote_list.php": [
+        "<h3>Oferty<\/h3>",
+        "<p>Wszystkie oferty ze statusem: szkic, wysłana, zaakceptowana, odrzucona, przekształcona.<\/p>",
+        "<ul><li><strong>Wygasła:<\/strong> wysłana oferta po terminie ważności jest oznaczona - przedłuż ją, zanim będzie mogła zostać zaakceptowana.<\/li><li><strong>Przekształć:<\/strong> zaakceptowana oferta staje się szkicem faktury z tymi samymi wierszami.<\/li><\/ul>"
+    ],
+    "quote_edit.php": [
+        "<h3>Edycja oferty<\/h3>",
+        "<p>Wiersze, ceny i ważność oferty - edytować można tylko szkic.<\/p>",
+        "<ul><li><strong>Wiersze:<\/strong> ten sam wybór towarów i obsługa VAT co na fakturach.<\/li><li><strong>Ważność:<\/strong> data, do której oferta jest wiążąca.<\/li><\/ul>"
+    ],
+    "quote_followup.php": [
+        "<h3>Monitorowanie ofert<\/h3>",
+        "<p>Wysłane oferty, które wygasły lub wkrótce wygasną bez odpowiedzi.<\/p>",
+        "<ul><li><strong>Wyślij:<\/strong> e-mail przypominający do jednego lub kilku klientów - najwyżej jeden na ofertę dziennie.<\/li><\/ul>"
+    ],
+    "reminders.php": [
+        "<h3>Pomoc do przypomnień o płatności<\/h3>",
+        "<p>Ta strona pokazuje zaksięgowane faktury (status „wysłana”), których termin płatności minął i które nie są jeszcze oznaczone jako zapłacone.<\/p>",
+        "<ul><li><strong>Dni po terminie:<\/strong> na pomarańczowo po 7 dniach i na czerwono po 14 - szybki obraz pilności.<\/li><li><strong>Wyślij przypomnienie:<\/strong> wysyła e-mail do klienta na adres do faktur, z kwotą, terminem i liczbą dni zwłoki uzupełnionymi automatycznie.<\/li><li><strong>Ostatnie przypomnienie:<\/strong> pokazuje, kiedy wysłano ostatnie przypomnienie do tej faktury i ile razy - widać od razu, komu już przypomniano.<\/li><\/ul>",
+        "<p>Pojawiają się tu tylko faktury z prawdziwym terminem płatności i statusem „wysłana” - szkice i zapłacone faktury są automatycznie pomijane.<\/p>"
+    ],
+    "customer_statements.php": [
+        "<h3>Wyciągi dla klientów<\/h3>",
+        "<p>Wyślij jednym ruchem wyciąg z konta do wszystkich klientów z otwartym saldem.<\/p>",
+        "<ul><li><strong>Wybierz:<\/strong> zaznacz klientów - klient bez adresu e-mail jest widoczny, ale nie można do niego wysłać.<\/li><li><strong>Dziennik:<\/strong> każdy e-mail trafia do dziennika poczty.<\/li><\/ul>"
+    ],
+    "customer_data_export.php": [
+        "<h3>Eksport danych klienta (RODO)<\/h3>",
+        "<p>Wszystko, co zapisano o jednym kliencie, w jednym pliku - na potrzeby żądania dostępu do danych.<\/p>",
+        "<ul><li><strong>Zawartość:<\/strong> dane podstawowe, kontakty, faktury, oferty, faktury cykliczne, zamówienia internetowe i e-maile.<\/li><li><strong>Bez usuwania:<\/strong> zaksięgowane dowody trzeba przechowywać 5 lat - ta strona tylko eksportuje.<\/li><\/ul>"
+    ],
+    "expense_edit.php": [
+        "<h3>Pomoc do rejestracji wydatków<\/h3>",
+        "<p>Tutaj rejestrujesz lub edytujesz wydatek. W składnicy dokumentów po lewej widzisz i dołączasz pliki podczas pisania albo przesyłasz plik bezpośrednio.<\/p>",
+        "<ul><li><strong>Numer dowodu:<\/strong> nadawany automatycznie przy zapisie zaksięgowanego wydatku - część ciągłej, wymaganej prawem numeracji. Nie trzeba go wpisywać.<\/li><li><strong>Załącznik powyżej progu:<\/strong> jeśli kwota jest równa lub wyższa od progu (w ustawieniach firmy, domyślnie 500 kr), dowód jest obowiązkowy. Poniżej progu można zapisać bez niego, podając krótki powód.<\/li><li><strong>Składnica dokumentów:<\/strong> kliknij plik po lewej, aby go podejrzeć, a potem <em>Dołącz<\/em>, aby powiązać go z wydatkiem. Pliki trafiają tu ze skanerów, e-maila lub zdjęć z telefonu, zależnie od konfiguracji.<\/li><li><strong>Odczyt dokumentów przez AI:<\/strong> jeśli włączony, przesłane zdjęcie paragonu lub PDF (także skan w postaci obrazu) może uzupełnić dostawcę, datę i kwotę.<\/li><li><strong>Zaksięgowane wydatki są zablokowane:<\/strong> po zaksięgowaniu (numer dowodu i zapisy) głównych pól nie można już zmieniać ani usuwać zgodnie z prawem o rachunkowości - wydatek można tylko stornować zapisem odwrotnym.<\/li><\/ul>",
+        "<p>Zapis tworzy automatycznie zapisy w podwójnej księgowości i trwale przechowuje dołączony plik.<\/p>",
+        "<p><strong>Podział na kilka kont i projektów:<\/strong> przed zaksięgowaniem zaznacz „Podziel ten wydatek na kilka kont”. Każdy wiersz ma własne konto i kwotę (wiersze muszą dać sumę) oraz - z modułem projektów - własny projekt; wiersz bez projektu przejmuje projekt wydatku.<\/p>"
+    ],
+    "recurring_expenses.php": [
+        "<h3>Wydatki cykliczne<\/h3>",
+        "<p>Szablony wydatków, które się powtarzają - czynsz, abonamenty, ubezpieczenia.<\/p>",
+        "<ul><li><strong>Generowanie:<\/strong> gdy szablon przypada, TinyCash tworzy NIEZAKSIĘGOWANY wydatek (szkic) - sprawdzasz go, dodajesz dowód i zapisujesz, aby zaksięgować.<\/li><li><strong>Działania:<\/strong> wstrzymaj \/ wznów, pomiń jeden okres, generuj teraz, edytuj lub usuń szablon.<\/li><\/ul>"
+    ],
+    "supplier_list.php": [
+        "<h3>Dostawcy<\/h3>",
+        "<p>Rejestr dostawców z kwotą należną każdemu z nich.<\/p>",
+        "<ul><li><strong>Do zapłaty:<\/strong> zaksięgowane, niestornowane wydatki nieoznaczone jako zapłacone.<\/li><li><strong>Wyciąg:<\/strong> otwórz wyciąg dostawcy z listy.<\/li><\/ul>"
+    ],
+    "supplier_payment_export.php": [
+        "<h3>Eksport płatności dla dostawców<\/h3>",
+        "<p>Zbierz niezapłacone wydatki dostawców w jednym pliku CSV do zbiorczego przelewu w bankowości internetowej.<\/p>",
+        "<ul><li><strong>Wybierz:<\/strong> zaznacz wydatki do zapłaty.<\/li><li><strong>To nie format bankowy:<\/strong> prosty CSV z numerem rozliczeniowym, numerem konta, kwotą i tytułem - sprawdź go w bankowości internetowej.<\/li><\/ul>"
+    ],
+    "picking_list.php": [
+        "<h3>Lista kompletacji i pakowania<\/h3>",
+        "<p>Wewnętrzny dokument magazynowy. Wybierz zamówienia - szkice faktur, zaakceptowane oferty i faktury wysłane w ostatnich 14 dniach.<\/p>",
+        "<ul><li><strong>Lista kompletacji:<\/strong> wszystkie towary z wybranych zamówień na jednej liście, posortowane według kategorii i numeru towaru, by przejść magazyn raz - ze stanem i brakami.<\/li><li><strong>Braki:<\/strong> to, czego niezaksięgowane zamówienia potrzebują ponad stan. Zaksięgowane faktury zostały już zdjęte ze stanu.<\/li><li><strong>Listy pakowania:<\/strong> jedna na zamówienie, każda na osobnej stronie przy druku.<\/li><\/ul>"
+    ],
+    "stock_receipt.php": [
+        "<h3>Przyjęcie towaru<\/h3>",
+        "<p>Towar przychodzący do magazynu: stan rośnie, a cena kosztowa jest aktualizowana. Każdy wiersz zapisuje się jako ruch magazynowy.<\/p>",
+        "<ul><li><strong>Cena kosztowa:<\/strong> średnia ważona, ostatnia cena lub bez zmian. Wiersz bez ceny zakupu pozostawia cenę kosztową bez zmian.<\/li><li><strong>Faktura zakupu:<\/strong> zaksięguj fakturę dostawcy jako wydatek jak zwykle - przyjęcie przenosi tylko ilości i ceny kosztowe.<\/li><li><strong>Dostawca i numer referencyjny:<\/strong> opcjonalne - widoczne w historii stanu towaru.<\/li><\/ul>"
+    ],
+    "stock_count.php": [
+        "<h3>Inwentaryzacja<\/h3>",
+        "<p>Wpisz policzoną ilość dla towarów, które policzyłeś. Puste pole pozostaje bez zmian - korygowane i zapisywane jako ruchy są tylko różnice.<\/p>",
+        "<ul><li><strong>Data spisu:<\/strong> spis można datować wstecz; porównuje się go ze stanem z tej daty (sprzedaż i przyjęcia od tego czasu są uwzględniane).<\/li><li><strong>Zaksięguj wartość zapasów:<\/strong> opcjonalnie (administrator): konto zapasów ustawia się na stan x cena kosztowa z daty spisu, w korespondencji z kontem zmiany stanu zapasów - zwykle na koniec roku, by zapasy znalazły się w bilansie.<\/li><li><strong>Późniejsza wartość już zaksięgowana:<\/strong> nie można zaksięgować wartości przed wartością zapasów zaksięgowaną z późniejszą datą - zaksięguj ją wtedy na tę późniejszą datę.<\/li><\/ul>"
+    ],
+    "payslip_list.php": [
+        "<h3>Paski płacowe<\/h3>",
+        "<p>Paski płacowe z danego miesiąca i to, co trzeba zapłacić.<\/p>",
+        "<ul><li><strong>Do zapłaty:<\/strong> podatek A i składka AM (na konto podatkowe), ATP, emerytura, wynagrodzenie urlopowe i nadal należne wynagrodzenie netto - obecne saldo kont wynagrodzeń do zapłaty ze wszystkich miesięcy. Płać jak zwykle i dopasuj płatności do kont zobowiązań w uzgodnieniu bankowym.<\/li><li><strong>Storno:<\/strong> zaksięgowany pasek koryguje się przez stornowanie - zapis odwrotny z dzisiejszą datą - i ponowną rejestrację.<\/li><li><strong>Konta płacowe:<\/strong> konta używane przy księgowaniu; wartości domyślne pochodzą ze standardowego planu kont. Rola kosztowa wymaga konta kosztów, rola zobowiązania - konta pasywów.<\/li><\/ul>"
+    ],
+    "payslip_edit.php": [
+        "<h3>Rejestracja paska płacowego<\/h3>",
+        "<p>Zaksięguj wynagrodzenie z paska przygotowanego w programie płacowym (Danløn, DataLøn ...) lub przez księgowego. TinyCash nie oblicza podatku i nie raportuje do eIndkomst.<\/p>",
+        "<ul><li><strong>Kwoty:<\/strong> wynagrodzenie brutto, składka AM, podatek A, ATP i emerytura (część pracownika i pracodawcy) oraz wynagrodzenie urlopowe, jak na pasku. Netto to brutto minus składka AM, podatek A, ATP i emerytura (część pracownika).<\/li><li><strong>Kontrola:<\/strong> wpisz kwotę netto z paska - zostanie zaksięgowana tylko, jeśli liczby się zgadzają.<\/li><li><strong>Wypłacone teraz:<\/strong> netto schodzi z konta bankowego; w przeciwnym razie księguje się je jako wynagrodzenie do zapłaty i płaci później w uzgodnieniu bankowym.<\/li><li><strong>Księgowanie:<\/strong> jeden dowód - koszty na kontach kosztów, kwoty należne (podatek A, składka AM, ATP, emerytura, urlop) na kontach zobowiązań. Kod projektu: wynagrodzenie liczy się w przeglądzie projektu.<\/li><li><strong>Kontrole:<\/strong> data księgowania musi przypadać od miesiąca przed okresem płacowym do dwóch miesięcy po nim (błąd w roku zostanie wychwycony), a drugi pasek dla tego samego pracownika i miesiąca wymaga zaznaczenia „Dodatkowy pasek”.<\/li><\/ul>"
+    ],
+    "employee_list.php": [
+        "<h3>Pracownicy<\/h3>",
+        "<p>Pracownicy, dla których rejestrujesz paski płacowe. Płace to moduł: włącz go w Ustawienia firmy -> Ustawienia modułów.<\/p>",
+        "<ul><li><strong>Numer CPR:<\/strong> przechowywany w postaci zaszyfrowanej i pokazywany tylko zamaskowany (data urodzenia + XXXX).<\/li><li><strong>Nieaktywny:<\/strong> pracownik, który odszedł, zostaje oznaczony jako nieaktywny zamiast usunięty - paski pozostają.<\/li><li><strong>Przycisk paska:<\/strong> rejestruje nowy pasek, wypełniony ostatnimi kwotami pracownika.<\/li><\/ul>"
+    ],
+    "sequence_check.php": [
+        "<h3>Kontrola numeracji<\/h3>",
+        "<p>Sprawdza, czy numery dowodów i faktur tworzą nieprzerwane serie.<\/p>",
+        "<ul><li><strong>Luki:<\/strong> brakujący numer zostaje wypisany - to pierwsze, czego szuka audytor.<\/li><li><strong>Tylko odczyt:<\/strong> nic nie jest zmieniane.<\/li><\/ul>"
+    ],
+    "entry_balance_check.php": [
+        "<h3>Kontrola bilansowania dowodów<\/h3>",
+        "<p>Sprawdza, czy każdy pojedynczy dowód bilansuje się do zera.<\/p>",
+        "<ul><li><strong>Niezbilansowane dowody:<\/strong> wypisane z różnicą - dwa błędy mogą się wzajemnie ukrywać w sumach.<\/li><li><strong>Brakujące konta:<\/strong> pokazywane są też zapisy na kontach, których nie ma w planie kont.<\/li><\/ul>"
+    ],
+    "subledger_reconciliation.php": [
+        "<h3>Uzgodnienie ksiąg pomocniczych<\/h3>",
+        "<p>Sprawdza, czy otwarte faktury równają się kontu należności, a niezapłacone wydatki - kontu zobowiązań.<\/p>",
+        "<ul><li><strong>Uzgodnione:<\/strong> na zielono, gdy księga pomocnicza i konto kontrolne się zgadzają.<\/li><li><strong>Różnica:<\/strong> zwykle zapis bezpośrednio na koncie kontrolnym - zobacz kartę konta.<\/li><\/ul>"
+    ],
+    "bank_balance_check.php": [
+        "<h3>Kontrola salda bankowego<\/h3>",
+        "<p>Porównaj konto bankowe w księgach z saldem na wyciągu na dany dzień.<\/p>",
+        "<ul><li><strong>Wpisz:<\/strong> saldo z wyciągu i datę.<\/li><li><strong>Różnica:<\/strong> nieuzgodnione wiersze bankowe lub zapisy poza przepływami bankowymi.<\/li><\/ul>",
+        "<p><strong>Zapisz uzgodnienie:<\/strong> utrwala, że konto uzgodniono w tym dniu, z saldem księgowym, saldem wyciągu, różnicą i twoją notatką. Zapisane uzgodnienie jest trwałe - nie można go edytować ani usunąć - a ostatnie widać w historii poniżej.<\/p>"
+    ],
+    "vat_reconciliation.php": [
+        "<h3>Uzgodnienie VAT<\/h3>",
+        "<p>Porównuje VAT wyliczony z faktur i wydatków z VAT rzeczywiście zaksięgowanym na kontach VAT.<\/p>",
+        "<ul><li><strong>Różnica:<\/strong> różnica wskazuje zapis spoza zwykłych przepływów - znajdź go na karcie konta.<\/li><li><strong>Okres:<\/strong> te same okresy co w raporcie VAT.<\/li><\/ul>"
+    ],
+    "segregation_audit.php": [
+        "<h3>Rozdział obowiązków<\/h3>",
+        "<p>Pokazuje, kto utworzył, a kto zaksięgował każdy wydatek i fakturę - i gdzie była to ta sama osoba.<\/p>",
+        "<ul><li><strong>Tylko odczyt:<\/strong> raport kontrolny; niczego nie blokuje.<\/li><li><strong>Ten sam użytkownik:<\/strong> czerwony znacznik tam, gdzie jedna osoba zrobiła oba kroki - nie zastosowano zasady czterech oczu.<\/li><\/ul>"
+    ],
+    "voucher_archive_export.php": [
+        "<h3>Archiwum dowodów<\/h3>",
+        "<p>Wszystkie pliki dowodów z roku w jednym ZIP - dla audytora lub na 5-letnie przechowywanie.<\/p>",
+        "<ul><li><strong>Zawartość:<\/strong> pliki dołączone do wydatków, nazwane numerem dowodu.<\/li><\/ul>"
+    ],
+    "account_card.php": [
+        "<h3>Karta konta<\/h3>",
+        "<p>Wszystkie zapisy na jednym koncie w kolejności dat, z narastającym saldem.<\/p>",
+        "<ul><li><strong>Okres:<\/strong> zapisy sprzed okresu sumowane są w wierszu otwarcia.<\/li><li><strong>Dowody:<\/strong> każdy wiersz prowadzi do dowodu, z którego pochodzi.<\/li><\/ul>"
+    ],
+    "trial_balance.php": [
+        "<h3>Zestawienie obrotów i sald<\/h3>",
+        "<p>Jeden wiersz na konto: saldo początkowe, Wn i Ma w okresie oraz saldo końcowe.<\/p>",
+        "<ul><li><strong>Wszystkie konta:<\/strong> wszystkie rodzaje kont na jednej stronie - pierwszy raport, o który prosi audytor.<\/li><li><strong>Szczegóły:<\/strong> kliknij konto, aby otworzyć jego kartę.<\/li><li><strong>Zamknięcie roku:<\/strong> księgowanie zamknięcia roku obrotowego, w którym kończy się okres, jest pomijane w obrotach i saldzie końcowym, tak że w każdym wierszu początek + Wn - Ma = koniec.<\/li><\/ul>"
+    ],
+    "eu_sales_list.php": [
+        "<h3>Informacja podsumowująca (UE)<\/h3>",
+        "<p>Sprzedaż bez VAT dla firm z innych krajów UE, według numeru VAT nabywcy, z podziałem na towary i usługi, za miesiąc lub kwartał. Nazwa listy zależy od pakietu krajowego (Dania: „EU-salg uden moms”, Szwecja: periodisk sammanställning, Finlandia: yhteenvetoilmoitus).<\/p>",
+        "<ul><li><strong>Brak numeru VAT:<\/strong> faktury dla klientów z UE bez numeru VAT są wypisane osobno - dodaj numer na karcie klienta.<\/li><li><strong>Kontrola z deklaracją VAT:<\/strong> lista jest porównywana z odpowiednimi polami deklaracji VAT, dzięki czemu wychodzi zapis na koncie UE bez faktury.<\/li><li><strong>CSV:<\/strong> plik CSV to arkusz roboczy dla ciebie - nie format przesyłania urzędu skarbowego.<\/li><\/ul>"
+    ],
+    "oss_report.php": [
+        "<h3>Deklaracja EU-OSS<\/h3>",
+        "<p>Kwartalna deklaracja EU-OSS (procedura unijna): sprzedaż osobom prywatnym w innych krajach UE, według kraju i stawki VAT, z podstawą i VAT w twojej walucie i w EUR (kurs EBC z ostatniego dnia kwartału, jak wymagają zasady OSS).<\/p>",
+        "<ul><li><strong>Okres domyślny:<\/strong> ostatni zamknięty kwartał - ten, który trzeba teraz złożyć.<\/li><li><strong>Próg (10 000 EUR):<\/strong> pokazuje tegoroczną sprzedaż na odległość w UE wobec progu. Klienci bez kraju liczą się jako krajowi.<\/li><li><strong>Kontrola:<\/strong> porównaj łączny VAT z saldem konta VAT OSS. Korekty wcześniejszych kwartałów pokazywane są osobno.<\/li><\/ul>"
+    ],
+    "ioss_report.php": [
+        "<h3>Deklaracja IOSS<\/h3>",
+        "<p>Miesięczna deklaracja IOSS (procedura importowa): sprzedaż na odległość towarów wysyłanych z kraju spoza UE do konsumentów w UE, według kraju przeznaczenia i stawki VAT, w twojej walucie i w EUR (kurs EBC z ostatniego dnia miesiąca).<\/p>",
+        "<ul><li><strong>Termin:<\/strong> składana i opłacana w portalu IOSS do końca następnego miesiąca. Miesiąc bez sprzedaży też trzeba zgłosić (deklaracja zerowa).<\/li><li><strong>Kontrola:<\/strong> VAT jest liczony na fakturę z kwoty netto i stawki. Porównaj sumę z saldem konta VAT IOSS.<\/li><li><strong>Korekty:<\/strong> faktury korygujące do faktur z wcześniejszego miesiąca pokazywane są jako korekty tego miesiąca.<\/li><\/ul>"
+    ],
+    "aging_report.php": [
+        "<h3>Analiza wiekowania<\/h3>",
+        "<p>Otwarte należności i zobowiązania według liczby dni po terminie.<\/p>",
+        "<ul><li><strong>Należności:<\/strong> niezapłacone zaksięgowane faktury.<\/li><li><strong>Zobowiązania:<\/strong> niezapłacone zaksięgowane wydatki z terminem płatności.<\/li><\/ul>"
+    ],
+    "budget_edit.php": [
+        "<h3>Budżety kont<\/h3>",
+        "<p>Jedna roczna kwota budżetu na konto przychodów i kosztów.<\/p>",
+        "<ul><li><strong>Porównanie:<\/strong> rachunek zysków i strat pokazuje budżet i odchylenie dla tego samego roku.<\/li><li><strong>Puste pole:<\/strong> brak budżetu dla konta (to nie to samo co 0).<\/li><\/ul>"
+    ],
+    "balance_sheet.php": [
+        "<h3>Pomoc do bilansu<\/h3>",
+        "<p>Pokazuje stan aktywów, pasywów i kapitału własnego na wybrany dzień, obliczony bezpośrednio z księgowości.<\/p>",
+        "<ul><li><strong>Stan na:<\/strong> wybierz dowolną datę - bilans przelicza się dokładnie na ten moment.<\/li><li><strong>Kontrola bilansowania:<\/strong> zielony komunikat potwierdza, że aktywa równają się pasywom + kapitałowi. Czerwone ostrzeżenie oznacza, że coś zaksięgowano poza zwykłymi przepływami i trzeba to zbadać.<\/li><li><strong>Tylko wersja robocza:<\/strong> podobnie jak sprawozdanie roczne to wersja robocza do przeglądu wewnętrznego lub dla księgowego - nie nadaje się do bezpośredniego złożenia.<\/li><\/ul>",
+        "<p>Używaj go, by sprawdzić kondycję księgowości w dowolnym momencie roku, nie tylko na koniec.<\/p>",
+        "<p><strong>Kluczowe wskaźniki:<\/strong> wskaźnik wypłacalności (kapitał własny \/ suma aktywów) i uproszczony wskaźnik płynności ((bank + należności) \/ zobowiązania). Wskaźnik płynności używa tylko skonfigurowanych kont banku, należności i zobowiązań - plan kont nie oddziela pozycji krótko- i długoterminowych.<\/p>"
+    ],
+    "annual_report.php": [
+        "<h3>Pomoc do sprawozdania rocznego<\/h3>",
+        "<p>Ta strona tworzy roboczą wersję sprawozdania rocznego (bilans, rachunek zysków i strat oraz noty) za wybrany rok obrotowy, w jednym układzie A4 do druku z pobraniem PDF.<\/p>",
+        "<ul><li><strong>Tylko wersja robocza:<\/strong> to dokument roboczy, nie złożenie. Oficjalne sprawozdania roczne duńskich spółek składa się cyfrowo w XBRL przez virk.dk, nie jako PDF - traktuj to jako punkt wyjścia lub materiał dla księgowego.<\/li><li><strong>Nota o zasadach rachunkowości:<\/strong> dowolny tekst opisujący twoje zasady rachunkowości, edytowalny i zapisywany dla instalacji.<\/li><li><strong>Wybór roku obrotowego:<\/strong> wybierz rok z listy - dostępne są tylko lata zarejestrowane w Zamknij rok obrotowy.<\/li><\/ul>",
+        "<p>Przeznaczone dla duńskiej klasy sprawozdawczej B (małe firmy) - sprawozdanie zarządu jest celowo pominięte, bo ta klasa jest z niego zwolniona.<\/p>"
+    ],
+    "export_saft.php": [
+        "<h3>Eksport SAF-T<\/h3>",
+        "<p>Plik SAF-T (Standard Audit File for Tax) z planem kont, klientami, dostawcami i wszystkimi zapisami z okresu.<\/p>",
+        "<ul><li><strong>Konta standardowe:<\/strong> każde konto jest eksportowane ze swoim kontem standardowym - przypisz je w planie kont.<\/li><li><strong>Archiwum:<\/strong> plik zapisuje się też w folderze przechowywania.<\/li><\/ul>"
+    ],
+    "journal_entry.php": [
+        "<h3>Polecenie księgowania<\/h3>",
+        "<p>Dowolny zapis w podwójnej księgowości - rozliczenia międzyokresowe, korekty i bilans otwarcia przy starcie w trakcie roku.<\/p>",
+        "<ul><li><strong>Bilansowanie:<\/strong> wiersze muszą sumować się do zera, zanim można zaksięgować.<\/li><li><strong>Dowód:<\/strong> zapis dostaje własny numer dowodu; data nie może przypadać w zablokowanym okresie.<\/li><li><strong>Kod projektu:<\/strong> przy włączonym module projektów zapis może mieć projekt. Jego kwoty na kontach przychodów i kosztów liczą się wtedy w przeglądzie projektu - a storno z księgi głównej dostaje ten sam projekt i znów je z niego usuwa.<\/li><\/ul>"
+    ],
+    "year_end_close.php": [
+        "<h3>Pomoc do zamknięcia roku obrotowego<\/h3>",
+        "<p>Zamyka rok obrotowy: zeruje konta przychodów i kosztów i przenosi wynik netto na wybrane konto kapitału własnego w jednym zbilansowanym zapisie.<\/p>",
+        "<ul><li><strong>Najpierw podgląd:<\/strong> strona pokazuje wynik roku, zanim cokolwiek zostanie zaksięgowane - sprawdź go dokładnie.<\/li><li><strong>Konto kapitału:<\/strong> wybierz konto, które otrzyma wynik. Wymieniane są tylko konta typu „Kapitał własny”.<\/li><li><strong>Blokuje okres:<\/strong> zamknięcie przesuwa datę blokady do przodu i uniemożliwia wcześniejsze zapisy - zgodnie z duńskim prawem o rachunkowości. Nie można jej cofnąć.<\/li><li><strong>Numeracja bez zmian:<\/strong> numery faktur i dowodów biegną dalej bez przerwy przez zmianę roku, jak wymaga prawo.<\/li><\/ul>",
+        "<p>To nieodwracalne. Tylko administratorzy mogą zamknąć rok - najpierw upewnij się, że wszystkie operacje okresu są zaksięgowane.<\/p>"
+    ],
+    "bank_integration.php": [
+        "<p><strong>Integracja z bankiem (PSD2):<\/strong> łączy TinyCash bezpośrednio z bankiem przez Enable Banking (Open Banking) - alternatywa dla ręcznego eksportu i importu pliku CSV. Wymaga konta Enable Banking i kluczy API skonfigurowanych w inc\/data\/env.ini. (GoCardless, używany tu wcześniej, przestał przyjmować nowe rejestracje w lipcu 2025.)<\/p>",
+        "<p>Połączenie z bankiem przenosi cię na stronę logowania twojego banku, gdzie udzielasz zgody - TinyCash nigdy nie widzi hasła do bankowości, tylko dane konta i operacji w trybie do odczytu po twojej akceptacji.<\/p>",
+        "<p><strong>Synchronizuj teraz<\/strong> pobiera ostatnie operacje i umieszcza je w tej samej kolejce co import CSV - potem otwórz <strong>Uzgodnienie bankowe<\/strong>, aby je dopasować i zaksięgować, tak jak przy ręcznym imporcie.<\/p>",
+        "<p>Bank udziela dostępu na ograniczony czas - gdy wygaśnie, połączenie ma status „Wygasło” i trzeba je ponownie połączyć.<\/p>",
+        "<p><strong>Uwaga:<\/strong> ceny Enable Banking dla rzeczywistego użytku nie są publikowane i wymagają kontaktu z działem sprzedaży - aplikację i środowisko testowe można utworzyć bez rozmowy z handlowcem, by przetestować połączenie przed zobowiązaniem.<\/p>"
+    ],
+    "bank_rules.php": [
+        "<h3>Reguły bankowe<\/h3>",
+        "<p>„Jeśli tekst zawiera X, księguj na konto Y” - podpowiadane automatycznie w uzgodnieniu bankowym.<\/p>",
+        "<ul><li><strong>Utwórz:<\/strong> tutaj albo przez „Zapamiętaj tę regułę” przy uzgadnianiu wiersza bankowego.<\/li><li><strong>Porządki:<\/strong> usuń reguły, których już nie potrzebujesz.<\/li><\/ul>"
+    ],
+    "settings_fees.php": [
+        "<h3>Reguły opłat bankowych<\/h3>",
+        "<p>Reguły dla opłat, które operator płatności lub bank potrąca, zanim pieniądze trafią na twoje konto (np. Stripe, MobilePay lub PayPal). Służą w uzgodnieniu bankowym, aby opłata była księgowana jako wydatek, zamiast zostawiać różnicę. To nie są opłaty za upomnienia - te ustawia się w ustawieniach firmy.<\/p>",
+        "<ul><li><strong>Nazwa źródła:<\/strong> identyfikator dostawcy (np. <em>stripe<\/em>) - musi odpowiadać źródłu importu wierszy bankowych.<\/li><li><strong>Obliczenie:<\/strong> stała kwota na wiersz, procent kwoty brutto lub oba. Procent wpisz jako ułamek dziesiętny (0.014 = 1,4 %).<\/li><li><strong>Istniejące reguły:<\/strong> wypisane pod formularzem; ikona kosza usuwa regułę.<\/li><\/ul>"
+    ],
+    "fixed_asset_list.php": [
+        "<h3>Środki trwałe<\/h3>",
+        "<p>Ewidencja środków trwałych: wartość początkowa, umorzenie i wartość księgowa.<\/p>",
+        "<ul><li><strong>Nalicz amortyzację:<\/strong> księguje za jednym razem należną amortyzację wszystkich aktywnych środków do dziś.<\/li><\/ul>"
+    ],
+    "vat_codes.php": [
+        "<h3>Pomoc do kodów &amp; stawek VAT<\/h3>",
+        "<p>Ta strona zarządza kodami VAT dostępnymi dla kont w planie kont.<\/p>",
+        "<ul><li><strong>ID:<\/strong> krótki kod (np. S25 dla 25% VAT od sprzedaży), który identyfikuje stawkę w systemie.<\/li><li><strong>Stawka:<\/strong> procent VAT danego kodu.<\/li><li><strong>Konto:<\/strong> opcjonalnie powiąż kod z konkretnym kontem, dla odniesienia.<\/li><\/ul>",
+        "<p>Ikona kosza usuwa niepotrzebny kod. Konta VAT faktycznie używane w deklaracji ustawia się osobno, w ustawieniach firmy.<\/p>"
+    ],
+    "backup.php": [
+        "<h3>Kopia zapasowa - dwa cele<\/h3>",
+        "<p>Kopie zapasowe służą dwóm różnym celom. Trzymaj je oddzielnie, by zawsze wiedzieć, co chroni co:<\/p>",
+        "<ul>",
+        "<li><strong>Kopia programu<\/strong> - wykonywana przez administratora systemu przed i po aktualizacji programu (nowe pliki PHP lub zmieniona struktura bazy danych).<\/li>",
+        "<li><strong>Kopia księgowości<\/strong> - wykonywana, gdy księgowy dużo pracował. Pamiętaj: możesz stracić wszystko, co zrobiono od ostatniej kopii.<\/li>",
+        "<\/ul>",
+        "<h3>Gdzie trafiają kopie<\/h3>",
+        "<p>Kopia jest zapisywana na serwerze w <code>\/backups\/<\/code>. To nie jest bezpieczne miejsce. Pobierz ją na komputer i skopiuj dalej - na zewnętrzny dysk USB lub do chmury - i przechowuj co najmniej 5 lat.<\/p>",
+        "<h3>Kopiowana jest tylko aktywna baza<\/h3>",
+        "<p>Kopia obejmuje tylko silnik bazy danych, do którego jesteś zalogowany. Jeśli używasz MySQL i SQLite, wyloguj się, zaloguj do drugiego silnika i powtórz kopię.<\/p>",
+        "<h3>Testuj kopie<\/h3>",
+        "<p>Kopia jest coś warta tylko wtedy, gdy da się ją przywrócić. Spróbuj wczytać ją do nowej instalacji na innym serwerze - dobre ćwiczenie przed pożarem, kradzieżą, awarią lub gorszym.<\/p>",
+        "<h3>Dokumentacja: przechowywanie poza serwerem<\/h3>",
+        "<p>Zgodnie z zasadami rachunkowości dane finansowe i cyfrowe dowody muszą być zabezpieczone poza głównym serwerem. Wykonuj tę ręczną kontrolę co najmniej raz w miesiącu:<\/p>",
+        "<ol style='padding-left: 20px; margin-bottom: 15px;'>",
+        "<li>Pobierz pełny plik ZIP archiwum na komputer przez interfejs powyżej.<\/li>",
+        "<li>Prześlij plik ZIP do zewnętrznego magazynu firmy (np. OneDrive, Jottacloud lub pCloud).<\/li>",
+        "<\/ol>",
+        "<p style='font-weight: bold; color: #1e3a8a; margin-bottom: 5px;'>Jak sprawdzić plik w chmurze (OneDrive \/ Jottacloud):<\/p>",
+        "<ul style='padding-left: 20px;'>",
+        "<li><strong>Porównaj rozmiar:<\/strong> otwórz magazyn w chmurze i znajdź przesłany plik. Rozmiar w bajtach w OneDrive\/Jottacloud musi być taki sam jak podany powyżej przez system.<\/li>",
+        "<li><strong>Sprawdź transfer:<\/strong> jeśli chmura lub system pokazuje właściwości pliku, potwierdź, że suma kontrolna zgadza się z <strong>lokalnym MD5<\/strong> pokazanym powyżej. To gwarantuje, że nic nie zginęło przy przesyłaniu.<\/li>",
+        "<li><strong>Sprawdź stan:<\/strong> upewnij się, że plik został w pełni zsynchronizowany i ma trwały znak potwierdzenia w chmurze.<\/li>",
+        "<\/ul>",
+        "<h3>Automatyczna zaszyfrowana kopia<\/h3>",
+        "<p>Gdy były zmiany i od ostatniej kopii minęło co najmniej 7 dni, TinyCash sam wykonuje kopię. Jest ona szyfrowana hasłem głównym z <code>inc\/data\/env.ini<\/code> (nigdy nie zapisywanym w bazie ani nie wysyłanym e-mailem), przechowywana w <code>\/backups\/<\/code> (8 najnowszych) i - jeśli podałeś adres e-mail do kopii - wysyłana tam jako kopia zewnętrzna.<\/p>",
+        "<p><strong>Otwieranie zaszyfrowanej kopii:<\/strong> użyj narzędzia do odszyfrowania offline na tej stronie (lub polecenia openssl z e-maila z kopią) z hasłem głównym. Bez niego kopii nie da się otworzyć - przechowuj je bezpiecznie poza serwerem.<\/p>"
+    ],
+    "backup_restore.php": [
+        "<h3>Przywracanie z kopii zapasowej<\/h3>",
+        "<p>Formularz na tej stronie obsługuje tylko <strong>kopie danych<\/strong>: nadpisuje bazę danych i przywraca ustawienia oraz przesłane załączniki z pliku ZIP TinyCash utworzonego przez „Pełne archiwum danych” lub „Konfiguracja systemu”.<\/p>",
+        "<p><strong>Przywrócenie nadpisuje wszystkie bieżące dane i nie można go cofnąć.<\/strong> Najpierw zrób świeżą kopię obecnego stanu.<\/p>",
+        "<p><strong>Automatyczna kopia bezpieczeństwa:<\/strong> przed przywróceniem system automatycznie zapisuje kopię bieżącej bazy w folderze backups\/ (pre_restore_safety_*.sql), abyś mógł wrócić, jeśli przywrócenie było błędem.<\/p>",
+        "<h3>Kopia musi pasować do silnika bazy danych<\/h3>",
+        "<p>Kopii utworzonej w SQLite nie można przywrócić w MySQL i odwrotnie - dialekty SQL nie są zgodne. Gdy silniki się różnią, przywracanie zostaje przerwane, zanim cokolwiek się zmieni. Przełącz się na odpowiedni silnik i spróbuj ponownie.<\/p>",
+        "<h3>Przywracanie kopii programu (ręcznie)<\/h3>",
+        "<p>Kopię programu (kod aplikacji) - oraz folder <code>program\/<\/code> w połączonej tygodniowej kopii automatycznej - przywraca się ręcznie, bo nadpisywanie działających plików PHP przez przeglądarkę nie jest bezpieczne:<\/p>",
+        "<ol><li>Pobierz i rozpakuj plik na swoim komputerze.<\/li><li>Skopiuj pliki programu na folder projektu na serwerze (przez SFTP lub menedżer plików hostingu), zastępując stary kod.<\/li><li><strong>Nie nadpisuj <code>inc\/data\/env.ini<\/code><\/strong> - celowo nie ma go w kopii. Zachowaj env.ini serwera, aby zostały ustawienia bazy danych i poczty.<\/li><li>Jeśli zmieniła się struktura bazy, zaimportuj <code>program\/schema.sql<\/code> - ale tylko do pustej lub nowej bazy, bo zawiera strukturę bez twoich danych księgowych.<\/li><li>Nigdy nie kopiuj plików programu do folderów danych (<code>uploads\/<\/code>, <code>data\/<\/code>, <code>backups\/<\/code>); nie są częścią kopii programu.<\/li><\/ol>",
+        "<p>Wskazówka: najpierw przetestuj przywrócenie wcześniejszej wersji programu na osobnym serwerze, jak każdą kopię.<\/p>"
+    ],
+    "backup_test_restore.php": [
+        "<h3>Testowe przywracanie<\/h3>",
+        "<p>Sprawdź, czy kopię zapasową naprawdę da się przywrócić - bez dotykania twojej bazy danych.<\/p>",
+        "<ul><li><strong>Jak:<\/strong> kopia jest importowana do tymczasowej bazy i sprawdzana; twoje prawdziwe dane nigdy się nie zmieniają.<\/li><li><strong>Tylko SQLite:<\/strong> kopii MySQL nie można tu przetestować.<\/li><\/ul>"
+    ],
+    "run_migrate.php": [
+        "<p><strong>Migracja bazy danych:<\/strong> wypisuje wszystkie znane skrypty migracji i na bieżąco sprawdza, czy każdy został już zastosowany w tej instalacji - „Zastosowana” lub „Oczekuje”.<\/p>",
+        "<p>Wszystkie migracje są idempotentne (można je bezpiecznie uruchomić ponownie - wykonana migracja zgłosi tylko „już istnieje” i nic nie zrobi). „Uruchom” \/ „Uruchom ponownie” otwiera skrypt w nowej karcie; potem odśwież tę stronę, by zobaczyć zaktualizowany status.<\/p>",
+        "<p>Ta strona celowo nie uruchamia wszystkiego jednym kliknięciem - każdy skrypt ma własną stronę wyniku, więc widać dokładnie, co się stało przy każdym, zamiast jednego wspólnego, trudniejszego do czytania dziennika.<\/p>"
+    ],
+    "translation_manager.php": [
+        "<h3>Edytor języków<\/h3>",
+        "<p>Tłumacz teksty programu na przygotowane języki.<\/p>",
+        "<ul><li><strong>Brakujące:<\/strong> filtruj teksty bez tłumaczenia.<\/li><li><strong>Propozycje:<\/strong> OpenAI lub DeepL mogą zaproponować tłumaczenie, jeśli w env.ini ustawiono klucz.<\/li><\/ul>"
+    ],
+    "menu_visibility.php": [
+        "<p><strong>Widoczność menu:<\/strong> pełna lista wszystkich pozycji menu z polem wyboru dla każdego poziomu użytkownika (1 Początkujący, 2 Doświadczony, 3 Programista), które decyduje, czy pozycja pojawia się w menu tego poziomu.<\/p>",
+        "<p><strong>To narzędzie do upraszczania menu, nie kontrola dostępu.<\/strong> Ukrycie pozycji usuwa ją tylko z menu - nie powstrzyma nikogo przed wpisaniem adresu strony, chyba że sama strona ma ograniczenie dla tego poziomu. Używaj go, by menu było proste dla początkujących, nie do ochrony wrażliwych stron.<\/p>",
+        "<p>Pozycje bez zapisanego wiersza używają pierwotnych ustawień domyślnych (pokazanych jako wypełnione). <strong>Przywróć wszystkie domyślne<\/strong> usuwa wszystkie zapisane ustawienia i wraca do tych domyślnych.<\/p>"
+    ],
+    "audit_log.php": [
+        "<h3>Pomoc do dziennika audytu<\/h3>",
+        "<p>Ta strona pokazuje tylko do odczytu ślad wrażliwych działań - storn, usunięć i księgowań - w całym systemie: kto, kiedy i co dokładnie zmienił.<\/p>",
+        "<ul><li><strong>Filtry:<\/strong> zawęź listę według działania, tabeli, użytkownika lub okresu - łącz dowolnie.<\/li><li><strong>Szczegóły:<\/strong> najedź na podkreślony tekst w kolumnie Szczegóły, by zobaczyć pełne wartości przed\/po, zapisane w tamtym momencie.<\/li><li><strong>Nie wszystko jest zapisywane:<\/strong> tylko określone wrażliwe działania trafiają do dziennika (np. stornowanie wydatku, księgowanie faktury, usunięcie zapisu) - to nie jest pełny zapis każdego kliknięcia.<\/li><\/ul>",
+        "<p>Tylko administratorzy widzą tę stronę, bo wpisy mogą zawierać dane z rekordów innych użytkowników.<\/p>"
+    ],
+    "login_history.php": [
+        "<h3>Historia logowań<\/h3>",
+        "<p>Wszystkie próby logowania - udane i nieudane.<\/p>",
+        "<ul><li><strong>Nieudane próby:<\/strong> wiele nieudanych prób z rzędu może oznaczać, że ktoś zgaduje hasło.<\/li><\/ul>"
+    ],
+    "mail_log.php": [
+        "<h3>Dziennik poczty<\/h3>",
+        "<p>Każdy e-mail wysłany przez TinyCash - faktury, przypomnienia, wyciągi, monity.<\/p>",
+        "<ul><li><strong>Filtr:<\/strong> według rodzaju, odbiorcy i okresu.<\/li><\/ul>"
+    ],
+    "error_log.php": [
+        "<h3>Dokumentacja: dzienniki systemowe &amp; kody stanu HTTP<\/h3>",
+        "<p>Gdy system zachowuje się nieoczekiwanie, elementy są zablokowane lub brakuje przycisków, przyczyna jest zapisana w dziennikach serwera. Diagnoza wymaga porównania tych trzech źródeł:<\/p>",
+        "<ol style='padding-left: 20px; margin-bottom: 15px;'>",
+        "<li><strong>Dziennik błędów systemu (dziennik błędów PHP):<\/strong> wyłapuje krytyczne błędy serwera (np. <em>Fatal Error: Call to undefined function lang()<\/em>). Jeśli strona urywa się, pada lub pozostaje biała, tu widać nazwę pliku i numer wiersza PHP. <span style='color: #2b6cb0; font-weight: bold;'>Jak zobaczyć: oglądasz ten dziennik bezpośrednio na tej stronie (error_log.php).<\/span><\/li>",
+        "<li><strong>Dziennik dostępu Apache:<\/strong> zapisuje wszystkie przychodzące żądania HTTP w czasie rzeczywistym. Pozwala sprawdzić, czy wywołania AJAX przeglądarki docierają do serwera i jaki kod stanu wrócił. <span style='color: #2b6cb0; font-weight: bold;'>Jak zobaczyć: w panelu hostingu (np. cPanel\/Plesk w „Logs”) lub przez FTP\/SSH w \/var\/log\/apache2\/access.log.<\/span><\/li>",
+        "<li><strong>Konsola przeglądarki (F12):<\/strong> wyłapuje błędy występujące w przeglądarce użytkownika (np. JavaScript <em>ReferenceError: isNotepadMaximized is not defined<\/em>). Jeśli okna nie da się przeciągnąć lub przycisk nie reaguje, zajrzyj tutaj. <span style='color: #2b6cb0; font-weight: bold;'>Jak zobaczyć: kliknij prawym przyciskiem na stronie, wybierz „Zbadaj” i otwórz kartę „Konsola”.<\/span><\/li>",
+        "<\/ol>",
+        "<p style='font-weight: bold; color: #1e3a8a; margin-bottom: 5px;'>Jak czytać kody stanu w dzienniku dostępu \/ karcie Sieć:<\/p>",
+        "<ul style='padding-left: 20px;'>",
+        "<li><strong>Stan 200 (OK):<\/strong> żądanie się powiodło, a dane wymieniono poprawnie (np. gdy skrypt notatnika zwraca „saved”).<\/li>",
+        "<li><strong>Stan 403 (Forbidden):<\/strong> odmowa dostępu. Zwykle przez ścisłe reguły bezpieczeństwa w .htaccess lub dlatego, że sesja PHP (auth.inc.php) odrzuciła żądanie po upływie czasu.<\/li>",
+        "<li><strong>Stan 404 (Not Found):<\/strong> ścieżka pliku jest błędna. Dzieje się tak, gdy skrypt próbuje wczytać plik z nieistniejącego folderu lub pod złą nazwą.<\/li>",
+        "<li><strong>Stan 500\/503 (Internal Error):<\/strong> serwer uległ awarii podczas wykonywania. To zawsze oznacza poważny błąd PHP; dokładny opis jest w dzienniku błędów PHP na serwerze.<\/li>",
+        "<\/ul>",
+        "<p style='margin-top: 10px; font-style: italic; color: #4b5563;'>Uwaga: po zmianie plików źródłowych zawsze wymuś pełne przeładowanie (<strong>Ctrl + F5<\/strong> lub <strong>Cmd + Shift + R<\/strong>), aby usunąć stary JavaScript z pamięci podręcznej przeglądarki.<\/p>"
+    ],
+    "account_manage.php": [
+        "<h3>Księgi<\/h3>",
+        "<p>Kilka ksiąg w jednej instalacji - każda z własną bazą danych.<\/p>",
+        "<ul><li><strong>Utwórz:<\/strong> nową księgę demonstracyjną lub zarejestruj istniejącą bazę danych.<\/li><li><strong>Przekształć:<\/strong> księga demonstracyjna zostaje oczyszczona z danych przykładowych i staje się prawdziwą księgą.<\/li><li><strong>Dezaktywuj:<\/strong> ukrywa księgę na liście logowania; jej baza danych zostaje zachowana.<\/li><\/ul>"
+    ],
+    "company_settings.php": [
+        "<h3>Pomoc do ustawień firmy<\/h3>",
+        "<p>Profil firmy, dane bankowe, konta księgowania i ustawienia ogólne. Zmieniać je może tylko administrator.<\/p>",
+        "<ul><li><strong>Dane firmy:<\/strong> nazwa, adres, numer firmy i dane kontaktowe - używane na fakturach, ofertach i w sprawozdaniu rocznym. Przy włączonej blokadzie rejestru (Dania) nazwę i adres można zaktualizować tylko przez oficjalne wyszukiwanie.<\/li><li><strong>Logo:<\/strong> widoczne u góry faktur i ofert.<\/li><li><strong>Dane bankowe:<\/strong> numer konta \/ IBAN i tytuł płatności na fakturach, by klienci mogli ci zapłacić.<\/li><li><strong>Kraj i waluta:<\/strong> pakiet krajowy decyduje o stawkach VAT, deklaracji VAT, formacie daty i liczb oraz e-fakturach. Waluty bazowej nie można zmienić, gdy są już zapisy.<\/li><li><strong>Automatyczne księgowanie:<\/strong> konta, na które TinyCash księguje sam. Bank, należności, zobowiązania, sprzedaż, VAT należny i VAT naliczony muszą być sześcioma różnymi kontami - np. jedno konto na VAT należny i naliczony podwoiłoby VAT do zapłaty.<\/li><li><strong>Data blokady:<\/strong> nic nie można zaksięgować w tym dniu ani wcześniej. Nie można jej cofnąć przed koniec zamkniętego roku obrotowego.<\/li><li><strong>Program - ustawienia modułów:<\/strong> włącz lub wyłącz moduł walut obcych i moduł projektów.<\/li><li><strong>SAF-T:<\/strong> wyeksportuj księgowość jako plik SAF-T lub prześlij plik SAF-T z innego systemu jako podgląd tylko do odczytu.<\/li><\/ul>",
+        "<p>Sprawdź zmiany przed zapisaniem - wpływają na faktury, raporty i wszystkie automatyczne zapisy.<\/p>"
+    ],
+    "storage_browser.php": [
+        "<h3>Pomoc do przeglądarki plików<\/h3>",
+        "<p>Ta strona pozwala przeglądać, podglądać, pobierać i usuwać pliki w folderach przechowywania systemu (faktury, e-faktury, przesłane pliki, kopie zapasowe i inne).<\/p>",
+        "<ul><li><strong>Wybór folderu:<\/strong> przełączaj obszary przechowywania na pasku bocznym.<\/li><li><strong>Podgląd:<\/strong> kliknij plik, by zobaczyć PDF, obrazy i pliki tekstowe bezpośrednio w przeglądarce.<\/li><li><strong>Usuwanie ograniczone ze względów księgowych:<\/strong> pliku dołączonego do zaksięgowanego wydatku nie można tu usunąć ze względu na ustawowy obowiązek przechowywania - także z tej strony zamiast z wydatku.<\/li><\/ul>",
+        "<p>Używaj jej do ogólnego zarządzania plikami i porządków - nie do załączników księgowych, które są celowo chronione.<\/p>"
+    ],
+    "webhook_keys.php": [
+        "<h3>Klucze webhooka<\/h3>",
+        "<p>Klucze API dla systemów, które wysyłają faktury do TinyCash w formacie TinyCash (webhook_invoice.php).<\/p>",
+        "<ul><li><strong>Utwórz:<\/strong> klucz jest pokazywany raz - skopiuj go od razu; zapisywany jest tylko odcisk.<\/li><li><strong>Unieważnij:<\/strong> unieważniony klucz natychmiast przestaje działać.<\/li><li><strong>Sklepy internetowe:<\/strong> klucz należący do sklepu zarządza się na stronie Sklepy internetowe.<\/li><\/ul>"
+    ],
+    "shop_connections.php": [
+        "<h3>Sklepy internetowe<\/h3>",
+        "<p>Połącz sklep internetowy i wybierz, czym staną się jego zamówienia w TinyCash.<\/p>",
+        "<ul><li><strong>Platformy:<\/strong> TinyCash JSON (klucz API), WooCommerce i Shopify (ich własne podpisane webhooki), PrestaShop (TinyCash pobiera zamówienia - przycisk lub adres cron).<\/li><li><strong>Model księgowania:<\/strong> A: faktura na zamówienie (szkic albo zaksięgowana i zapłacona). B: sprzedaż z dnia jako jeden zapis - paragony sklepu są dowodami.<\/li><li><strong>Konto rozliczeniowe:<\/strong> zapłacone zamówienia księguje się tutaj; wypłatę od operatora płatności uzgadnia się z nim w uzgodnieniu bankowym, razem z opłatą.<\/li><li><strong>Konfiguracja:<\/strong> przycisk Konfiguracja pokazuje adres i sekret do wpisania w sklepie.<\/li><\/ul>",
+        "<p>Księgowane są tylko zapłacone zamówienia. Zwrot z Shopify staje się fakturą korygującą; dla innych platform utwórz korektę w TinyCash.<\/p>"
+    ],
+    "trash_bin.php": [
+        "<h3>Kosz<\/h3>",
+        "<p>Usunięci klienci i dostawcy.<\/p>",
+        "<ul><li><strong>Przywróć:<\/strong> przywraca rekord.<\/li><li><strong>Usuń trwale:<\/strong> możliwe tylko, gdy nie używa go żadna faktura ani wydatek.<\/li><\/ul>"
+    ],
+    "ai_help.php": [
+        "<h3>Praca z asystentem AI<\/h3>",
+        "<p>Jak uzyskać dobrą pomoc asystenta AI przy TinyCash.<\/p>",
+        "<ul><li><strong>Eksport dla AI:<\/strong> pobierz strukturę bazy danych (a w razie potrzeby kod programu) jako jeden plik tekstowy i przekaż go asystentowi. Hasła i klucze nigdy nie są dołączane, a plik nie zawiera danych księgowych (tylko administratorzy).<\/li><li><strong>Dokładny błąd:<\/strong> opisz stronę, rekord i dokładny tekst błędu.<\/li><li><strong>Debugowanie:<\/strong> dodaj ?Debug=true do adresu, aby zobaczyć błędy PHP.<\/li><\/ul>"
+    ],
+    "project_view.php": [
+        "<h3>Pomoc do przeglądu projektów<\/h3>",
+        "<p>Ta strona wypisuje wszystkie projekty, a po otwarciu jednego pokazuje jego szczegóły finansowe.<\/p>",
+        "<ul><li><strong>Lista projektów:<\/strong> kod, klient, status, data rozpoczęcia\/zakończenia, wydatki, przychody i saldo (przychody minus wydatki) każdego projektu.<\/li><li><strong>Co się liczy:<\/strong> zaksięgowane faktury i wiersze faktur z projektem, zaksięgowane wydatki i inne przychody - przy wydatku podzielonym na kilka wierszy tylko wiersze z tym projektem - oraz polecenia księgowania i amortyzacja z kodem projektu (kwoty bez VAT, w osobnej sekcji).<\/li><li><strong>Moduł projektów:<\/strong> włączany w ustawieniach firmy lub na stronie Nowy\/Edytuj projekt; pokazuje pole kodu projektu na fakturach, ofertach, wydatkach i poleceniach księgowania.<\/li><\/ul>",
+        "<p>Karta konta projektu pokazuje co innego: ile klient jest winien w projekcie (faktury, płatności i wydatki poniesione za klienta) - wewnętrzne zapisy, takie jak amortyzacja, nie są jej częścią.<\/p>"
+    ],
+    "project_edit.php": [
+        "<h3>Pomoc do tworzenia\/edycji projektu<\/h3>",
+        "<p>Ten formularz tworzy nowy projekt lub edytuje istniejący.<\/p>",
+        "<ul><li><strong>Kod projektu:<\/strong> wymagany, unikalny identyfikator projektu - służy do oznaczania wydatków i faktur.<\/li><li><strong>Klient:<\/strong> opcjonalnie powiąż projekt z konkretnym klientem.<\/li><li><strong>Data rozpoczęcia\/zakończenia:<\/strong> opcjonalne daty widoczne w raportach i przeglądzie projektów.<\/li><li><strong>Opis do faktury:<\/strong> proponowany tekst do faktury, który możesz wykorzystać przy fakturowaniu projektu.<\/li><li><strong>Włączanie modułu projektów:<\/strong> osobna karta u góry pozwala włączyć lub wyłączyć cały moduł, który decyduje, czy pole kodu projektu pojawia się w formularzach wydatków i faktur.<\/li><\/ul>",
+        "<p>Usunięcia projektu nie można cofnąć - nie usuwa ono powiązanych wydatków ani faktur, tylko sam projekt.<\/p>"
+    ],
+    "time_list.php": [
+        "<h3>Rejestracja czasu pracy<\/h3>",
+        "<p>Godziny na projekt - do fakturowania lub nie - oraz fakturowanie niezafakturowanych godzin.<\/p>",
+        "<ul><li><strong>Fakturuj godziny:<\/strong> tworzy szkic faktury z jednym wierszem na każdy niezafakturowany wpis projektu.<\/li><li><strong>Zablokowane:<\/strong> zafakturowanego wpisu nie można zmienić - popraw zamiast tego fakturę.<\/li><\/ul>",
+        "<p>Wymaga modułu projektów.<\/p>"
+    ],
+    "accruals.php": [
+        "<h3>Rozliczenia międzyokresowe<\/h3>",
+        "<p>Kwota obejmująca kilka miesięcy - np. roczne ubezpieczenie opłacone z góry - zostaje przeniesiona na konto bilansowe i rozliczana miesiąc po miesiącu, tak aby każdy miesiąc miał swoją część. Najpierw zaksięguj sam zakup lub sprzedaż jak zwykle.<\/p>",
+        "<ul><li><strong>Nowe rozliczenie:<\/strong> konto, kwota, pierwszy miesiąc i liczba miesięcy. Przeniesienie na konto bilansowe księguje się od razu z własnym numerem dowodu.<\/li><li><strong>Zaksięguj należne miesiące:<\/strong> księguje część każdego miesiąca, którego ostatni dzień minął - jeden zapis na miesiąc, z datą ostatniego dnia miesiąca. Miesiąc w zablokowanym okresie księguje się zamiast tego dzisiaj. Każdy miesiąc otrzymuje tę samą część, zaokrągloną w dół do dwóch miejsc po przecinku; ostatni miesiąc bierze resztę, więc miesiące zawsze sumują się do pełnej kwoty.<\/li><li><strong>Zatrzymaj:<\/strong> reszta zostaje dziś zaksięgowana na konto. Z modułem projektów rozliczenie może mieć projekt.<\/li><\/ul>"
+    ],
+    "invoice_view.php": [
+        "<h3>Pomoc: podgląd i wysyłka faktury<\/h3>",
+        "<p>Tutaj zobaczysz pełny układ faktury przed jej zatwierdzeniem.<\/p>",
+        "<ul><li>Kliknij <i class='fa-solid fa-pencil-ruler'><\/i> <b>Tryb projektowania<\/b>, aby odblokować elementy i zmienić ich położenie na stronie.<\/li>",
+        "<li>Przeciągaj elementy swobodnie, aby dopasować odstępy w układzie faktury.<\/li>",
+        "<li>Zmieniaj rozmiar elementów, przeciągając ich prawą krawędź, aby pasowały do oficjalnego szablonu firmy.<\/li>",
+        "<li>Zmiany zapisują się automatycznie w bazie danych za każdym razem, gdy puścisz element.<\/li>",
+        "<li>Wpisz własny tekst w polu <b>Wiadomość e-mail<\/b>, aby spersonalizować wysyłkę.<\/li>",
+        "<li>Kliknij <i class='fa-solid fa-envelope'><\/i> <b>Wyślij pocztą<\/b>, aby automatycznie utworzyć PDF i wysłać go bezpośrednio do klienta.<\/li>",
+        "<li>Użyj przycisku <i class='fa-solid fa-file-code'><\/i> <b>OIOUBL XML<\/b>, aby wyeksportować poprawną duńską e-fakturę dla NemHandel.<\/li>",
+        "<li>Kliknij <i class='fa-solid fa-print'><\/i> <b>Drukuj<\/b>, aby otworzyć okno drukowania przeglądarki; wszystkie przyciski systemu są na papierze automatycznie ukryte.<\/li>",
+        "<li>Kliknij <i class='fa-solid fa-door-open'><\/i> <b>Wyjdź<\/b>, aby po zakończeniu bezpiecznie wrócić do sprzedaży.<\/li><\/ul>",
+        "<p><strong>Faktury w walucie obcej:<\/strong> jeśli faktura została wystawiona w walucie obcej, jest tu wyświetlana i drukowana w tej walucie; księgowość i tak rejestruje kwotę przeliczoną na DKK.<\/p>",
+        "<p><strong>Historia płatności:<\/strong> jeśli płatności zostały zarejestrowane przez uzgadnianie bankowe, są tu wymienione wraz z pozostałym saldem albo potwierdzeniem \"Opłacona w całości\" po otrzymaniu pełnej kwoty.<\/p>"
+    ],
+    "program_backup.php": [
+        "<h3>Kopia zapasowa programu<\/h3>",
+        "<p>Wykonaj ją <strong>przed<\/strong> i <strong>po<\/strong> aktualizacji programu, gdy zmieniają się pliki PHP lub struktura bazy danych. Archiwizuje kod programu (pliki PHP i konfiguracyjne) oraz <em>strukturę<\/em> bazy danych, aby można było cofnąć kod i schemat, jeśli aktualizacja się nie powiedzie.<\/p>",
+        "<h3>Co celowo pomija<\/h3>",
+        "<p>Dla bezpieczeństwa archiwum nigdy nie zawiera:<\/p>",
+        "<ul>",
+        "<li><code>inc\/data\/env.ini<\/code> - sekretów bazy danych, poczty i API.<\/li>",
+        "<li>Twoich danych księgowych - <code>uploads\/<\/code>, pliku bazy danych i <code>storage\/<\/code>.<\/li>",
+        "<li>Wcześniejszych kopii zapasowych.<\/li>",
+        "<\/ul>",
+        "<p>Do danych księgowych użyj <strong>pełnego archiwum danych<\/strong>; obie kopie się uzupełniają.<\/p>",
+        "<h3>Automatyczna kopia łączona<\/h3>",
+        "<p>Gdy działa automatyczna cotygodniowa kopia poza serwerem, ta kopia programu jest automatycznie dołączana w folderze <code>program\/<\/code>, więc zaplanowana kopia to jedno archiwum z danymi i programem.<\/p>"
+    ],
+    "account_edit.php": [
+        "<h3>Pomoc: tworzenie\/edycja konta<\/h3>",
+        "<p>Ten formularz tworzy nowe konto lub edytuje istniejące w planie kont.<\/p>",
+        "<ul><li><strong>Numer konta:<\/strong> nie można go zmienić po utworzeniu; to stały identyfikator konta w całej księgowości.<\/li><li><strong>Typ konta:<\/strong> określa, jak konto zachowuje się w raportach i księgowaniach: przychód, koszt, bank\/kasa, VAT, aktywa, pasywa lub kapitał własny. Zły typ może błędnie klasyfikować raporty.<\/li><li><strong>Konto standardowe:<\/strong> opcjonalnie połącz konto z kategorią standardową, używaną w zbiorczych raportach podatkowych i statystycznych.<\/li><li><strong>Kod i stawka VAT:<\/strong> przypisz istniejący kod VAT (lub wpisz nowy), aby automatycznie stosować tę stawkę przy księgowaniach na tym koncie.<\/li><\/ul>",
+        "<p>Konta specjalne do automatycznych księgowań (bank, należności, sprzedaż, VAT) ustawia się osobno w ustawieniach firmy; edycja tutaj zmienia tylko nazwę lub typ, nie ich specjalną rolę.<\/p>"
+    ],
+    "user_create.php": [
+        "<h3>Pomoc: tworzenie użytkownika<\/h3>",
+        "<p>Ten formularz tworzy nowe konto użytkownika w TinyCash.<\/p>",
+        "<ul><li><strong>Nazwa użytkownika i hasło:<\/strong> wybierz unikalną nazwę; hasło jest bezpiecznie haszowane i nigdy nie jest przechowywane ani pokazywane jawnie.<\/li><li><strong>Rola:<\/strong> <em>Administrator<\/em> ma pełny dostęp, także do zarządzania użytkownikami i ustawień systemu. <em>Użytkownik<\/em> ma zwykły dostęp do codziennej pracy. Uprawnienia administratora dawaj tylko zaufanym osobom.<\/li><\/ul>",
+        "<p>Tylko administratorzy mogą tworzyć nowe konta użytkowników.<\/p>"
+    ],
+    "user_edit.php": [
+        "<h3>Pomoc: edycja użytkownika<\/h3>",
+        "<p>Ten formularz zmienia nazwę, rolę i hasło istniejącego użytkownika.<\/p>",
+        "<ul><li><strong>Rola:<\/strong> zmiany obowiązują od następnego logowania użytkownika. Uważaj przy zmianie własnej roli: możesz odciąć sobie dostęp do funkcji administratora.<\/li><li><strong>Zmiana hasła:<\/strong> zostaw oba pola hasła puste, aby zachować obecne hasło. Wypełnij je (identycznie), aby ustawić nowe.<\/li><\/ul>",
+        "<p>Tylko administratorzy mogą edytować konta innych użytkowników.<\/p>",
+        "<p><strong>Dostępne role:<\/strong> Administrator (pełny dostęp), Użytkownik (codzienna praca) i Księgowy (dostęp do podglądu i raportów); rolę Księgowy można nadać tylko tutaj, nie przy tworzeniu konta.<\/p>"
+    ],
+    "customer_statement.php": [
+        "<p><strong>Wyciąg z konta:<\/strong> chronologiczna lista zaksięgowanych faktur i zarejestrowanych płatności klienta z bieżącym saldem. Faktury robocze nie są pokazywane, bo nie są jeszcze rzeczywistymi transakcjami.<\/p>",
+        "<p>Każda faktura zwiększa saldo (to, co klient jest winien); każda płatność je zmniejsza. Faktury korygujące są pokazywane jako faktury ujemne, bo zapisuje się je z ujemnymi kwotami pozycji.<\/p>",
+        "<p><strong>Filtr okresu:<\/strong> zawężenie dat nie zmienia obliczenia bieżącego salda; wiersz \"Saldo otwarcia\" pokazuje, ile było należne tuż przed wybranym okresem, więc liczby zawsze się zgadzają.<\/p>",
+        "<p>Użyj przycisku eksportu CSV przy tabeli lub przycisku Drukuj, aby zapisać lub przekazać kopię wyciągu.<\/p>"
+    ],
+    "recurring_invoice_edit.php": [
+        "<p><strong>Szablon faktury cyklicznej:<\/strong> ustaw klienta, odstęp powtarzania i datę następnego uruchomienia oraz pozycje faktury kopiowane do każdego utworzonego szkicu.<\/p>",
+        "<p><strong>Dni płatności<\/strong> wypełniają się automatycznie warunkami płatności klienta po jego wybraniu, ale można je zmienić tylko dla tego szablonu. Faktury cykliczne nie obsługują walut obcych: szkice są zawsze w DKK.<\/p>"
+    ],
+    "my_2fa.php": [
+        "<p><strong>Logowanie dwuetapowe (2FA):<\/strong> dodaje drugi krok przy logowaniu: po haśle wpisujesz też 6-cyfrowy kod z aplikacji uwierzytelniającej w telefonie (Google Authenticator, Authy, 1Password, Bitwarden itd.). Działa dla każdego konta osobno: każdy użytkownik włącza je sam dla siebie, nie da się go włączyć komuś innemu.<\/p>",
+        "<p>Po włączeniu zobaczysz tajny klucz do ręcznego wpisania w aplikacji (bez kodu QR: każda aplikacja uwierzytelniająca obsługuje wpis ręczny, a zewnętrzna usługa nie musi tworzyć obrazu z Twoim sekretem). Następnie potwierdzasz prawdziwym kodem z aplikacji, zanim 2FA zostanie faktycznie włączone, więc literówka w kluczu nigdy Cię nie zablokuje.<\/p>",
+        "<p><strong>Kody odzyskiwania<\/strong> są pokazywane raz przy włączeniu 2FA (lub ich ponownym wygenerowaniu); każdego można użyć jeden raz zamiast kodu z aplikacji, jeśli stracisz dostęp do telefonu. Przechowuj je w bezpiecznym miejscu.<\/p>",
+        "<p>Wyłączenie 2FA lub wygenerowanie nowych kodów odzyskiwania wymaga ponownego podania hasła; dzięki temu ktoś z przejętą lub pozostawioną sesją nie może wyłączyć ochrony konta.<\/p>",
+        "<p><strong>Gdzie znaleźć tę stronę:<\/strong> przycisk \"⚙️ Ustawienia\" z Twoją nazwą użytkownika, obok \"Wyloguj\", w górnym menu i na dole paska bocznego. Nie jest w menu System, więc każdy użytkownik ją znajdzie.<\/p>",
+        "<p><strong>Logowanie przez MitID (opcjonalnie):<\/strong> jeśli instalacja ma skonfigurowanego brokera MitID (sekcja [mitid] w env.ini), możesz tu jednorazowo połączyć swój MitID (wpisz obecne hasło); potem strona logowania ma przycisk \"Zaloguj przez MitID\". Hasło i logowanie dwuetapowe nadal działają. TinyCash przechowuje tylko stały identyfikator MitID od brokera, nie Twój numer CPR.<\/p>"
+    ],
+    "chart_switch.php": [
+        "<h3>Przejście na standardowy plan kont<\/h3>",
+        "<p>Zastąp swoje konta kontami standardowymi od wybranej daty. Zaksięgowane zapisy nigdy nie są przenoszone.<\/p>",
+        "<ul><li><strong>Zamienniki:<\/strong> każde Twoje konto dostaje proponowane konto standardowe (rola, mapowanie SAF-T lub nazwa); zmień je na liście lub zachowaj konto.<\/li><li><strong>Konflikty:<\/strong> Twoje konto o numerze standardowym: przenieś je (bez zapisów), pozwól mu stać się kontem standardowym (ten sam rodzaj), zaimportuj konto standardowe pod wolnym numerem albo nic nie rób.<\/li><li><strong>Plan:<\/strong> \"Pokaż plan\" wyświetla salda przenoszone jednym dowodem w dniu zmiany; nic nie jest księgowane przed Twoim potwierdzeniem.<\/li><li><strong>Potem:<\/strong> ustawienia, kody VAT, produkty, reguły bankowe, sklepy internetowe, środki trwałe, budżety i szkice wskazują na zamienniki; stare konta są wyłączane i zachowują historię.<\/li><\/ul>",
+        "<p>Wybierz pierwszy dzień roku obrotowego, po zamknięciu roku, aby rok nie był podzielony między stare i nowe konta.<\/p>"
+    ],
+    "recurring_expense_edit.php": [
+        "<h3>Szablon kosztu cyklicznego<\/h3>",
+        "<p>Dostawca, konto, kwota, odstęp i następna data kosztu cyklicznego.<\/p>",
+        "<ul><li><strong>Następna data:<\/strong> data utworzenia następnego szkicu.<\/li><li><strong>Kwota:<\/strong> kwota brutto z VAT, jak na dowodzie.<\/li><\/ul>"
+    ],
+    "invoice_mark_paid.php": [
+        "<h3>Rejestracja płatności<\/h3>",
+        "<p>Dla płatności, które nie przyszły przez import z banku: gotówka, MobilePay i podobne.<\/p>",
+        "<ul><li><strong>Kwota:<\/strong> proponowana jest pełna należna kwota; zmniejsz ją przy płatności częściowej.<\/li><li><strong>Księgowanie:<\/strong> płatność jest księgowana na koncie bankowym, jak przy uzgadnianiu bankowym.<\/li><\/ul>"
+    ],
+    "invoice_writeoff.php": [
+        "<h3>Odpis jako nieściągalna<\/h3>",
+        "<p>Zrezygnuj z należnej kwoty faktury, której klient nie zapłaci.<\/p>",
+        "<ul><li><strong>Księgowanie:<\/strong> kwota jest księgowana jako strata na koncie należności nieściągalnych; sama sprzedaż pozostaje.<\/li><li><strong>VAT:<\/strong> korekta VAT od należności nieściągalnych nie jest wykonywana automatycznie; zapytaj księgowego.<\/li><li><strong>Zamiast tego:<\/strong> użyj faktury korygującej, jeśli sama sprzedaż była błędna.<\/li><\/ul>"
+    ],
+    "invoice_credit.php": [
+        "<h3>Faktura korygująca<\/h3>",
+        "<p>Popraw zaksięgowaną fakturę; zaksięgowanej faktury nigdy się nie zmienia (ustawa o rachunkowości).<\/p>",
+        "<ul><li><strong>Całość lub część:<\/strong> skoryguj wszystkie pozycje albo tylko część ilości.<\/li><li><strong>Księgowanie:<\/strong> korekta odwraca sprzedaż, VAT i należność na tych samych kontach; towary wracają do magazynu.<\/li><li><strong>Data:<\/strong> między datą faktury a dniem dzisiejszym.<\/li><\/ul>"
+    ],
+    "quote_view.php": [
+        "<h3>Oferta<\/h3>",
+        "<p>Oferta \/ potwierdzenie zamówienia do wydruku dla klienta.<\/p>",
+        "<ul><li><strong>Drukuj lub wyślij:<\/strong> wydrukuj ją, zapisz jako PDF lub wyślij pocztą e-mail.<\/li><\/ul>"
+    ],
+    "time_entry_edit.php": [
+        "<h3>Wpis czasu pracy<\/h3>",
+        "<p>Data, godziny, stawka godzinowa i opis jednego wpisu czasu pracy.<\/p>",
+        "<ul><li><strong>Do fakturowania:<\/strong> fakturowane są tylko godziny do fakturowania.<\/li><\/ul>"
+    ],
+    "project_statement.php": [
+        "<h3>Zestawienie projektu<\/h3>",
+        "<p>Faktury, płatności, koszty i inne przychody jednego projektu według dat, z bieżącym saldem.<\/p>",
+        "<ul><li><strong>Zastosowanie:<\/strong> ekonomia projektu: co zafakturowano, zapłacono i wydano.<\/li><\/ul>"
+    ],
+    "supplier_edit.php": [
+        "<h3>Dostawca<\/h3>",
+        "<p>Nazwa, CVR, kontakt i dane bankowe dostawcy.<\/p>",
+        "<ul><li><strong>Dane bankowe:<\/strong> używane przez eksport płatności do dostawców.<\/li><\/ul>"
+    ],
+    "supplier_statement.php": [
+        "<h3>Zestawienie dostawcy<\/h3>",
+        "<p>Zaksięgowane koszty dostawcy ze statusem płatności.<\/p>",
+        "<ul><li><strong>Zapłać teraz:<\/strong> zarejestruj niezapłacony koszt jako zapłacony z banku.<\/li><\/ul>"
+    ],
+    "fixed_asset_edit.php": [
+        "<h3>Środek trwały<\/h3>",
+        "<p>Zarejestruj środek trwały; zakup jest księgowany od razu (konto środka trwałego przeciw bankowi).<\/p>",
+        "<ul><li><strong>Zablokowane:<\/strong> po zaksięgowaniu pól finansowych nie można zmienić; zbyj środek i zarejestruj go ponownie.<\/li><\/ul>"
+    ],
+    "fixed_asset_dispose.php": [
+        "<h3>Zbycie środka trwałego<\/h3>",
+        "<p>Sprzedaj lub zezłomuj środek trwały.<\/p>",
+        "<ul><li><strong>Księgowanie:<\/strong> pozostała wartość księgowa jest usuwana, cena sprzedaży trafia do banku, a zysk lub strata jest księgowana.<\/li><li><strong>VAT:<\/strong> \"Z VAT\" wydziela z ceny 25 % VAT należnego.<\/li><\/ul>"
+    ],
+    "saft_import.php": [
+        "<h3>Import SAF-T<\/h3>",
+        "<p>Wczytaj plik SAF-T z innego systemu i przejrzyj go: przenoszalność danych.<\/p>",
+        "<ul><li><strong>Tylko odczyt:<\/strong> plik jest wyświetlany i archiwizowany; nie jest księgowany w Twojej księgowości.<\/li><\/ul>"
+    ],
+    "account_std_mapping.php": [
+        "<h3>Mapowanie na konta standardowe<\/h3>",
+        "<p>Połącz każde konto z kontem duńskiego standardowego planu kont; używane przez eksport SAF-T.<\/p>",
+        "<ul><li><strong>Propozycje:<\/strong> zaznaczone propozycje nie są zapisywane, dopóki nie klikniesz Zapisz.<\/li><\/ul>"
+    ],
+    "account_delete.php": [
+        "<h3>Usuwanie konta<\/h3>",
+        "<p>Konto można usunąć tylko wtedy, gdy nic go nie używa.<\/p>",
+        "<ul><li><strong>Kontrole:<\/strong> brak zapisów, produktów, ustawień, kodów VAT, reguł bankowych, budżetów, środków trwałych i szkiców; w przeciwnym razie wyłącz konto.<\/li><\/ul>"
+    ],
+    "search.php": [
+        "<h3>Wyszukiwanie<\/h3>",
+        "<p>Szukaj w klientach, fakturach, kosztach, dostawcach, produktach, ofertach, środkach trwałych i wpisach czasu pracy.<\/p>",
+        "<ul><li><strong>Co najmniej 2 znaki:<\/strong> każdy wynik prowadzi bezpośrednio do rekordu.<\/li><\/ul>"
+    ],
+    "full_project_backup.php": [
+        "<h3>Pełna kopia projektu<\/h3>",
+        "<p>ZIP ze zrzutem bazy danych i wszystkimi plikami programu i danych.<\/p>",
+        "<ul><li><strong>Przechowuj bezpiecznie:<\/strong> ZIP zawiera wszystkie Twoje dane; pobierz go i przechowuj poza serwerem.<\/li><\/ul>"
+    ],
+    "chart_import.php": [
+        "<h3>Import planu kont<\/h3>",
+        "<p>Zaimportuj konta z pliku Excel (.xlsx) lub CSV pobranego samodzielnie, na przykład planu kont BAS (Szwecja) lub NS 4102 (Norwegia).<\/p>",
+        "<ul><li><strong>Krok 1 - podgląd:<\/strong> prześlij plik i zobacz jego konta, typ konta wyznaczony przez TinyCash dla każdego z nich oraz numery, które już istnieją.<\/li><li><strong>Krok 2 - tworzenie:<\/strong> tworzone są nowe konta. Istniejące konta nigdy nie są zmieniane.<\/li><li><strong>Typy kont:<\/strong> jeśli plik nie ma kolumny typu, a pakiet krajowy nie zna klas kont, konta są importowane jako konta kosztów; sprawdź potem typy w planie kont.<\/li><\/ul>"
+    ],
+    "customer_statement_view.php": [
+        "<h3>Wyciąg z konta (dokument)<\/h3>",
+        "<p>Wyciąg z konta klienta jako dokument A4 z Twoim nagłówkiem, do wydruku, wysłania pocztą lub zapisania jako PDF.<\/p>",
+        "<ul><li><strong>Okres:<\/strong> ten sam okres co na stronie Wyciąg z konta. Liczby są takie same jak na tej stronie i w e-mailu z wyciągiem.<\/li><li><strong>Wyślij:<\/strong> wysyła wyciąg klientowi e-mailem z tym dokumentem w załączniku PDF.<\/li><li><strong>Tryb projektowania:<\/strong> przesuwaj bloki i zmieniaj ich rozmiar. Wyciągi mają własne układy; pierwszy jest kopią standardowego układu faktury.<\/li><\/ul>"
+    ],
+    "delivery_note_view.php": [
+        "<h3>Dowód dostawy<\/h3>",
+        "<p>Dokument dołączany do towaru: nadawca, adres dostawy, numer produktu, opis i ilość, bez cen, z kolumną \"spakowano\" i potwierdzeniem odbioru.<\/p>",
+        "<ul><li><strong>Źródło:<\/strong> tworzony z faktury lub z potwierdzenia zamówienia (zaakceptowanej oferty).<\/li><li><strong>Numer:<\/strong> dowód dostawy nie ma własnej serii numerów; nosi numer faktury lub zamówienia.<\/li><li><strong>Tryb projektowania:<\/strong> dowody dostawy mają własne układy; pierwszy jest kopią standardowego układu faktury.<\/li><\/ul>"
+    ],
+    "reminder_view.php": [
+        "<h3>Upomnienie (dokument)<\/h3>",
+        "<p>Upomnienie dla przeterminowanej faktury jako dokument A4, do wydruku, wysłania pocztą lub zapisania jako PDF. Tekst, należna kwota i opłata są takie same jak w e-mailu z upomnieniem.<\/p>",
+        "<ul><li><strong>Które upomnienie:<\/strong> pokazuje następne upomnienie albo wysłane dzisiaj.<\/li><li><strong>Wysłano pocztą:<\/strong> rejestruje upomnienie jako wysłane bez e-maila; jest liczone i księgowana jest opłata za upomnienie, tak jak przy upomnieniu e-mailem.<\/li><li><strong>Tryb projektowania:<\/strong> upomnienia mają własne układy; pierwszy jest kopią standardowego układu faktury.<\/li><\/ul>"
+    ],
+    "saft_no_mapping.php": [
+        "<h3>Mapowanie SAF-T (Norwegia)<\/h3>",
+        "<p>W norweskim pliku SAF-T każde konto musi mieć kod ze specyfikacji działalności (næringsspesifikasjon).<\/p>",
+        "<ul><li><strong>Propozycja:<\/strong> każde konto dostaje proponowany kod: sam numer konta, najbliższy kod lub domyślny dla typu konta.<\/li><li><strong>Twój wybór:<\/strong> zapisywane są tylko wybory różne od propozycji, więc lepsza propozycja później (np. po zmianie numeracji) nadal dotyczy pozostałych.<\/li><\/ul>"
+    ],
+    "ai_export.php": [
+        "<h3>Eksport dla AI<\/h3>",
+        "<p>Pobiera plik tekstowy, który możesz przekazać asystentowi AI, aby znał strukturę Twojej bazy danych i wersję programu. Nic nie jest zapisywane na serwerze.<\/p>",
+        "<ul><li><strong>Tylko struktura bazy danych:<\/strong> tabele i kolumny; mały plik, zwykle wystarczający.<\/li><li><strong>Z kodem źródłowym:<\/strong> także kod programu (kilka MB), przy błędach w samym programie.<\/li><li><strong>Bezpiecznie:<\/strong> bez danych księgowych, a hasła i klucze z konfiguracji są zastępowane przez ***.<\/li><\/ul>"
+    ],
+    "employee_edit.php": [
+        "<h3>Edycja pracownika<\/h3>",
+        "<p>Imię i nazwisko, dane kontaktowe, konto bankowe oraz daty rozpoczęcia i zakończenia zatrudnienia pracownika.<\/p>",
+        "<ul><li><strong>Numer CPR:<\/strong> wpisz go jako DDMMRR-XXXX. Jest szyfrowany przed zapisem; zostaw pole puste, aby zachować obecny numer, lub zaznacz \"Usuń numer CPR\".<\/li><li><strong>Klucz:<\/strong> klucz szyfrowania to CPR_KEY w inc\/data\/env.ini lub plik inc\/data\/cpr.key; przechowuj jego kopię razem z kopiami zapasowymi, inaczej po przywróceniu na innym serwerze numerów CPR nie da się odczytać.<\/li><\/ul>"
     ]
 }

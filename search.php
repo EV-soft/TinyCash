@@ -1,24 +1,13 @@
-<?php # /search.php v:1.3.2 d:2026-09-15 i:evs
-# Global søgning på tværs af systemet (§bogholder-behov-gennemgang
-# 2026-09-01) - før fandtes kun lokale filtre pr. liste (fakturaer, udgifter,
-# kunder hver for sig); ingen måde at slå "den faktura til kunde X fra marts"
-# op uden at vide hvilken liste den lå i og lede der. Søger på tværs af
-# kunder/fakturaer/udgifter/leverandører/produkter i én omgang og linker
-# direkte videre til hver post.
-#
-# Leverandørsøgningen degraderer stille (samme @-mønster som aging_report.php)
-# hvis leverandørmodulets tabel ikke er migreret endnu.
-#
-# GET (ikke POST) med query-param 'q' - bevidst, så en søgning kan bogmærkes/
-# deles/åbnes direkte via URL, samme konvention som fx trial_balance.php's
-# periodevalg.
+<?php # /search.php v:1.3.5 d:2026-11-30 i:evs
+# Global søgning i kunder, fakturaer, udgifter, leverandører og produkter med direkte links. GET med ?q=, så en
+# søgning kan bogmærkes. Leverandørerne springes stille over, hvis modulet ikke er migreret.
 ob_start();
 require_once 'inc/auth.inc.php';
 require_once 'inc/db_connect.inc.php';
 require_once 'inc/menu.inc.php';
 require_once 'inc/php2htm.lib.php';
 
-$q = trim($_GET['q'] ?? '');
+$q = isset($_GET['q']) && is_string($_GET['q']) ? trim($_GET['q']) : '';      // (?q[]= gav en TypeError)
 $RESULT_LIMIT = 20;
 
 htm_Header('@Search');
@@ -27,13 +16,15 @@ showMenu();
 echo "<div style='max-width:1000px; margin:0 auto; padding:10px;'>";
 
 echo '<form method="get" style="margin-bottom:20px;">';
-echo '<div style="display:flex; gap:10px;">';
-echo '<input type="text" name="q" value="'.htmlspecialchars($q).'" autofocus placeholder="'.htmlspecialchars(lang('@Search customers, invoices, expenses, suppliers, products, quotes, assets, time entries...')).'" style="flex:1; padding:12px; font-size:1.1em; border:1px solid var(--border-color); border-radius:6px; background:var(--bg-card); color:var(--text-main);">';
+echo '<div style="display:flex; gap:10px; align-items:flex-end;">';
+echo '<div style="flex:1;">';
+htm_Field(icon: 'fa-magnifying-glass', labl: '@Search', name: 'q', valu: $q, extr: 'autofocus', plho: '@Search customers, invoices, expenses, suppliers, products, quotes, assets, time entries...', wdth: '100%');
+echo '</div>';
 htm_Button('fa-search', '@Search', 'primary', '', '', 'type="submit"');
 echo '</div>';
 echo '</form>';
 
-if (strlen($q) < 2) {
+if (mb_strlen($q) < 2) {      // (tegn, ikke bytes: "ø" alene er 2 bytes og slap igennem som en søgning på ét tegn)
     if ($q !== '') {
         htm_Alert(lang('@Please enter at least 2 characters.'), 'info', 700, true);
     }
@@ -43,8 +34,7 @@ if (strlen($q) < 2) {
     exit;
 }
 
-// RETTET: % og _ i søgeteksten virkede som jokertegn - "AB_12" fandt også "ABX12", og "%" fandt alt. De matches nu
-// bogstaveligt (backslash som escape-tegn; SQLite skal have ESCAPE angivet, MySQL bruger backslash som standard).
+// % og _ i søgeteksten matches bogstaveligt (backslash som escape; SQLite skal have ESCAPE, MySQL bruger backslash).
 $like_q = DB::escape($conn, $q);
 if (DB::is_sqlite()) $like_q = str_replace('\\', '\\\\', $like_q);      // (MySQL's escape fordobler allerede backslash)
 $like = '%' . str_replace(['%', '_'], ['\%', '\_'], $like_q) . '%';
@@ -55,8 +45,7 @@ $like_lc = mb_strtolower($like, 'UTF-8');
 $L = fn(string $col): string => DB::is_sqlite() ? "tc_lower($col) LIKE '$like_lc'$lesc" : "$col LIKE '$like'";
 $any_results = false;
 
-// --- KUNDER ---
-// RETTET: kunder og leverandører i papirkurven blev fundet og åbnet som almindelige, aktive poster
+// --- KUNDER --- (uden papirkurven)
 $cust_res = DB::query($conn, "SELECT cust_id, cust_name, cust_email, cust_cvr FROM customers
     WHERE ({$L('cust_name')} OR {$L('cust_email')} OR {$L('cust_cvr')}) AND " . customers_active_filter($conn) . "
     ORDER BY cust_name LIMIT $RESULT_LIMIT");
@@ -78,8 +67,7 @@ if (!empty($cust_rows)) {
     htm_Card_end();
 }
 
-// --- FAKTURAER ---
-// RETTET: kreditnotaer (intet invoice_no) stod som "Kladde" og kunne ikke findes på deres eget nummer (KN-000003)
+// --- FAKTURAER --- kreditnotaer kan også findes på deres eget nummer (KN-000003).
 require_once __DIR__ . '/inc/invoice_layouts.inc.php';
 $sr_has_cn = il_column_exists($conn, 'invoices', 'credit_note_no');
 $sr_cn_no  = (int)preg_replace('/\D/', '', preg_replace('/^\s*KN-?/i', '', $q));
@@ -110,9 +98,7 @@ if (!empty($inv_rows)) {
     htm_Card_end();
 }
 
-// --- UDGIFTER ---
-// RETTET: en udgift kunne ikke findes på sit bilagsnummer (bogholderens mest almindelige opslag: "bilag 117"), og en
-// annulleret udgift stod som "Bogført". Et rent tal søges nu også som bilagsnummer; annullerede vises som annulleret.
+// --- UDGIFTER --- et rent tal søges også som bilagsnummer; annullerede vises som annulleret.
 $exp_voucher_sql = preg_match('/^\d{1,9}$/', $q) ? " OR voucher_no = " . (int)$q : '';
 $exp_res = DB::query($conn, "SELECT exp_id, exp_date, supplier, description, amount, voucher_no, is_cancelled FROM expenses
     WHERE {$L('supplier')} OR {$L('description')}$exp_voucher_sql
@@ -126,8 +112,8 @@ if (!empty($exp_rows)) {
     $data = [];
     foreach ($exp_rows as $r) {
         $data[] = [
-            '<a href="expense_edit.php?id=' . (int)$r['exp_id'] . '">' . htmlspecialchars($r['supplier']) . '</a>',
-            htmlspecialchars($r['description']),
+            '<a href="expense_edit.php?id=' . (int)$r['exp_id'] . '">' . htmlspecialchars((string)$r['supplier']) . '</a>',      // (tom leverandør/beskrivelse: ingen PHP-advarsel)
+            htmlspecialchars((string)$r['description']),
             date(CONF_DATE_FORMAT, strtotime($r['exp_date'])),
             fmt_dk((float)$r['amount']),
             !empty($r['is_cancelled']) ? '<span style="color:var(--color-danger);">' . lang('@Cancelled') . '</span>'

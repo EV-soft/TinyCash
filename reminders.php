@@ -1,4 +1,4 @@
-<?php # /reminders.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /reminders.php v:1.3.3 d:2026-12-02 i:evs
 # Rykkerfunktion for forfaldne fakturaer - fandtes slet ikke i systemet før
 # (fra forslagslisten: "der findes ingen automatisk påmindelse ved
 # overskredet forfaldsdato"). Viser alle bogførte fakturaer (status 'sent',
@@ -21,18 +21,9 @@ htm_Card_(capt: '@Payment Reminders', wdth: 1100);
 htm_Note(lang('@Invoices that have been sent but not paid, and whose due date has passed. Send a reminder directly from here.'), 'font-size:0.9em; margin-top:-5px;');
 
 $today = date('Y-m-d');
-// "(100+rate)/100" i stedet for "(1+rate/100)" - sidstnævnte udregner rate/100 som heltalsdivision på SQLite FØR
-// additionen (25/100 = 0), så momsen aldrig blev lagt til. En faktura kan sagtens stå som 'sent' selvom kunden
-// allerede har betalt en del af den (status skifter først til 'paid' ved FULD betaling, se reconcile_action.php) -
-// "amount_due" (total - paid) er derfor det reelle skyldige beløb, og det der skal vises/rykkes for, ikke hele
-// fakturabeløbet igen.
-// RETTET: "total" var FØR fakturaens EGEN valuta (fx EUR) uden gange med exch_rate, men sammenlignet mod "paid"
-// (altid DKK, fra rigtige bankbeløb) - samme fejlklasse fundet og rettet samme runde i
-// reconcile_action.php/invoice_view.php/sales_hub.php. Ganger nu med invoices.exch_rate (1 hvis ikke sat = uændret
-// for en almindelig DKK-faktura).
-// NYT: valgfrit fravalg af automatiske rykkere pr. kunde (customer_edit.php) - relevant for følsomme
-// kunderelationer, hvor bogholderen hellere vil rykke manuelt/telefonisk. Samme "stille degradering hvis ikke
-// migreret endnu"-mønster som andre nyere kolonner.
+// "(100+rate)/100" i stedet for "(1+rate/100)" - sidstnævnte er heltalsdivision på SQLite (25/100 = 0). Der rykkes
+// for restbeløbet (en delvist betalt faktura står stadig som 'sent'), i bogføringsvaluta (exch_rate). Valgfrit
+// fravalg af rykkere pr. kunde (customer_edit.php) - kun når kolonnen findes.
 $has_no_rem_col = db_has_column($conn, 'customers', 'cust_no_reminders');
 $no_rem_select = $has_no_rem_col ? ", c.cust_no_reminders" : "";
 
@@ -48,10 +39,7 @@ $sql = "SELECT i.inv_id, i.invoice_no, i.inv_date, i.inv_due_date, i.reminder_se
         ORDER BY i.inv_due_date ASC";
 $res = DB::query($conn, $sql);
 
-// RETTET: rykkere kunne kun sendes én ad gangen, selvom listen typisk viser mange forfaldne fakturaer på én gang -
-// samme "no bulk action"-hul som reconcile_list.php havde. Kolonnen her renderes som rå HTML (htm_Table behandler
-// en label med "<" som HTML, ikke en lang-nøgle), så select-all-checkboxen kan sidde i selve tabelhovedet i stedet
-// for udenfor.
+// Bulk-rykkere: select-all-checkboksen står i tabelhovedet (htm_Table viser en label med "<" som HTML).
 $headers = ['&nbsp;<input type="checkbox" id="bulkSelectAll" onchange="toggleAllReminders(this.checked)" data-hint="' . htmlspecialchars(lang('@Select all')) . '">',
     '@Invoice', '@Customer', '@Due Date', '@Days Overdue', '@Amount', '@Last Reminder', '@Actions'];
 $data = [];
@@ -80,8 +68,7 @@ if (!$res) {
         if ($no_reminders) {
             $send_btn = '<span style="color:var(--text-muted); font-size:0.85em;" data-hint="'.htmlspecialchars(lang('@This customer is excluded from automatic reminders - remove the exclusion on the customer card to enable it')).'"><i class="fa-solid fa-ban"></i> '.lang('@Excluded').'</span>';
         } elseif (empty($row['cust_email'])) {
-            // RETTET: en kunde uden e-mailadresse fik en "Send rykker"-knap, der altid endte i en uforklaret fejl
-            // (samme visning som customer_statements.php)
+            // En kunde uden e-mailadresse får en note i stedet for en knap (som customer_statements.php).
             $no_reminders = true;
             $send_btn = '<span style="color:var(--text-muted); font-size:0.85em;">' . lang('@No email address') . '</span>';
         } else {
@@ -130,7 +117,7 @@ if (empty($data) && $res) {
         btn.style.opacity = (n === 0) ? '0.5' : '1';
     }
     function toggleAllReminders(checked) {
-        document.querySelectorAll('.bulk-reminder-checkbox').forEach(function(cb) { cb.checked = checked; });
+        tcCheckAll('.bulk-reminder-checkbox', checked);      // (kun de rækker søgningen viser)
         updateReminderSelectedCount();
     }
     function submitBulkReminders() {

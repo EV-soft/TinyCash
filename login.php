@@ -1,4 +1,4 @@
-<?php # /login.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /login.php v:1.3.4 d:2026-12-02 i:evs
 # Login-siden. Understøtter valgbar database-type (SQLite/MySQL) via
 # formularen, to-faktor-login (TOTP, trin 2 efter korrekt adgangskode, kun
 # for brugere der har slået det til via my_2fa.php), session_regenerate_id()
@@ -8,27 +8,9 @@
 # mislykkede forsøg, før adgangskode/2FA overhovedet tjekkes.
 ob_start();
 
-// Sørg for at login bruger NØJAGTIG samme navn og parametre som auth.inc.php
-// RETTET: denne kommentar LOVEDE "nøjagtig samme parametre som auth.inc.php", men kopierede reelt kun session_name
-// - selve session_set_cookie_params-kaldet (httponly/secure/samesite) fra auth.inc.php manglede helt her. Da
-// login.php er den FØRSTE side der nogensinde starter en session (før man overhovedet er logget ind), fik selve
-// den indledende session-cookie derfor INGEN af de hærdede egenskaber - bekræftet direkte: Set-Cookie-linjen fra
-// denne side manglede HttpOnly/SameSite/Secure fuldstændig, uanset at auth.inc.php sætter dem korrekt på alle
-// ØVRIGE sider.
-if (session_status() === PHP_SESSION_NONE) {
-    session_name('TCC_V100_SESSION');
-    $is_https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
-        || ($_SERVER['SERVER_PORT'] ?? '') == 443;
-    session_set_cookie_params([
-        'lifetime' => 14400,
-        'path' => '/',
-        'httponly' => true,
-        'samesite' => 'Lax',
-        'secure' => $is_https
-    ]);
-    session_start();
-}
+// Sørg for at login bruger NØJAGTIG samme sessionsnavn og cookie-parametre som auth.inc.php (tc_session_start()).
+require_once 'inc/session.inc.php';
+tc_session_start();
 // --- NYT: LÆS EVT. VALGT DATABASE-TYPE FRA FORMULAREN, FØR db_connect.inc.php KØRER. db_connect.inc.php læser
 // $_SESSION['db_type'] og bruger den sektion (mysql_config/sqlite_config) i stedet for env.ini's statiske
 // ACTIVE_DB.
@@ -42,13 +24,15 @@ if (isset($_POST['db_type']) && in_array($_POST['db_type'], ['mysql', 'sqlite'],
 // account_list altid et tomt array, og hele denne mekanisme er et no-op - se inc/account.lib.php og
 // inc/db_connect.inc.php.
 require_once 'inc/account.lib.php';
-// RETTET (SIKKERHED): et skift af regnskab beholdt brugerens login - user_id fra regnskab A blev siddende, og i
-// regnskab B er samme user_id en ANDEN bruger (måske administrator). En bruger kunne altså skifte regnskab og være
-// logget ind som B's bruger nr. N uden kodeord. Et skift logger nu ud (og auth.inc.php afviser en uoverensstemmelse).
+// Et skift af regnskab logger ud - samme user_id er en anden bruger i et andet regnskab (auth.inc.php afviser også
+// en uoverensstemmelse).
 function login_forget_user(): void {
     foreach (['user_id', 'user_name', 'user_level', 'real_user_level', 'user_role', 'auth_account_id', 'totp_pending', 'csrf_token'] as $k) unset($_SESSION[$k]);
 }
-if (isset($_POST['account_id']) && $_POST['account_id'] !== '') {
+// Kun et aktivt, registreret regnskab (som vælgeren viser) - et deaktiveret regnskab kunne ellers stadig logges ind i
+// med et håndlavet POST, og et ukendt id faldt tilbage til env.inis database
+if (isset($_POST['account_id']) && $_POST['account_id'] !== ''
+    && in_array((string)$_POST['account_id'], array_map(fn($e) => (string)($e['id'] ?? ''), account_list()), true)) {
     if ((string)$_POST['account_id'] !== (string)($_SESSION['account_id'] ?? '')) login_forget_user();
     $_SESSION['account_id'] = (string)$_POST['account_id'];
 }
@@ -62,6 +46,12 @@ if (isset($_GET['change_account'])) {
 // Intet regnskab valgt endnu -> det første registrerede vælges automatisk (ved 2+ kan det skiftes i dropdown'en
 // øverst i login-formularen). Sker FØR db_connect.inc.php køres, så selv denne (første) sidevisning
 // forbinder til det rigtige regnskab, ikke env.inis statiske fallback.
+// (et regnskab der er deaktiveret, mens det stod valgt i sessionen, vælges fra)
+$la_active_ids = array_map(fn($e) => (string)($e['id'] ?? ''), account_list());
+if (!empty($_SESSION['account_id']) && $la_active_ids && !in_array((string)$_SESSION['account_id'], $la_active_ids, true)) {
+    login_forget_user();
+    unset($_SESSION['account_id']);
+}
 if (empty($_SESSION['account_id'])) {
     $first_account = account_list();
     if (count($first_account) >= 1) {
@@ -87,9 +77,7 @@ require_once 'inc/totp.lib.php';
 // herfra, men fra regnskabs-administration inde i selve programmet.
 $accounts = account_list();
 
-// Find env-filen (samme logik som db_connect)
-// RETTET: env.ini flyttet til inc/data/env.ini - de gamle stier bevaret
-// som bagudkompatibel fallback.
+// Find env-filen (samme logik som db_connect) - inc/data/env.ini først, de gamle stier som fallback.
 $env_paths = ['inc/data/env.ini', 'env.ini', '.env', 'inc/env.ini', 'inc/.env'];
 $env_file = '';
 foreach ($env_paths as $path) {
@@ -126,6 +114,7 @@ function login_complete_session(array $row, string $chosen_db_type, ?string $cho
     // autentificerede session bagefter.
     session_regenerate_id(true);
 
+    $keep_lang = (string)($_SESSION['lang'] ?? '');      // (sproget valgt på login-siden - nulstillingen herunder slettede det)
     $_SESSION = array();
     $_SESSION['user_id']    = (int)$row['user_id'];
     $_SESSION['user_name']  = (string)$row['username'];
@@ -139,7 +128,7 @@ function login_complete_session(array $row, string $chosen_db_type, ?string $cho
     $_SESSION['user_role']  = (string)$row['user_role'];
     if (!empty($row['password_hash'])) $_SESSION['pw_fp'] = tc_pw_fingerprint((string)$row['password_hash']);      // (et nyt kodeord logger andre sessioner ud - se inc/auth.inc.php; 2FA-trinnet: sættes ved første side)
     // (sproget valgt på login-siden - før blev det altid sat til dansk ved login)
-    $_SESSION['lang']       = preg_match('/^[a-z]{2}$/', (string)($_SESSION['lang'] ?? '')) ? $_SESSION['lang'] : tc_default_lang();
+    $_SESSION['lang']       = preg_match('/^[a-z]{2}$/', $keep_lang) ? $keep_lang : tc_default_lang();
     $_SESSION['db_type']    = $chosen_db_type;
     // NYT: bevar det valgte regnskab på tværs af session-nulstillingen ovenfor, præcis som db_type - ellers ville
     // en vellykket 2FA-runde (som selv går via denne funktion) stille skifte tilbage til intet regnskab valgt.
@@ -150,22 +139,11 @@ function login_complete_session(array $row, string $chosen_db_type, ?string $cho
     $_SESSION['auth_account_id'] = (string)($_SESSION['account_id'] ?? '');
 }
 
-// RETTET: inc/auth.inc.php sætter en "redirect_to"- cookie to steder, tydeligt beregnet til at sende brugeren
-// tilbage til den SIDE de reelt var på vej til, ikke bare forsiden - men INTET nogensinde LÆSTE cookien igen.
-// Login endte derfor altid på index.php, uanset hvilken dybt-linket side brugeren egentlig prøvede at nå (fx en
-// bestemt faktura).
+// Efter login sendes brugeren til den side, de var på vej til (redirect_to-cookien fra auth.inc.php).
 function login_get_safe_redirect(): string {
     $target = $_COOKIE['redirect_to'] ?? '';
-    // $_SERVER['REQUEST_URI'] (hvad cookien altid er sat fra) starter altid med ÉT enkelt "/" - kræver derfor
-    // præcis ét indledende "/" efterfulgt af et alfanumerisk tegn (udelukker dermed også "//evil.com", som ville
-    // kræve "/" som andet tegn). ":" indgår bevidst ikke i det tilladte tegnsæt, så et forsøg på at smugle et
-    // fuldt skema ind (fx "/x?u=http://evil.com") ville stadig fejle regex'en i sin helhed.
-    // RETTET: "%" var IKKE med i det tilladte tegnsæt - REQUEST_URI (som cookien altid er sat fra, se
-    // auth.inc.php) er den RÅ, stadig procent-kodede forespørgselslinje, og ethvert forespørgselsparameter der
-    // reelt indeholder tegn som "+"/"/"/"=" (fx en base64-lignende OAuth-kode, som bank_integration_callback.php's
-    // ?code=...&state=... Uden "%" i tegnsættet fejlede HELE regex'en for enhver sådan URL, og login endte tavst
-    // på index.php i stedet for at fuldføre den bankforbindelse brugeren var midt i - netop det scenarie denne
-    // mekanisme blev bygget til.
+    // Kun en lokal sti: præcis ét indledende "/" + et alfanumerisk tegn (ikke "//evil.com"), og intet ":" (intet skema).
+    // "%" er tilladt - REQUEST_URI er procent-kodet (fx en OAuth-kode i bank_integration_callback.php?code=...).
     if ($target !== ''
         && preg_match('#^/[A-Za-z0-9][A-Za-z0-9_\-./?=&%]*$#', $target)
         && strpos($target, 'login.php') === false) {
@@ -173,14 +151,65 @@ function login_get_safe_redirect(): string {
     }
     return 'index.php';
 }
+// Cookien er sat med installationens mappe som sti (inc/auth.inc.php) - sletningen skal bruge samme sti. Med '/' blev den
+// aldrig slettet i en undermappe-installation, og hvert login den næste time endte på den gamle side igen.
+function login_clear_redirect_cookie(): void {
+    $o = tc_session_cookie_opts(time() - 3600);      // (samme flag som ved oprettelsen i inc/auth.inc.php)
+    setcookie('redirect_to', '', $o);
+    if ($o['path'] !== '/') setcookie('redirect_to', '', ['path' => '/'] + $o);
+}
+
+// 1b. Login med MitID (tilvalg - inc/oidc.inc.php): ?mitid=start sender til brokeren, og brokeren sender tilbage til
+// mitid_callback.php (-> ?mitid=cb her). Samme tilbagekald knytter MitID til en indlogget bruger (startet fra my_2fa.php).
+// MitID er selv to-faktor, så app-koden springes over.
+require_once 'inc/oidc.inc.php';
+if (isset($_GET['mitid']) && mitid_ready($conn)) {
+    $mi_ip = $_SERVER['REMOTE_ADDR'] ?? '';  $mi_ua = substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 240);
+    try {
+        if ($_GET['mitid'] === 'start') {
+            header('Location: ' . oidc_start('login', ['account_id' => (string)($_SESSION['account_id'] ?? '')]));
+            exit;
+        }
+        if ($_GET['mitid'] === 'cb') {
+            $mi_was_link = (($_SESSION['oidc']['purpose'] ?? '') === 'link');      // (oidc_finish fjerner den, også ved en fejl)
+            [$mi_purpose, $mi_claims, $mi_pending] = oidc_finish($_GET);
+            $mi_sub = (string)$mi_claims['sub'];
+            if ($mi_purpose === 'link') {
+                $mi_uid = (int)($_SESSION['user_id'] ?? 0);
+                if ($mi_uid <= 0 || $mi_uid !== (int)($mi_pending['user_id'] ?? -1)) throw new Exception(lang('@MitID: log in with your password first.'));
+                if (DB::fetch_assoc(DB::prepare_and_execute($conn, "SELECT user_id FROM users WHERE mitid_sub = ? AND user_id <> ?", [$mi_sub, $mi_uid]))) {
+                    throw new Exception(lang('@This MitID is already linked to another user.'));
+                }
+                DB::prepare_and_execute($conn, "UPDATE users SET mitid_sub = ? WHERE user_id = ?", [$mi_sub, $mi_uid]);
+                log_action($conn, 'LINK_MITID', 'users', $mi_uid, null, ['mitid' => 'linked']);
+                redirect('my_2fa.php', '@Your MitID is now linked - you can log in with MitID.');
+            }
+            // (login'et gælder det regnskab, der var valgt, da det blev startet)
+            if ((string)($mi_pending['account_id'] ?? '') !== (string)($_SESSION['account_id'] ?? '')) throw new Exception(lang('@MitID: the login session has expired - please try again.'));
+            $mi_active = db_has_column($conn, 'users', 'is_active');
+            $row = DB::fetch_assoc(DB::prepare_and_execute($conn, "SELECT user_id, username, password_hash, user_role, user_level" . ($mi_active ? ', is_active' : '') . " FROM users WHERE mitid_sub = ?", [$mi_sub]));
+            if (!$row || ($mi_active && (int)$row['is_active'] === 0)) {
+                DB::prepare_and_execute($conn, "INSERT INTO login_log (logged_username, ip_address, status, user_agent) VALUES (?, ?, 'Failed - MitID', ?)", ['MitID', $mi_ip, $mi_ua]);
+                throw new Exception(lang('@This MitID is not linked to an active user in this ledger. Log in with your password and link MitID under Password and Two-Factor Login.'));
+            }
+            DB::prepare_and_execute($conn, "INSERT INTO login_log (user_id, logged_username, ip_address, status, user_agent) VALUES (?, ?, ?, 'Success', ?)", [$row['user_id'], $row['username'], $mi_ip, 'MitID; ' . $mi_ua]);
+            login_complete_session($row, (string)$db_type, isset($_SESSION['account_id']) ? (string)$_SESSION['account_id'] : null);
+            $redirect = login_get_safe_redirect();
+            login_clear_redirect_cookie();
+            header('Location: ' . $redirect);
+            exit;
+        }
+    } catch (Throwable $e) {
+        // Knyt MitID (fra Opsætning) der mislykkes eller afbrydes: tilbage til siden man kom fra - brugeren er stadig
+        // logget ind, og fejlen stod før på login-siden
+        if (!empty($mi_was_link) && !empty($_SESSION['user_id'])) redirect('my_2fa.php', htmlspecialchars($e->getMessage()), 'error');
+        $error_msg = htmlspecialchars($e->getMessage());
+    }
+}
 
 // 2. Håndter Login-post, TRIN 1 (brugernavn + adgangskode)
 if (isset($_POST['login'])) {
-    // RETTET: login.php's egen formular render'er ganske vist et csrf_token-felt (htm_Card_(form: 'login.php')
-    // kalder csrf_field automatisk), men INTET her tjekkede det nogensinde - inc/auth.inc.php's centrale
-    // csrf_verify-gate gælder udtrykkeligt kun "hver POST fra en logget-ind bruger" (se php2htm.lib.php's egen
-    // kommentar) og dækker derfor bevidst ikke login.php, som netop kører FØR nogen er logget ind. Uden dette tjek
-    // er selve login-handlingen sårbar over for "login CSRF".
+    // Login-CSRF: auth.inc.php's centrale tjek gælder kun logget-ind brugere, så login tjekker selv.
     if (!csrf_verify()) {
         $error_msg = lang('@Security check failed (CSRF) - reload the page and try again.');
     } else {
@@ -189,20 +218,13 @@ if (isset($_POST['login'])) {
     $ip       = (string)($_SERVER['REMOTE_ADDR'] ?? '');
     $ua       = (string)($_SERVER['HTTP_USER_AGENT'] ?? '');      // (en klient uden User-Agent gav PHP-advarsler)
 
-    // RETTET: login_log har hele tiden registreret hvert mislykkede loginforsøg (bruger, IP, tidspunkt), men intet
-    // nogensinde LÆSTE de data igen - der var ingen øvre grænse for, hvor mange adgangskoder en angriber kunne
-    // afprøve mod et kendt brugernavn. Tjekkes FØR selve kodeordstjekket, så et låst forsøg aldrig når frem til
-    // password_verify.
-    // RETTET: tjekkede kun status = 'Failed' (selve adgangskode-trinnet) - et mislykket 2FA-forsøg logges som
-    // 'Failed - 2FA' (se trin 2 nedenfor) og talte derfor ALDRIG med. En angriber der allerede havde en gyldig
-    // adgangskode kunne dermed afprøve 6-cifrede TOTP-koder helt uden nogen låsning, selvom hele pointen med denne
-    // tæller var at forhindre netop den slags gennemprøvning.
-    // RETTET: på MySQL (utf8mb4_*_ci) matcher "WHERE username = ?" uden hensyn til store/små bogstaver - men
-    // tælleren over mislykkede forsøg talte hver skrivemåde for sig. Tælleren er nu også uafhængig af store/små.
+    // Højst 5 mislykkede forsøg (adgangskode og 2FA, 'Failed%') pr. 15 minutter siden seneste rigtige login - tjekket før
+    // password_verify. Uafhængigt af store/små bogstaver (MySQL matcher brugernavnet sådan).
     $lock_check_sql = "SELECT COUNT(*) AS n FROM login_log
                         WHERE LOWER(logged_username) = LOWER(?) AND status LIKE 'Failed%'
+                          AND log_id > COALESCE((SELECT MAX(s.log_id) FROM login_log s WHERE LOWER(s.logged_username) = LOWER(?) AND s.status = 'Success'), 0)      -- (kun forsøg efter seneste rigtige login - ellers spærrede gamle tastefejl en bruger, der lige var logget ind)
                           AND login_time >= " . (DB::is_sqlite() ? "datetime('now', '-15 minutes')" : "DATE_SUB(NOW(), INTERVAL 15 MINUTE)");
-    $lock_res = DB::prepare_and_execute($conn, $lock_check_sql, [$initials]);
+    $lock_res = DB::prepare_and_execute($conn, $lock_check_sql, [$initials, $initials]);
     $recent_failures = $lock_res ? (int)(DB::fetch_assoc($lock_res)['n'] ?? 0) : 0;
 
     if ($recent_failures >= 5) {
@@ -217,22 +239,27 @@ if (isset($_POST['login'])) {
         // db-setup/migrate_user_active_status.php er kørt. Manglende kolonne behandles som "aktiv" (kolonnens eget
         // DEFAULT 1 når den findes), ikke som "afvist" - en frisk installation uden migrationen kørt endnu må
         // aldrig kunne låse admin ude af sit eget system.
+        // Brugernavnet uden hensyn til store/små bogstaver på begge motorer (MySQL's collation gør det selv; på SQLite kunne
+        // "Jens" ikke logge ind som "jens") - et eksakt match vinder, hvis to gamle brugere kun adskiller sig derved
+        $u_where  = (DB::is_sqlite() ? "tc_lower(username) = ?" : "username = ?") . " ORDER BY CASE WHEN username = ? THEN 0 ELSE 1 END LIMIT 1";
+        $u_params = [DB::is_sqlite() ? mb_strtolower($initials, 'UTF-8') : $initials, $initials];
         try {
-            $sql = "SELECT user_id, username, password_hash, user_role, user_level, totp_enabled, totp_secret, totp_recovery_codes, is_active FROM users WHERE username = ?";
-            $res = DB::prepare_and_execute($conn, $sql, [$initials]);
+            $sql = "SELECT user_id, username, password_hash, user_role, user_level, totp_enabled, totp_secret, totp_recovery_codes, is_active FROM users WHERE $u_where";
+            $res = DB::prepare_and_execute($conn, $sql, $u_params);
         } catch (\Throwable $e) {
             try {
-                $sql = "SELECT user_id, username, password_hash, user_role, user_level, totp_enabled, totp_secret, totp_recovery_codes FROM users WHERE username = ?";
-                $res = DB::prepare_and_execute($conn, $sql, [$initials]);
+                $sql = "SELECT user_id, username, password_hash, user_role, user_level, totp_enabled, totp_secret, totp_recovery_codes FROM users WHERE $u_where";
+                $res = DB::prepare_and_execute($conn, $sql, $u_params);
             } catch (\Throwable $e2) {
-                $sql = "SELECT user_id, username, password_hash, user_role, user_level FROM users WHERE username = ?";
-                $res = DB::prepare_and_execute($conn, $sql, [$initials]);
+                $sql = "SELECT user_id, username, password_hash, user_role, user_level FROM users WHERE $u_where";
+                $res = DB::prepare_and_execute($conn, $sql, $u_params);
             }
         }
 
         // Tjek om vi får et resultat tilbage
         if ($res && $row = DB::fetch_assoc($res)) {
-            if (isset($row['is_active']) && (int)$row['is_active'] === 0) {
+            // (kun med det rigtige kodeord: før fik enhver at vide, at et brugernavn fandtes og var deaktiveret)
+            if (isset($row['is_active']) && (int)$row['is_active'] === 0 && password_verify($pass, $row['password_hash'])) {
                 $error_msg = lang('@This user account is deactivated. Contact your administrator.');
                 $fail_sql = "INSERT INTO login_log (logged_username, ip_address, status, user_agent) VALUES (?, ?, 'Failed', ?)";
                 DB::prepare_and_execute($conn, $fail_sql, [$initials, $ip, $ua]);
@@ -264,7 +291,7 @@ if (isset($_POST['login'])) {
 
                     login_complete_session($row, $chosen_db_type, $chosen_account_id);
                     $redirect = login_get_safe_redirect();
-                    setcookie('redirect_to', '', time() - 3600, '/');
+                    login_clear_redirect_cookie();
                     header("Location: " . $redirect);
                     exit;
                 }
@@ -293,20 +320,19 @@ if (isset($_POST['totp_login']) && !empty($_SESSION['totp_pending'])) {
     $ip      = (string)($_SERVER['REMOTE_ADDR'] ?? '');
     $ua      = (string)($_SERVER['HTTP_USER_AGENT'] ?? '');      // (en klient uden User-Agent gav PHP-advarsler)
 
-    // RETTET: dette trin havde INTET eget låsningstjek - en angriber der allerede kender adgangskoden (og derfor
-    // nåede hertil) kunne afprøve 6-cifrede TOTP-koder ubegrænset, uden nogensinde at ramme trin 1's
-    // 5-forsøgs-låsning. Samme 5-forsøg/15-minutters-princip, nu håndhævet her også.
+    // Samme 5-forsøg/15-minutters-låsning på 2FA-trinnet.
     $lock_check_sql = "SELECT COUNT(*) AS n FROM login_log
                         WHERE LOWER(logged_username) = LOWER(?) AND status LIKE 'Failed%'
+                          AND log_id > COALESCE((SELECT MAX(s.log_id) FROM login_log s WHERE LOWER(s.logged_username) = LOWER(?) AND s.status = 'Success'), 0)      -- (kun forsøg efter seneste rigtige login - ellers spærrede gamle tastefejl en bruger, der lige var logget ind)
                           AND login_time >= " . (DB::is_sqlite() ? "datetime('now', '-15 minutes')" : "DATE_SUB(NOW(), INTERVAL 15 MINUTE)");
-    $lock_res = DB::prepare_and_execute($conn, $lock_check_sql, [$pending['logged_username']]);
+    $lock_res = DB::prepare_and_execute($conn, $lock_check_sql, [$pending['logged_username'], $pending['logged_username']]);
     $recent_failures = $lock_res ? (int)(DB::fetch_assoc($lock_res)['n'] ?? 0) : 0;
 
     if ($recent_failures >= 5) {
         $error_msg = lang('@Too many failed login attempts. Try again in 15 minutes.');
     } else {
-        // RETTET: en kode kunne bruges igen inden for sit vindue (~90 sek.) - nu afvises et tidstrin der allerede
-        // er brugt til et login for denne bruger (gemt i settings som totp_last_step_<user_id>)
+        // Et tidstrin, der allerede er brugt til et login (totp_last_step_<user_id> i settings), afvises - en kode kan ikke
+        // genbruges inden for sit vindue.
         $step_key       = 'totp_last_step_' . (int)$pending['user_id'];
         $step           = totp_match_step($pending['totp_secret'], $code);
         $last_step_row  = DB::fetch_assoc(DB::query($conn, "SELECT setting_value FROM settings WHERE setting_key = '" . DB::escape($conn, $step_key) . "'"));
@@ -316,14 +342,23 @@ if (isset($_POST['totp_login']) && !empty($_SESSION['totp_pending'])) {
 
         // Faldt appens 6-cifrede kode ikke igennem, prøv om det i stedet er en
         // af de gemte engangs-gendannelseskoder (bcrypt-hashet, ligesom kodeord).
-        if (!$valid && !empty($pending['recovery_codes'])) {
-            $codes = json_decode($pending['recovery_codes'], true) ?: [];
+        // Koderne læses fra databasen nu, ikke fra sessionens kopi fra trin 1: med to login-faner kunne en brugt kode ellers
+        // bruges igen i den anden fane, og dens gemte liste skrev de allerede brugte koder tilbage
+        $rc_row = DB::fetch_assoc(DB::prepare_and_execute($conn, "SELECT totp_recovery_codes FROM users WHERE user_id = ?", [(int)$pending['user_id']]));
+        $rc_old = (string)($rc_row['totp_recovery_codes'] ?? '');
+        if (!$valid && $rc_old !== '') {
+            $codes = json_decode($rc_old, true) ?: [];
+            // Koderne er "ABCD-EFGH" - skrevet med små bogstaver, uden bindestreg eller med mellemrum blev de afvist
+            $rc_in = strtoupper((string)preg_replace('/[^0-9A-Za-z]/', '', $code));
+            $rc_code = strlen($rc_in) === 8 ? substr($rc_in, 0, 4) . '-' . substr($rc_in, 4) : $code;
             foreach ($codes as $i => $hash) {
-                if ($code !== '' && password_verify($code, $hash)) {
-                    $valid = true;
-                    $used_recovery = true;
+                if ($rc_code !== '' && password_verify($rc_code, $hash)) {
                     unset($codes[$i]);
                     $remaining_codes = array_values($codes); // engangskode - fjernes efter brug
+                    // Koden tages atomisk (kun hvis listen er uændret) - to samtidige forsøg med samme kode giver ét login
+                    $rc_claim = DB::prepare_and_execute($conn, "UPDATE users SET totp_recovery_codes = ? WHERE user_id = ? AND totp_recovery_codes = ?",
+                        [json_encode($remaining_codes), (int)$pending['user_id'], $rc_old]);
+                    $valid = $used_recovery = ($rc_claim && DB::affected_rows($conn, $rc_claim) > 0);
                     break;
                 }
             }
@@ -340,19 +375,16 @@ if (isset($_POST['totp_login']) && !empty($_SESSION['totp_pending'])) {
                 'user_level' => $pending['user_level'],
             ];
             if ($step !== null && !$used_recovery) {
-                DB::query($conn, "DELETE FROM settings WHERE setting_key = '" . DB::escape($conn, $step_key) . "'");
-                DB::insert($conn, 'settings', ['setting_key' => $step_key, 'setting_value' => (string)$step]);
+                setting_set($conn, $step_key, (string)$step);
             }
             login_complete_session($row, $pending['db_type'], $pending['account_id'] ?? null);
 
             if ($used_recovery && $remaining_codes !== null) {
-                DB::prepare_and_execute($conn, "UPDATE users SET totp_recovery_codes = ? WHERE user_id = ?",
-                    [json_encode($remaining_codes), $pending['user_id']]);
                 log_action($conn, 'USE_2FA_RECOVERY_CODE', 'users', $pending['user_id'], null, ['remaining' => count($remaining_codes)]);
             }
 
             $redirect = login_get_safe_redirect();
-            setcookie('redirect_to', '', time() - 3600, '/');
+            login_clear_redirect_cookie();
             header("Location: " . $redirect);
             exit;
         } else {
@@ -456,9 +488,8 @@ $mysql_title    = $mysql_configured ? '' : ' title="'.lang('@MySQL is not config
 $info           = '';
 if ($mysql_disabled ) $info= '<br>'.lang('@MySQL is not setup (disabled) ');
     
-// RETTET: når installationen bruger REGNSKABER (accounts.json), bestemmes motoren af det VALGTE regnskab (se
-// regnskabsvælgeren med motor-mærker ovenfor), ikke af denne globale radio. Vis derfor kun motor-radioen på en
-// klassisk ét-database-installation UDEN regnskaber; ellers styrer regnskabet motoren.
+// Med regnskaber (accounts.json) bestemmer det valgte regnskab motoren - motor-radioen vises kun på en klassisk
+// installation uden regnskaber.
 if (empty($accounts)):
 echo '<div style="margin-bottom: 15px; padding: 10px 12px; border: 1px solid var(--border-fieldset, #ccc); border-radius: 8px; background: var(--bg-panel, #f8f9fa);"
       data-hint="'.lang('@SQLite up to 50,000 accounting entries<br>MySQL Many many more...<br>MySQL requires advanced installation').$info.'">';
@@ -502,19 +533,26 @@ htm_Button(
         attr: 'name="login" data-hint="'.lang('@Sign in with these credentials').'"',
         cont: '<div style="margin-top: 25px;"></div>'
     );
+// MitID som tilvalg - kun når en broker er sat op (inc/oidc.inc.php) og ikke midt i 2FA-trinnet
+if (mitid_ready($conn) && empty($_SESSION['totp_pending'])) {
+    echo '<a href="login.php?mitid=start" style="display:block; text-align:center; margin-top:10px; padding:11px; border-radius:4px; background:#0060e6; color:#fff; text-decoration:none; font-weight:600;"'
+        . ' data-hint="' . htmlspecialchars(lang('@Log in with MitID - your MitID must first be linked to your user under Password and Two-Factor Login.')) . '">'
+        . lang('@Log in with MitID') . '</a>';
+}
 // Sprogvælgeren: dansk, engelsk og landepakkens sprog (fx svensk i Sverige) - før kun dansk og engelsk, så en bruger
 // uden for Danmark kunne ikke vælge sit eget sprog, før vedkommende var logget ind.
 $ls_langs = ['da' => null, 'en' => null];
 $ls_def = tc_default_lang();
 if (!isset($ls_langs[$ls_def])) $ls_langs[$ls_def] = null;
-foreach ((array)(json_decode((string)@file_get_contents('json-data/languages.json'), true)['language'] ?? []) as $ls_l)
+foreach (tc_lang_meta() as $ls_l)
     if (array_key_exists((string)($ls_l['code'] ?? ''), $ls_langs)) $ls_langs[$ls_l['code']] = $ls_l;
 $ls_links = [];
 foreach ($ls_langs as $ls_code => $ls_l) {
     if (!$ls_l) continue;
-    $ls_flag = strtoupper((string)($ls_l['flag'] ?? ''));
-    $ls_emoji = preg_match('/^[A-Z]{2}$/', $ls_flag) ? mb_chr(0x1F1E6 + ord($ls_flag[0]) - 65) . mb_chr(0x1F1E6 + ord($ls_flag[1]) - 65) . ' ' : '';
-    $ls_links[] = '<a href="set_lang.php?l=' . $ls_code . '" style="text-decoration: none; margin: 0 10px; color: #2c3e50;">' . $ls_emoji . htmlspecialchars((string)($ls_l['native'] ?? $ls_code)) . '</a>';
+    // Flaget som flag-icons (som menuen) - Windows viser flag-emoji som bogstaverne "DK"/"GB"
+    $ls_flag = strtolower((string)($ls_l['flag'] ?? ''));
+    $ls_icon = preg_match('/^[a-z]{2}$/', $ls_flag) ? '<span class="fi fi-' . $ls_flag . '" style="width:20px; height:15px; margin-right:4px;"></span>' : '';
+    $ls_links[] = '<a href="set_lang.php?l=' . $ls_code . '" style="text-decoration: none; margin: 0 10px; color: #2c3e50;">' . $ls_icon . htmlspecialchars((string)($ls_l['native'] ?? $ls_code)) . '</a>';
 }
 echo '<div class="lang-switcher" style="text-align: center; margin-top: 20px; font-family: sans-serif; font-size: 0.9rem;">'
     . implode('<span style="color: #ccc;">|</span>', $ls_links) . '</div>';

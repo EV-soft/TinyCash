@@ -1,4 +1,4 @@
-<?php # /account_std_mapping.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /account_std_mapping.php v:1.3.3 d:2026-11-28 i:evs
 # Masse-tildeling af "standard-reference" (accounts.std_ref_id) til alle konti i
 # kontoplanen fra én side, i stedet for at åbne account_edit.php pr. konto (19+
 # klik i praksis). std_ref_id peger på std_accounts - den danske normal-kontoplan
@@ -31,24 +31,8 @@ $type_labels = [
     'equity'    => '@Equity'
 ];
 
-// 0. IMPORT AF DEN OFFICIELLE STANDARDKONTOPLAN (BEK 811/2026-gennemgang,
-// Bilag 3 "standardkontoplan", se [[digital-standard-bookkeeping-
-// registration-goal]]): std_accounts indeholdt hidtil kun 7 selvopfundne,
-// brede kategorier - ikke Erhvervsstyrelsens faktiske, navngivne
-// "standardkontoplan" (findes som en konkret, versioneret CSV-fil til
-// Regnskab Basis-upload, KONTONUMMER/KONTONAVN/VAERDI-kolonner, 4-cifrede
-// kontonumre i faste intervaller - bekræftet via Erhvervsstyrelsens egen
-// vejledning og Uniconta/e-conomic's dokumentation af standarden). Admin kan
-// nu uploade den rigtige CSV-fil (hentes fra Erhvervsstyrelsens hjemmeside,
-// søg efter "standardkontoplan") for at erstatte stub-listen med de ægte
-// kontonumre/navne - IKKE forsøgt gættet/hårdkodet her, da den fulde liste
-// har 190+ konti og kun findes officielt som downloadbar fil.
-// VIGTIGT: ikke testet mod en ægte hentet fil (regeringssidens download var
-// ikke tilgængelig under udviklingen af denne funktion - automatiseret
-// hentning blev blokeret) - kontotype pr. interval er udledt af de
-// bekræftede nummerintervaller, IKKE af VAERDI-kolonnens eksakte betydning
-// (uafklaret). Juster regex/kolonnetolkningen nedenfor hvis en rigtig fil
-// viser sig at afvige fra antagelsen.
+// 0. Import af Erhvervsstyrelsens standardkontoplan (CSV: KONTONUMMER/KONTONAVN/VAERDI) i stedet for stub-listen.
+// Kontotypen udledes af nummerintervallet - juster tolkningen nedenfor, hvis en rigtig fil afviger.
 if (isset($_POST['import_std_csv'])) {
     // NYT: eksplicit lokalt CSRF-tjek, samme "defense in depth"-mønster som fx
     // customer_contact_action.php/bank_rules.php - inc/auth.inc.phps globale POST-gate beskytter allerede ALLE
@@ -255,7 +239,7 @@ if (empty($accounts)) {
         $sel_style = 'width:100%; padding:6px;' . ($is_suggestion ? ' border:1px dashed var(--color-warning) !important;' : '');
         $sel_html = htm_Select("std_ref[$id]", $std_options, (string)$selected, $sel_style, '', false);
         if ($is_suggestion) {
-            $sel_html .= ' <span style="font-size:0.75em; color:var(--color-warning); font-weight:bold; white-space:nowrap;" data-hint="'
+            $sel_html .= ' <span style="font-size:0.75em; color:var(--text-warning); font-weight:bold; white-space:nowrap;" data-hint="'
                 . htmlspecialchars(lang('@This is only a suggestion based on the account type - review before saving.'))
                 . '">' . lang('@Suggested') . '</span>';
         }

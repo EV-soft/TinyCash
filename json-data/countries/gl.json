@@ -16,6 +16,7 @@
     "company_id": {
         "label": "@CVR/GER number (Greenland)",
         "short": "CVR/GER",
+        "example": "12345678",
         "regex": "^[0-9]{8}$",
         "registry": null,
         "checksum": null

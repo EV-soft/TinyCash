@@ -1,25 +1,9 @@
-<?php # /setup_chart.php v:1.3.0 d:2026-08-30 i:evs
-# v1.2.0: forhåndsvisningens farvelogik fulgte 'revenue' som ikke længere
-# findes i coa_*.json (nu 'income') - se regnskabslov-status i hukommelsen
-# v1.3.0: TRUNCATE/SET FOREIGN_KEY_CHECKS/ON DUPLICATE KEY UPDATE var ren
-# MySQL-syntaks uden SQLite-gren - fejlede stille på SQLite (fanget af
-# DB::query()'s try/catch, aldrig tjekket)
-// RETTET: display_errors var tvunget TIL for alle (viste serverstier og SQL ved enhver advarsel - fejlvisning
-// styres centralt med ?Debug=true i inc/db_connect.inc.php), og siden - der udskifter hele kontoplanen - havde
-// ingen adgangskontrol.
-//
-// KOORDINERET med standardkontoplanen (inc/accounts.inc.php) og skiftet til den (chart_switch.php):
-//  - Erhvervsstyrelsens standardkontoplan 2026 er nu et fjerde (anbefalet) valg ved siden af TinyCash' tre
-//    skabeloner, og siden er også "Se standardkontoplanen" (?tpl=official): forhåndsvisningen virker altid, også
-//    når kontoplanen allerede er sat op - så kan man se planen, før man beslutter at skifte, uden at importere.
-//    Er kontoplanen sat op, fører knappen til skiftet (chart_switch.php) i stedet for at være en død knap.
-//  - RETTET: skabelonerne (json-data/coa_*.json) brugte kontotypen 'revenue' (resten af programmet kender kun
-//    'income'), momskoderne U25/I25/Uden (som ikke findes - programmet bruger S25/K25), bank- og momskonti var
-//    typet 'asset'/'liability', og der var ingen debitor-/kreditor-/kursdifference-/tabskonto. Og installationen
-//    satte ALDRIG Firmaindstillingernes bogføringskonti (conf_acc_*): de pegede fortsat på programmets standard-
-//    numre (5000, 8100, 6900 ...), som ingen skabelon har - så den første faktura kunne ikke bogføres (ledger_post()
-//    afviser en konto der ikke findes). Hver skabelon har nu en konto pr. rolle ("role"), og installationen gemmer
-//    indstillingerne og momskodernes konti.
+<?php # /setup_chart.php v:1.3.1 d:2026-11-24 i:evs
+# Kun administrator: siden udskifter hele kontoplanen. Fejlvisning styres centralt (?Debug=true).
+# Erhvervsstyrelsens standardkontoplan 2026 er det anbefalede valg ved siden af TinyCash' tre skabeloner;
+# "Se standardkontoplanen" (?tpl=official) virker altid. Er kontoplanen sat op, fører knappen til skiftet
+# (chart_switch.php). Hver skabelon har en konto pr. rolle ("role"), og installationen gemmer Firmaindstillingernes
+# bogføringskonti (conf_acc_*) og momskodernes konti - ellers kan den første faktura ikke bogføres.
 $rLev = 3;
 require_once 'inc/auth.inc.php';
 require_once 'inc/db_connect.inc.php';
@@ -41,8 +25,7 @@ function sc_count_accounts($conn): int {
 function sc_apply_roles($conn, array $roles): void {
     foreach ($roles as $role => $acc) {
         $k = 'conf_acc_' . $role;
-        DB::query($conn, "DELETE FROM settings WHERE setting_key = '" . DB::escape($conn, $k) . "'");
-        if (!DB::insert($conn, 'settings', ['setting_key' => $k, 'setting_value' => (string)(int)$acc])) throw new Exception(DB::error($conn));
+        if (!setting_set($conn, $k, (string)(int)$acc)) throw new Exception(DB::error($conn));
     }
     foreach (sc_pack_vat_codes() as $vc) {
         $id = DB::escape($conn, $vc['id']);  $role = (string)($vc['role'] ?? '');
@@ -53,10 +36,7 @@ function sc_apply_roles($conn, array $roles): void {
             throw new Exception(DB::error($conn));
         }
     }
-    $flag = DB::is_sqlite()
-        ? "INSERT INTO settings (setting_key, setting_value) VALUES ('setup_complete', '1') ON CONFLICT(setting_key) DO UPDATE SET setting_value = '1'"
-        : "INSERT INTO settings (setting_key, setting_value) VALUES ('setup_complete', '1') ON DUPLICATE KEY UPDATE setting_value='1'";
-    DB::query($conn, $flag);
+    setting_set($conn, 'setup_complete', '1');
 }
 
 // Momskoderne skal findes, før kontiene oprettes (en konto med en ukendt momskode får ingen)
@@ -112,9 +92,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['template']) && !$coaI
             $accounts = json_decode((string)@file_get_contents(__DIR__ . "/json-data/coa_{$template}.json"), true);
             if (!is_array($accounts) || !$accounts) throw new Exception(lang('@The chart of accounts file cannot be read.'));
 
-            // RETTET (bruger-anmodet "find 5 fejl"-runde): $coaInUse ovenfor er et engangs-tjek FØR selve gemmet - to
-            // samtidige indsendelser kunne begge nå herned. Genbekræftes ATOMISK inde i transaktionen, og en fejl
-            // midtvejs ruller hele installationen tilbage i stedet for at efterlade en delvis kontoplan.
+            // "Tom kontoplan" genbekræftes inde i transaktionen (to samtidige indsendelser); en fejl midtvejs ruller hele
+            // installationen tilbage.
             DB::begin_transaction($conn);
             try {
                 if (sc_count_accounts($conn) > 0) { DB::rollback($conn); redirect("setup_chart.php"); }

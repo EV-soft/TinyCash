@@ -1,4 +1,4 @@
-<?php # /db-setup/migrate_expense_lines.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /db-setup/migrate_expense_lines.php v:1.3.2 d:2026-11-22 i:evs
 chdir(dirname(__DIR__));
 require_once __DIR__ . '/../inc/auth.inc.php';
 if (!isset($_SESSION['user_role']) || $_SESSION['user_role'] !== 'admin') {
@@ -18,7 +18,7 @@ header('Content-Type: text/plain; charset=utf-8');
 // momsafstemningen (vat_reconciliation.php). Helt bagudkompatibelt: en
 // udgift UDEN linjer opfører sig 100% som før (expense_get_lines()
 // returnerer i så fald én "syntetisk" linje bygget af expensens egne felter).
-echo "Motor: $db_type\n\n";
+echo (sprintf(lang('@Engine: %s'), $db_type) . "\n\n");
 
 $has_table = false;
 if (DB::is_sqlite()) {
@@ -30,7 +30,7 @@ if (DB::is_sqlite()) {
 }
 
 if ($has_table) {
-    echo "[SPRUNGET OVER] Tabellen 'expense_lines' findes allerede.\n";
+    echo ('[' . lang('@SKIPPED') . '] ' . sprintf(lang("@The table '%s' already exists."), 'expense_lines') . "\n");
 } else {
     if (DB::is_sqlite()) {
         $ok = DB::query($conn, "CREATE TABLE expense_lines (
@@ -39,7 +39,8 @@ if ($has_table) {
             account_id INTEGER NOT NULL,
             amount NUMERIC NOT NULL,
             line_vat_rate NUMERIC,
-            description TEXT
+            description TEXT,
+            proj_id INTEGER
         )");
     } else {
         $ok = DB::query($conn, "CREATE TABLE expense_lines (
@@ -48,17 +49,23 @@ if ($has_table) {
             account_id INT NOT NULL,
             amount DECIMAL(15,2) NOT NULL,
             line_vat_rate DECIMAL(5,2) NULL,
-            description VARCHAR(255) NULL
+            description VARCHAR(255) NULL,
+            proj_id INT NULL
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     }
     if ($ok) {
-        echo "[OK] Tabellen 'expense_lines' oprettet.\n";
+        echo ('[OK] ' . sprintf(lang("@The table '%s' was created."), 'expense_lines') . "\n");
     } else {
-        echo "[FEJL] " . DB::error($conn) . "\n";
+        echo ('[' . lang('@ERROR') . '] ') . DB::error($conn) . "\n";
     }
 }
 
-echo "\nFærdig. Eksisterende udgifter er uændrede (ingen linjer oprettet\n";
-echo "automatisk) - opdeling på flere konti er en ny, valgfri mulighed ved\n";
-echo "redigering af en udgift fra nu af.\n";
+// Projekt pr. linje: en udgift kan fordeles på flere projekter (tom = udgiftens eget projekt). En ældre tabel får kolonnen.
+if ($has_table && !db_has_column($conn, 'expense_lines', 'proj_id')) {
+    echo DB::query($conn, "ALTER TABLE expense_lines ADD COLUMN proj_id " . (DB::is_sqlite() ? 'INTEGER' : 'INT NULL'))
+        ? '[OK] ' . sprintf(lang("@The column '%s' was added to %s."), 'proj_id', 'expense_lines') . "\n"
+        : '[' . lang('@ERROR') . '] ' . DB::error($conn) . "\n";
+}
+
+echo ("\n" . lang('@Done. Existing expenses are unchanged (no lines created automatically) - splitting across several accounts is a new, optional choice when editing an expense from now on.') . "\n");
 ?>

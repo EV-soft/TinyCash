@@ -1,4 +1,4 @@
-<?php # /db-setup/bootstrap_index.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /db-setup/bootstrap_index.php v:1.3.2 d:2026-11-28 i:evs
 /* ==========================================================================
    MIDLERTIDIG FØRSTEGANGS-OPSÆTNINGSSIDE.
 
@@ -31,18 +31,8 @@ chdir(__DIR__);
 // (ob_start()/ob_end_flush()).
 ob_start();
 
-// --- FØR db_connect.inc.php overhovedet inkluderes: findes env.ini? -------
-// inc/db_connect.inc.php kalder selv die() med en rå fejlbesked, hvis hverken
-// env.ini eller .env findes NOGET af de fire steder den leder (se dens egen
-// $SøgeStier) - det sker FØR den når at returnere styringen til denne fil,
-// så en pæn fejlside her ville aldrig blive vist. Derfor: samme søgning her,
-// FØR require, så vi selv kan vise en hjælpsom side i stedet (og evt. oprette
-// env.ini automatisk fra skabelonen - kræver intet udfyldt for SQLite).
-// RETTET (bruger-anmodet konsolidering af installationsspecifikke data i
-// inc/data/, hvor tinycash.sqlite allerede lå): env.ini og dens skabelon
-// oprettes/ledes nu efter i inc/data/ først. De gamle stier bevares som
-// søgefallback, så en pakke der (midlertidigt) stadig har env.ini liggende
-// i inc/ eller roden ikke fejlagtigt beder om en ny.
+// Findes env.ini? Tjekkes FØR db_connect.inc.php, som selv die()'r uden en - så kan vi vise en hjælpsom side (og
+// oprette env.ini fra skabelonen). inc/data/ først; de gamle placeringer er fallback.
 $env_search_paths = ['inc/data/env.ini', 'inc/env.ini', 'inc/.env', 'env.ini', '.env'];
 $env_found = false;
 foreach ($env_search_paths as $p) {

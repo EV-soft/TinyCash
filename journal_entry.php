@@ -1,42 +1,25 @@
-<?php # /journal_entry.php v:1.3.1 d:2026-09-15 i:evs
-# Diverse postering: fri, manuel journalpostering (dobbelt bogholderi) - det
-# eneste af de rigtige posteringsflows (udgift/faktura/anlægsaktiv/bankafstemning)
-# der IKKE er bundet til en bestemt forretningshandling. Bruges til periode-
-# afgrænsninger/hensættelser, rettelser der ikke passer i Annullér-mønsteret,
-# og - vigtigst - INDTASTNING AF PRIMO ved opstart midt i et regnskabsår
-# (fandtes der intet sted for før §revisor-behov-gennemgang 2026-09-01).
-#
-# Følger nøjagtig samme posteringsopskrift som resten af systemet (jf.
-# invoice_credit.php/expense_edit.php): is_date_locked() FØR transaktionen
-# startes, next_voucher_no() KALDT INDE I DB::begin_transaction() (så et
-# rullet-tilbage forsøg frigiver bilagsnummeret igen), ledger_post() pr.
-# linje, log_action() til revisionssporet. En gemt postering er bogført
-# (har voucher_no) og dermed øjeblikkeligt urørlig via DB-triggerne
-# (append-only-ledger-db-triggers) - kan kun rettes via Annullér i
-# ledger_view.php, som allerede virker generisk for ALLE journalposter
-# uanset trans_type.
-#
-# Dobbelt-bogholderi håndhæves server-side, ikke kun i UI'et: mindst 2
-# linjer med beløb, hver linje enten debet ELLER kredit (aldrig begge),
-# og summen af alle linjer skal balancere til 0 (indenfor 1 øres
-# afrundingstolerance) - ellers afvises hele posteringen.
+<?php # /journal_entry.php v:1.3.5 d:2026-12-02 i:evs
+# Diverse postering: fri journalpostering (periodeafgrænsning, rettelser, primo ved opstart midt i et år). Samme
+# opskrift som de andre flows; bogført = urørlig, rettes med Annullér i ledger_view.php. Serveren kræver mindst to
+# linjer, debet ELLER kredit pr. linje og balance til 0 (1 øres tolerance).
 $rLev = 3;
 require_once 'inc/auth.inc.php';
 require_once 'inc/db_connect.inc.php';
 require_once 'inc/menu.inc.php';
 require_once 'inc/php2htm.lib.php';
 require_once 'inc/audit.inc.php';
+require_once __DIR__ . '/inc/accounts.inc.php';     // valglisten + acc_status_ready() til tjekket af slukkede konti
 
 $err = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['post_entry'])) {
     $jou_date  = trim($_POST['jou_date'] ?? '');
     $jou_text  = trim($_POST['jou_text'] ?? '');
+    $je_proj   = (int)($_POST['proj_id'] ?? 0);      // (projektkode: posteringen på resultatkonti tæller i projektets regnskab)
+    if (!tc_project_ok($conn, $je_proj)) $je_proj = 0;
     $raw_lines = $_POST['lines'] ?? [];
-    // RETTET (KRITISK): felterne hedder lines[][acc_id], lines[][debit] og lines[][credit] - PHP laver et NYT
-    // array-element for hvert "[]", så én linje kom ind som TRE: [acc_id], [debit], [credit]. Kontoen stod
-    // derfor altid uden beløb (sprunget over) og beløbet uden konto ("vælg en konto for hver linje") - en
-    // manuel postering kunne slet ikke bogføres. Elementerne samles igen: et acc_id starter en ny linje.
+    // Felterne lines[][acc_id]/[debit]/[credit] giver tre array-elementer pr. linje - de samles igen: et acc_id starter
+    // en ny linje.
     $je_grouped = [];
     foreach ((array)$raw_lines as $je_part) {
         if (!is_array($je_part)) continue;
@@ -51,17 +34,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['post_entry'])) {
         $err = lang('@Please enter a description for this entry.');
     } elseif (is_date_locked($conn, $jou_date)) {
         $err = lang('@This date is in a locked accounting period.');
+    } elseif ($jou_date > ($je_fy_end = tc_fiscal_year_bounds($conn)[1])) {
+        // Som faktura, udgift og periodisering: en tastefejl i året (2062 for 2026) blev bogført i en periode, der ikke er
+        // nået. En dato lidt frem i det igangværende år er tilladt (fx månedens løn et par dage før)
+        $err = sprintf(lang('@The date is after the end of the current fiscal year (%s) - check the year.'), date(CONF_DATE_FORMAT, strtotime($je_fy_end)));
     } else {
         $clean_lines = [];
         $total = 0.0;
         foreach ($raw_lines as $l) {
             $acc_id = (int)($l['acc_id'] ?? 0);
-            // RETTET (KRITISK): (float)str_replace(',', '.') gjorde "1.500,00" til 1,50 - begge sider ens, så posteringen
-            // gik i nul og blev bogført med et tusindedel af beløbet. Dansk talformat læses nu korrekt.
-            // ("1.250 kr" blev læst som 1,25 - på begge sider balancerede posteringen stadig og blev bogført)
+            // Dansk beløbsformat ("1.500,00", "1.250") læses som tusinder.
             foreach (['debit', 'credit'] as $je_f) if (trim((string)($l[$je_f] ?? '')) !== '' && tc_num($l[$je_f]) === null) { $err = lang('@Please enter a valid amount.');  break 2; }
-            $debit  = parse_dk_number($l['debit'] ?? '0');
-            $credit = parse_dk_number($l['credit'] ?? '0');
+            $debit  = parse_dk_money($l['debit'] ?? '0');
+            $credit = parse_dk_money($l['credit'] ?? '0');
 
             if ($acc_id <= 0 && $debit == 0.0 && $credit == 0.0) continue; // ubrugt skabelon-række
 
@@ -71,6 +56,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['post_entry'])) {
             }
             if ($acc_id <= 0) {
                 $err = lang('@Please select an account for every line with an amount.');
+                break;
+            }
+            // En slukket konto er kun skjult i valglisten - en formular åbnet før kontoen blev slukket, kunne stadig bogføre på den
+            if (acc_status_ready($conn) && (string)(DB::fetch_assoc(DB::query($conn, "SELECT acc_status FROM accounts WHERE acc_id = $acc_id"))['acc_status'] ?? '') === 'off') {
+                $err = sprintf(lang('@The account %d is switched off - switch it on in the chart of accounts to post to it.'), $acc_id);
                 break;
             }
 
@@ -90,15 +80,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['post_entry'])) {
         if ($err === '') {
             DB::begin_transaction($conn);
             try {
-                $voucher_no = next_voucher_no($conn);
-                $text_esc = DB::escape($conn, $jou_text);
-                $date_esc = DB::escape($conn, $jou_date);
-                $currency = DB::escape($conn, $global_settings['currency'] ?? 'DKK');
-                // NYT (BEK 811/2026-gennemgang, [[digital-standard-bookkeeping-registration-goal]]).
-                $cb = journal_created_by_sql($conn);
-                DB::query($conn, "INSERT INTO journal (jou_date, jou_text, trans_type, voucher_no, currency{$cb['col']})
-                    VALUES ('$date_esc', '$text_esc', 'manual', $voucher_no, '$currency'{$cb['val']})");
-                $jou_id = DB::insert_id($conn);
+                [$jou_id, $voucher_no] = journal_insert($conn, $jou_date, $jou_text, 'manual', null, $je_proj > 0 ? $je_proj : null);
 
                 foreach ($clean_lines as $cl) {
                     ledger_post($conn, $jou_id, $cl['acc_id'], $cl['amount']);
@@ -124,7 +106,6 @@ $acc_options = [];
 // direkte når brugeren vælger kontoen - det mest håndgribelige sted at vise en konteringsvejledning, da dette er
 // den eneste frie, manuelle posteringsside i systemet.
 $acc_guidance = [];
-require_once __DIR__ . '/inc/accounts.inc.php';     // valglisten: slukkede konti udeladt, dæmpede nederst
 $je_keep = array_map(fn($l) => (int)(is_array($l) ? ($l['acc_id'] ?? 0) : 0), (array)($raw_lines ?? []));      // (en afvist postering vises igen med sine konti)
 $acc_res = DB::query($conn, "SELECT acc_id, acc_name, guidance" . acc_status_col($conn) . " FROM accounts WHERE " . acc_visible_sql($conn, '', $je_keep) . " ORDER BY " . acc_order_sql($conn) . "acc_id ASC");
 if ($acc_res) {
@@ -151,6 +132,9 @@ echo '<div style="flex:1; min-width:180px;"><label style="display:block; font-we
     . '<input type="date" name="jou_date" value="' . htmlspecialchars($_POST['jou_date'] ?? date('Y-m-d')) . '" required style="width:100%; padding:8px; border:1px solid var(--border-color); border-radius:4px; background:var(--bg-card); color:var(--text-main);"></div>';
 echo '<div style="flex:2; min-width:280px;"><label style="display:block; font-weight:bold; margin-bottom:5px;">' . lang('@Description') . ':</label>'
     . '<input type="text" name="jou_text" value="' . htmlspecialchars($_POST['jou_text'] ?? '') . '" required maxlength="255" style="width:100%; padding:8px; border:1px solid var(--border-color); border-radius:4px; background:var(--bg-card); color:var(--text-main);"></div>';
+echo '<div style="flex:1; min-width:180px;">';
+htm_ProjektCodeField($conn, (int)($_POST['proj_id'] ?? 0) ?: null);      // (kun når projektmodulet er slået til)
+echo '</div>';
 echo '</div>';
 
 echo '<table id="linesTable" style="width:100%; border-collapse:collapse; margin-bottom:10px;">';
@@ -181,7 +165,7 @@ foreach ($je_rows as [$je_acc, $je_deb, $je_cre]) {
     echo '<td style="padding:4px;"><select name="lines[][acc_id]" style="width:100%; padding:6px; border:1px solid var(--border-color); border-radius:4px; background:var(--bg-card); color:var(--text-main);">' . $je_sel . '</select></td>';
     echo '<td style="padding:4px;"><input type="number" step="0.01" name="lines[][debit]" value="' . htmlspecialchars($je_deb) . '" style="width:100%; padding:6px; text-align:right; border:1px solid var(--border-color); border-radius:4px; background:var(--bg-card); color:var(--text-main);"></td>';
     echo '<td style="padding:4px;"><input type="number" step="0.01" name="lines[][credit]" value="' . htmlspecialchars($je_cre) . '" style="width:100%; padding:6px; text-align:right; border:1px solid var(--border-color); border-radius:4px; background:var(--bg-card); color:var(--text-main);"></td>';
-    echo '<td style="padding:4px; text-align:center;"><button type="button" onclick="removeLine(this)" title="' . htmlspecialchars(lang('@Remove line')) . '" style="background:none; border:none; color:var(--color-danger); cursor:pointer; font-size:16px;"><i class="fa fa-times-circle"></i></button></td>';
+    echo '<td style="padding:4px; text-align:center;"><button type="button" onclick="removeLine(this)" data-hint="' . htmlspecialchars(lang('@Remove line')) . '" style="background:none; border:none; color:var(--color-danger); cursor:pointer; font-size:16px;"><i class="fa fa-times-circle"></i></button></td>';
     echo '</tr>';
 }
 echo '</tbody></table>';
@@ -192,7 +176,7 @@ echo '<template id="lineTemplate"><tr>';
 echo '<td style="padding:4px;"><select name="lines[][acc_id]" style="width:100%; padding:6px; border:1px solid var(--border-color); border-radius:4px; background:var(--bg-card); color:var(--text-main);">' . $acc_select_html . '</select></td>';
 echo '<td style="padding:4px;"><input type="number" step="0.01" name="lines[][debit]" style="width:100%; padding:6px; text-align:right; border:1px solid var(--border-color); border-radius:4px; background:var(--bg-card); color:var(--text-main);"></td>';
 echo '<td style="padding:4px;"><input type="number" step="0.01" name="lines[][credit]" style="width:100%; padding:6px; text-align:right; border:1px solid var(--border-color); border-radius:4px; background:var(--bg-card); color:var(--text-main);"></td>';
-echo '<td style="padding:4px; text-align:center;"><button type="button" onclick="removeLine(this)" title="' . htmlspecialchars(lang('@Remove line')) . '" style="background:none; border:none; color:var(--color-danger); cursor:pointer; font-size:16px;"><i class="fa fa-times-circle"></i></button></td>';
+echo '<td style="padding:4px; text-align:center;"><button type="button" onclick="removeLine(this)" data-hint="' . htmlspecialchars(lang('@Remove line')) . '" style="background:none; border:none; color:var(--color-danger); cursor:pointer; font-size:16px;"><i class="fa fa-times-circle"></i></button></td>';
 echo '</tr></template>';
 
 echo '<div style="margin-bottom:15px;">';
@@ -227,7 +211,7 @@ function removeLine(btn) {
     updateBalance();
 }
 function parseAmt(v) {
-    return tcNum(v);      // ("1.500,00" blev til 1,5 i balance-kontrollen)
+    return tcMoney(v);      // ("1.500,00" blev til 1,5 i balance-kontrollen)
 }
 function updateBalance() {
     var debit = 0, credit = 0;

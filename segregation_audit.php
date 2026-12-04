@@ -1,26 +1,7 @@
-<?php # /segregation_audit.php v:1.3.1 d:2026-09-15 i:evs
-# Adskillelse af funktioner (segregation of duties) - REVISIONSVÆRKTØJ, ikke
-# adgangskontrol. Viser for hver bogført udgift/faktura hvem der OPRETTEDE
-# den og hvem der BOGFØRTE den, og markerer tydeligt hvor det er samme
-# bruger. Ændrer/forhindrer intet i selve posteringsflowsne - kun synlighed,
-# bevidst valgt fremfor et reelt to-personers-godkendelseskø (bruger-anmodet
-# scope: "kun et revisionsværktøj").
-#
-# Datakilder pr. flow (heterogene, da skemaet ikke ensartet sporer dette):
-#  - Udgifter: expenses.created_by (direkte kolonne) mod audit_log's
-#    POST_EXPENSE-post (log_action() fanger altid $_SESSION['user_id']).
-#  - Fakturaer: invoices har INGEN created_by-kolonne overhovedet - bruger i
-#    stedet audit_log's CREATE_DRAFT_INVOICE/POST_INVOICE-par (begge findes,
-#    verificeret ved kodegennemgang af invoice_edit.php/invoice_post_action.php).
-#  - Diverse Postering (journal_entry.php): ét-trins handling i sin
-#    nuværende udformning - opretter og bogfører altid i samme kald, samme
-#    bruger pr. definition. Vises separat som et rent oplysende antal, ikke
-#    som en "overtrædelses"-liste, da der intet at adskille er i dette
-#    flows nuværende design.
-#  - Kreditnotaer, bankafstemning og årsafslutning er samme ét-trins-mønster
-#    som Diverse Postering (bekræftet ved kodegennemgang af invoice_credit.php/
-#    reconcile_action.php/year_end_close.php - hver logger opret+bogfør i én
-#    transaktion) og er bevidst udeladt herunder for samme grund.
+<?php # /segregation_audit.php v:1.3.3 d:2026-11-28 i:evs
+# Funktionsadskillelse - et revisionsværktøj, ikke adgangskontrol: hvem oprettede og hvem bogførte hver udgift
+# (expenses.created_by mod audit_log POST_EXPENSE) og faktura (audit_log CREATE_DRAFT_INVOICE/POST_INVOICE).
+# Ét-trins-flows (diverse postering, kreditnota, bankafstemning, årsafslutning) har intet at adskille.
 $rLev = 3;
 require_once 'inc/auth.inc.php';
 require_once 'inc/db_connect.inc.php';
@@ -54,8 +35,7 @@ function sod_status_badge(?int $creator, ?int $poster): string {
     if ($creator === null || $poster === null || $creator <= 0 || $poster <= 0) {
         return '<span style="color:var(--text-muted);">' . lang('@Unknown') . '</span>';
     }
-    // RETTET: rød / grøn tekst og ikon direkte på kortets baggrund var næsten ulæselig i mørkt tema (rød på
-    // grå-brun). Nu et mærke med fast baggrund og hvid tekst - samme kontrast i begge temaer.
+    // Mærke med fast baggrund og hvid tekst - samme kontrast i lyst og mørkt tema.
     $pill = 'display:inline-block; white-space:nowrap; padding:2px 9px; border-radius:10px; color:#fff; font-weight:bold; font-size:0.85em;';
     if ($creator === $poster) {
         return '<span style="' . $pill . ' background:#c0392b;"><i class="fa fa-triangle-exclamation"></i> ' . lang('@Same user') . '</span>';
@@ -65,14 +45,15 @@ function sod_status_badge(?int $creator, ?int $poster): string {
 
 // --- UDGIFTER ---
 $exp_poster_map = sod_build_actor_map($conn, 'expenses', 'POST_EXPENSE');
-$exp_res = DB::query($conn, "SELECT exp_id, exp_date, description, voucher_no, created_by FROM expenses WHERE voucher_no IS NOT NULL ORDER BY exp_date DESC, exp_id DESC");
+$exp_res = DB::query($conn, "SELECT exp_id, exp_date, description, supplier, voucher_no, created_by FROM expenses WHERE voucher_no IS NOT NULL ORDER BY exp_date DESC, exp_id DESC");
 $exp_rows = [];
 $exp_same = 0; $exp_total = 0;
 if ($exp_res) {
     while ($r = DB::fetch_assoc($exp_res)) {
         $creator = !empty($r['created_by']) ? (int)$r['created_by'] : null;
         $poster  = $exp_poster_map[(int)$r['exp_id']] ?? null;
-        $exp_rows[] = ['date' => $r['exp_date'], 'desc' => $r['description'], 'voucher' => $r['voucher_no'], 'creator' => $creator, 'poster' => $poster];
+        // (en udgift uden beskrivelse viser leverandøren - før gav den en PHP-advarsel)
+        $exp_rows[] = ['date' => $r['exp_date'], 'desc' => (string)($r['description'] ?: $r['supplier']), 'voucher' => $r['voucher_no'], 'creator' => $creator, 'poster' => $poster];
         $exp_total++;
         if ($creator !== null && $poster !== null && $creator === $poster) $exp_same++;
     }

@@ -1,4 +1,4 @@
-<?php # /supplier_list.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /supplier_list.php v:1.3.4 d:2026-11-30 i:evs
 # NY FUNKTION: Leverandørmodul (bruger-anmodet, "byg leverandørmodul og
 # aldersfordelt restanceliste"). Leverandørliste - samme rolle på købssiden
 # som sales_hub.php/customer_edit.php allerede har på salgssiden. Skyldigt
@@ -22,26 +22,28 @@ if (isset($_GET['del']) && (int)$_GET['del'] > 0) {
     // (via supplier_id) kan ikke slettes - ville efterlade en løs reference
     // og en historik der pludselig ikke længere kan slås op fra leverandørsiden.
     $in_use = DB::num_rows(DB::query($conn, "SELECT exp_id FROM expenses WHERE supplier_id = $del_id LIMIT 1")) > 0;
-    // RETTET: en fast udgift (recurring_expenses) på leverandøren blev ikke tjekket - den blev ved med at danne
-    // udgifter til en "slettet" leverandør (samme fejl som kunderne og faste fakturaer, se customer_edit.php)
+    // En fast udgift på leverandøren blokerer også sletningen.
     $rec_chk = @DB::query($conn, "SELECT recur_id FROM recurring_expenses WHERE supplier_id = $del_id LIMIT 1");
     if (!$in_use && $rec_chk && DB::fetch_assoc($rec_chk)) $in_use = true;
+    // (også varemodtagelser - som den endelige sletning i papirkurven; uden papirkurv-kolonnen slettes der hårdt her)
+    $sm_chk = @DB::query($conn, "SELECT move_id FROM stock_movements WHERE supplier_id = $del_id LIMIT 1");
+    if (!$in_use && $sm_chk && DB::fetch_assoc($sm_chk)) $in_use = true;
     if ($in_use) {
-        $err = lang('@Cannot delete supplier: one or more expenses are linked to it.');
+        $err = lang('@Cannot delete supplier: it is linked to expenses, recurring expenses or goods receipts.');      // (sagde kun "udgifter" - også faste udgifter og varemodtagelser spærrer)
     } else {
         $old_res = DB::query($conn, "SELECT supplier_id, supplier_name FROM suppliers WHERE supplier_id = $del_id");
         $old_row = $old_res ? DB::fetch_assoc($old_res) : null;
-        if (!$old_row) redirect('supplier_list.php', '@Not found - it may already have been deleted.', 'error');      // RETTET: meldte succes, selv om intet fandtes (dobbeltklik, en anden fane)
+        if (!$old_row) redirect('supplier_list.php', '@Not found - it may already have been deleted.', 'error');
 
-        // RETTET (bruger-anmodet, "kan bogholderen ønske sig mere", runde
-        // 31): samme princip som customer_edit.php's tilsvarende rettelse -
-        // "Slet" er nu en gendannelig blødsletning, se trash_bin.php.
+        // "Slet" lægger leverandøren i papirkurven (trash_bin.php), som kunder.
         $has_trash_col = db_has_column($conn, 'suppliers', 'deleted_at');
         $del_sql = $has_trash_col
-            ? "UPDATE suppliers SET deleted_at = '" . date('Y-m-d H:i:s') . "' WHERE supplier_id = $del_id"
+            ? "UPDATE suppliers SET deleted_at = '" . date('Y-m-d H:i:s') . "' WHERE supplier_id = $del_id AND deleted_at IS NULL"      // (som kunder: en leverandør i papirkurven beholder sin dato)
             : "DELETE FROM suppliers WHERE supplier_id = $del_id";
 
-        if (DB::query($conn, $del_sql)) {
+        $del_res = DB::query($conn, $del_sql);
+        if ($del_res && DB::affected_rows($conn, $del_res) < 1) redirect('supplier_list.php', '@It is already in the trash bin.', 'info');      // (dobbeltklik / anden fane)
+        if ($del_res) {
             if ($old_row) log_action($conn, 'DELETE_SUPPLIER', 'suppliers', $del_id, $old_row, null);
             redirect('supplier_list.php', $has_trash_col ? '@Moved to the trash bin - it can be restored from there.' : '@Deleted successfully');
         } else {
@@ -74,14 +76,14 @@ $today = date('Y-m-d');
 // regnskabets basisvaluta, orig_amount/exch_rate er kun supplerende metadata, ikke en omregning der mangler at
 // blive foretaget.
 if ($has_debt_columns) {
-    // RETTET: kladder og indtægtsbilag talte med som "forbrug" hos leverandøren (samme filter som supplier_statement.php)
+    // Kun bogførte udgifter (ikke indtægtsbilag) er forbrug (som supplier_statement.php).
     $top_supp_res = DB::query($conn, "
         SELECT s.supplier_id, s.supplier_name, SUM(e.amount) AS spend
         FROM expenses e
         JOIN suppliers s ON e.supplier_id = s.supplier_id
         WHERE e.is_cancelled = 0 AND e.voucher_no IS NOT NULL AND (e.exp_type IS NULL OR e.exp_type != 'income')
         GROUP BY s.supplier_id, s.supplier_name
-        HAVING SUM(e.amount) != 0
+        HAVING ROUND(SUM(e.amount), 2) != 0
         ORDER BY spend DESC
         LIMIT 10");
     $top_supp_rows = [];
@@ -119,7 +121,7 @@ if ($res) {
         if ($has_debt_columns) {
             $owed_res = DB::query($conn,
                 "SELECT amount, due_date FROM expenses
-                 WHERE supplier_id = $sid AND is_cancelled = 0 AND voucher_no IS NOT NULL AND (exp_type IS NULL OR exp_type != 'income') AND due_date IS NOT NULL AND paid_date IS NULL");      // RETTET: kun bogførte udgifter
+                 WHERE supplier_id = $sid AND is_cancelled = 0 AND voucher_no IS NOT NULL AND (exp_type IS NULL OR exp_type != 'income') AND due_date IS NOT NULL AND paid_date IS NULL");
             if ($owed_res) {
                 while ($or = DB::fetch_assoc($owed_res)) {
                     $owed += (float)$or['amount'];
@@ -147,12 +149,9 @@ if ($res) {
                 ? '<strong style="color:var(--color-'.($owed_overdue > 0.01 ? 'danger' : 'warning').');">' . fmt_dk($owed) . ' ' . $cur . '</strong>'
                     . ($owed_overdue > 0.01 ? '<br><small style="color:var(--color-danger); font-weight:bold;"><i class="fa-solid fa-triangle-exclamation"></i> ' . sprintf(lang('@%s overdue'), fmt_dk($owed_overdue) . ' ' . $cur) . '</small>' : '')
                 : '<span style="color:var(--text-muted);">' . fmt_dk(0) . ' ' . $cur . '</span>',
-            htm_ActionButtons($actions, false) . htm_ConfirmLink(
-                icon: 'fa-trash', labl: '', link: 'supplier_list.php?del='.$sid,
-                mess: '@Delete this supplier? It is moved to the trash bin, where it can be restored.',      // (sletningen er en blødsletning - "kan ikke fortrydes" var forkert)
-                type: 'danger', styl: 'display:inline-block; margin-left:4px; padding:4px 8px;',
-                attr: 'data-hint="'.lang('@Delete this supplier - only possible if no expenses are linked').'"', echo: false
-            ),
+            // (sletning i samme knapgruppe - som et separat link efter gruppen kom den på en ny linje; en blødsletning)
+            htm_ActionButtons(array_merge($actions, [['icon' => 'fa-trash', 'link' => 'supplier_list.php?del='.$sid, 'hint' => '@Delete this supplier - only possible if no expenses are linked',
+                'type' => 'danger', 'confirm' => '@Delete this supplier? It is moved to the trash bin, where it can be restored.']]), false),
         ];
     }
 }
@@ -163,9 +162,6 @@ if (empty($data)) {
     }
     echo "<p style='padding:30px; text-align:center; color:var(--text-muted);'>" . lang('@No suppliers registered yet.') . "</p>";
 } else {
-    // RETTET (bruger-anmodet, "kan bogholderen ønske sig mere"): CSV-eksport
-    // tilføjet - samme $expo-parameter som expense_list.php/inventory_status.php
-    // m.fl. allerede bruger, blot manglende her.
     htm_Table($headers, $data, 'supplierTbl', 100, '', true,
         ['width:220px;', 'width:160px;', 'width:200px;', 'width:120px;', 'width:150px; text-align:right;', 'width:150px; text-align:left;'],
         '500px', 'leverandoerliste.csv');

@@ -16,12 +16,14 @@
     "company_id": {
         "label": "@Registry code (registrikood)",
         "short": "Reg.kood",
+        "example": "12345678",
         "regex": "^[0-9]{8}$",
         "registry": null,
         "checksum": "ee_mod11"
     },
     "vat_id": {
         "prefix": "EE",
+        "example": "EE123456789",
         "regex": "^EE[0-9]{9}$"
     },
     "zip": {

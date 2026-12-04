@@ -1,4 +1,4 @@
-<?php # /bank_integration.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /bank_integration.php v:1.3.2 d:2026-11-30 i:evs
 # v2.3.0: psu_type-skiftet (v2.2.0) løste IKKE den rapporterede
 # "server_error" - samme fejl gik igen uændret. Videresender nu også hver
 # ASPSP's egen "maximum_consent_validity" (fra /aspsps) til
@@ -41,12 +41,12 @@ require_once 'inc/enablebanking.lib.php';
 if (isset($_GET['disconnect']) && (int)$_GET['disconnect'] > 0) {
     $did = (int)$_GET['disconnect'];
     $old = DB::fetch_assoc(DB::query($conn, "SELECT * FROM bank_connections WHERE conn_id = $did"));
-    if (!$old) redirect('bank_integration.php', '@Not found - it may already have been deleted.', 'error');      // RETTET: meldte succes, selv om intet fandtes (dobbeltklik, en anden fane)
+    if (!$old) redirect('bank_integration.php', '@Not found - it may already have been deleted.', 'error');
     // Samtykket trækkes også tilbage hos Enable Banking - før blev kun den lokale række slettet, og banken gav stadig adgang
     if (!empty($old['requisition_id']) && eb_credentials_configured()) eb_delete_session((string)$old['requisition_id']);
-    if (DB::query($conn, "DELETE FROM bank_connections WHERE conn_id = $did") && $old) {
-        log_action($conn, 'DISCONNECT_BANK', 'bank_connections', $did, $old, null);
-    }
+    // (meldte "fjernet", også når DELETE fejlede)
+    if (!DB::query($conn, "DELETE FROM bank_connections WHERE conn_id = $did")) redirect('bank_integration.php', lang('@Error saving to database:') . ' ' . htmlspecialchars((string)DB::error($conn)), 'error');
+    log_action($conn, 'DISCONNECT_BANK', 'bank_connections', $did, $old, null);
     redirect('bank_integration.php', '@Bank connection removed');
 }
 
@@ -139,7 +139,7 @@ if ($res) {
                     $data_row[] = '<span style="color:var(--color-danger); font-weight:bold;"><i class="fa-solid fa-triangle-exclamation"></i> ' . sprintf(lang('@Expired %s'), $expiry_fmt) . '</span>';
                 } elseif ($row['status'] === 'LN' && $days_left <= 14) {
                     $expiring_soon_count++;
-                    $data_row[] = '<span style="color:var(--color-warning); font-weight:bold;"><i class="fa-solid fa-triangle-exclamation"></i> ' . sprintf(lang('@Expires in %d day(s) (%s)'), $days_left, $expiry_fmt) . '</span>';
+                    $data_row[] = '<span style="color:var(--text-warning); font-weight:bold;"><i class="fa-solid fa-triangle-exclamation"></i> ' . sprintf(lang('@Expires in %d day(s) (%s)'), $days_left, $expiry_fmt) . '</span>';
                 } else {
                     $data_row[] = $expiry_fmt;
                 }

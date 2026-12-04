@@ -1,4 +1,4 @@
-<?php # /inc/customer_statement.inc.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /inc/customer_statement.inc.php v:1.3.3 d:2026-11-30 i:evs
 # NYT (bruger-anmodet, "kan bogholderen ønske sig mere"): kundekontoudtogets
 # beregningslogik (kronologisk begivenhedsliste, løbende saldo, åbne/
 # forfaldne fakturaer, "Saldo primo" ved periodefilter) udtrukket fra
@@ -9,16 +9,13 @@
 # reconcile_one_bank_line()/send_single_reminder()/mark_expense_paid() fra
 # samme session.
 
-// Er en invoice_payments-note en afskrivning? Notens præfiks er lang('@Written off as bad debt') på det sprog brugeren
-// havde, da afskrivningen blev lavet - derfor sammenlignes mod alle sprogs oversættelser (og den engelske nøgle).
-// Er noten en kursdifference (inc/reconcile.inc.php, lukning af en udenlandsk faktura)? Samme sprog-uafhængige genkendelse
+// Er noten en kursdifference (inc/reconcile.inc.php, lukning af en udenlandsk faktura)? Genkendes på alle sprogs tekst
 function cs_is_fx_note(string $note): bool {
     static $texts = null;
     if ($note === '') return false;
     if ($texts === null) {
         $texts = ['Currency exchange difference'];
-        $d = json_decode((string)@file_get_contents(dirname(__DIR__) . '/json-data/languages.json'), true);
-        foreach (($d['language'] ?? []) as $l) { $t = trim((string)($l['translation']['@Currency exchange difference'] ?? '')); if ($t !== '') $texts[] = $t; }
+        foreach (tc_lang_all('@Currency exchange difference') as $t) $texts[] = trim($t);
     }
     return in_array(trim($note), $texts, true);
 }
@@ -27,15 +24,21 @@ function cs_is_writeoff_note(string $note): bool {
     if ($note === '') return false;
     if ($prefixes === null) {
         $prefixes = ['Written off as bad debt'];
-        $d = json_decode((string)@file_get_contents(dirname(__DIR__) . '/json-data/languages.json'), true);
-        foreach (($d['language'] ?? []) as $l) {
-            $t = trim((string)($l['translation']['@Written off as bad debt'] ?? ''));
-            if ($t !== '') $prefixes[] = $t;
-        }
+        foreach (tc_lang_all('@Written off as bad debt') as $t) $prefixes[] = trim($t);
         $prefixes = array_unique($prefixes);
     }
     foreach ($prefixes as $pre) if (strncasecmp($note, $pre, strlen($pre)) === 0) return true;
     return false;
+}
+// Er betalingsrækken en afskrivning? Kolonnen is_writeoff (db-setup/migrate_writeoff_flag.php) afgør det - en note kan
+// redigeres i oversættelsen eller skrives af en bruger. Kun uden kolonnen genkendes den på notens præfiks (ovenfor).
+function cs_payment_is_writeoff(array $p): bool {
+    if (array_key_exists('is_writeoff', $p)) return !empty($p['is_writeoff']);
+    return cs_is_writeoff_note((string)($p['note'] ?? ''));
+}
+// ", is_writeoff" til en SELECT på invoice_payments (tom før migrationen), så cs_payment_is_writeoff() kan bruge kolonnen
+function cs_writeoff_col($conn, string $alias = ''): string {
+    return db_has_column($conn, 'invoice_payments', 'is_writeoff') ? ", {$alias}is_writeoff" : '';
 }
 
 /**
@@ -68,17 +71,35 @@ function get_customer_statement_data($conn, int $cust_id, string $from = '', str
     $overdue_invoices = 0;
     $overdue_amount   = 0.0;      // (restbeløbet på netop de forfaldne - "N forfaldne på i alt X" viste før hele saldoen)
     $today            = date('Y-m-d');
+    // Alt pr. faktura hentes for hele kunden i fire opslag (før ca. ni pr. faktura: invoice_open_dkk(), gebyrer, betalinger).
+    // Restbeløbet regnes som invoice_open_dkk(): total + kreditnotaer + gebyrer - betalinger (også kreditnotaernes), afrundet ens.
+    $cs_totals = invoice_dkk_totals_many($conn, "i.cust_id = $cust_id");
+    $cs_cn = [];      // [original => [kreditnota-id, ...]]
+    $cs_res = DB::query($conn, "SELECT inv_id, credit_ref FROM invoices WHERE cust_id = $cust_id AND credit_ref IS NOT NULL");
+    while ($cs_res && ($r = DB::fetch_assoc($cs_res))) $cs_cn[(int)$r['credit_ref']][] = (int)$r['inv_id'];
+    $cs_fees = [];  $cs_fee_rows = [];
+    if (db_has_table($conn, 'invoice_fees')) {
+        $cs_res = DB::query($conn, "SELECT f.inv_id, f.fee_date, f.amount, f.reminder_no FROM invoice_fees f JOIN invoices i ON i.inv_id = f.inv_id WHERE i.cust_id = $cust_id ORDER BY f.fee_id");
+        while ($cs_res && ($r = DB::fetch_assoc($cs_res))) { $cs_fee_rows[(int)$r['inv_id']][] = $r;  $cs_fees[(int)$r['inv_id']] = ($cs_fees[(int)$r['inv_id']] ?? 0) + (float)$r['amount']; }
+    }
+    $cs_paid = [];  $cs_pay_rows = [];
+    $cs_res = DB::query($conn, "SELECT p.inv_id, p.payment_date, p.amount, p.note" . cs_writeoff_col($conn, 'p.') . " FROM invoice_payments p JOIN invoices i ON i.inv_id = p.inv_id
+                                 WHERE i.cust_id = $cust_id ORDER BY p.payment_date ASC, p.payment_id ASC");
+    while ($cs_res && ($r = DB::fetch_assoc($cs_res))) { $cs_pay_rows[(int)$r['inv_id']][] = $r;  $cs_paid[(int)$r['inv_id']] = ($cs_paid[(int)$r['inv_id']] ?? 0) + (float)$r['amount']; }
+    $cs_open = function (int $id) use ($cs_totals, $cs_cn, $cs_fees, $cs_paid): float {
+        $cred = 0.0;  $paid = $cs_paid[$id] ?? 0.0;
+        foreach ($cs_cn[$id] ?? [] as $cn) { $cred += $cs_totals[$cn]['incl'] ?? 0.0;  $paid += $cs_paid[$cn] ?? 0.0; }
+        return round(($cs_totals[$id]['incl'] ?? 0.0) + round($cred, 2) + round($cs_fees[$id] ?? 0.0, 2) - $paid, 2);
+    };
 
     foreach ($invoices as $inv) {
         // Se customer_statement.php's tidligere version af denne kommentar
         // (§reel-multi-valuta-bogforing, §bugs-batch-32-review) for baggrunden
         // om invoice_dkk_totals().
-        $inv_total = invoice_dkk_totals($conn, $inv['inv_id'])['incl'];
+        $inv_total = ($cs_totals[(int)$inv['inv_id']] ?? invoice_dkk_totals($conn, (int)$inv['inv_id']))['incl'];
 
         $is_credit = !empty($inv['credit_ref']);
-        // RETTET (runde 33): en kreditnota har intet invoice_no - viste før
-        // fejlagtigt "Kreditnota #000000" for enhver kreditnota. Bruger nu
-        // dens eget, separate credit_note_no.
+        // En kreditnota har intet invoice_no - dens eget credit_note_no.
         if ($is_credit) {
             $inv_label = lang('@Credit Note') . ' ' . (!empty($inv['credit_note_no']) ? 'KN-'.str_pad($inv['credit_note_no'], 6, '0', STR_PAD_LEFT) : '#------');
         } else {
@@ -92,13 +113,12 @@ function get_customer_statement_data($conn, int $cust_id, string $from = '', str
             'amount' => $inv_total,
         ];
 
-        $fees = $is_credit ? 0.0 : invoice_fees_dkk($conn, (int)$inv['inv_id']);
-        // Restbeløbet: den fælles definition (invoice_open_dkk()) - en kreditnota indgår i sin fakturas restbeløb
-        $remaining = $is_credit ? 0.0 : invoice_open_dkk($conn, (int)$inv['inv_id']);
+        $fees = $is_credit ? 0.0 : round($cs_fees[(int)$inv['inv_id']] ?? 0.0, 2);
+        // Restbeløbet: den fælles definition (som invoice_open_dkk()) - en kreditnota indgår i sin fakturas restbeløb
+        $remaining = $is_credit ? 0.0 : $cs_open((int)$inv['inv_id']);
         // Bogførte rykkergebyrer er en egen linje på udtoget (de står på debitorkontoen)
         if ($fees > 0) {
-            $fres = DB::query($conn, "SELECT fee_date, amount, reminder_no FROM invoice_fees WHERE inv_id = " . (int)$inv['inv_id'] . " ORDER BY fee_id");
-            while ($fres && ($f = DB::fetch_assoc($fres))) {
+            foreach ($cs_fee_rows[(int)$inv['inv_id']] ?? [] as $f) {
                 $events[] = ['date' => $f['fee_date'], 'label' => sprintf(lang('@Reminder fee, reminder no. %d, invoice #%s'), (int)$f['reminder_no'], str_pad((string)$inv['invoice_no'], 6, '0', STR_PAD_LEFT)),
                              'link' => 'invoice_view.php?id=' . $inv['inv_id'], 'amount' => round((float)$f['amount'], 2)];
             }
@@ -110,13 +130,9 @@ function get_customer_statement_data($conn, int $cust_id, string $from = '', str
             if (!empty($inv['inv_due_date']) && $inv['inv_due_date'] < $today) { $overdue_invoices++;  $overdue_amount += $remaining; }
         }
 
-        $pay_res = DB::query($conn, "SELECT payment_date, amount, note FROM invoice_payments
-                                      WHERE inv_id = " . $inv['inv_id'] . " ORDER BY payment_date ASC, payment_id ASC");
-        while ($p = DB::fetch_assoc($pay_res)) {
-            // RETTET: en afskrivning (tab på debitor, invoice_writeoff.php) gemmes som en "betaling" og stod derfor som
-            // "Betaling for faktura #..." - også på kontoudtoget der mailes til kunden, som en betaling kunden aldrig
-            // har foretaget. Genkendes på notens præfiks (skrevet på brugerens sprog på afskrivningstidspunktet).
-            $is_wo = cs_is_writeoff_note((string)($p['note'] ?? ''));
+        foreach ($cs_pay_rows[(int)$inv['inv_id']] ?? [] as $p) {
+            // En afskrivning (tab på debitor) og en kursdifference gemmes som "betalinger", men er ikke betalinger fra kunden.
+            $is_wo = cs_payment_is_writeoff($p);
             $is_fx = !$is_wo && cs_is_fx_note((string)($p['note'] ?? ''));      // (en kursdifference er ikke en betaling fra kunden)
             // En udbetaling på en kreditnota er en tilbagebetaling til kunden - kreditnotaen har intet fakturanummer
             $label = $is_credit
@@ -150,8 +166,7 @@ function get_customer_statement_data($conn, int $cust_id, string $from = '', str
         if ($to   !== '' && $e['date'] > $to)   { continue; }
         $visible_events[] = $e;
     }
-    // RETTET: et udtog for en AFSLUTTET periode (til-dato) sluttede med dagens samlede saldo - den passede ikke med
-    // sidste linjes saldo, og kunden fik et udtog der ikke stemte. Saldoen ved periodens slutning følger nu med.
+    // Saldoen ved periodens slutning - samme som sidste linje på udtoget.
     $closing_balance = $visible_events ? end($visible_events)['balance'] : $opening_balance;
 
     return [

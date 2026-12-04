@@ -1,4 +1,4 @@
-<?php # /quote_followup.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /quote_followup.php v:1.3.3 d:2026-12-02 i:evs
 # NY FUNKTION (bruger-anmodet, "kan bogholderen ønske sig mere"): opfølgning
 # på sendte tilbud der er udløbet eller snart udløber uden svar fra kunden -
 # quote_list.php viser allerede en "(Udløbet)"-badge, men intet mindede
@@ -50,14 +50,15 @@ $soon_cutoff = date('Y-m-d', strtotime('+7 days'));
 
 $sql = "SELECT q.quote_id, q.quote_no, q.quote_date, q.valid_until, q.followup_sent_at, q.followup_count,
                c.cust_name, c.cust_email,
-               (SELECT COALESCE(SUM(quantity * price_each * (100 + line_vat_rate) / 100.0), 0) FROM quote_lines WHERE quote_id = q.quote_id) AS total
+               " . quote_incl_sql() . " AS total
         FROM quotes q
         JOIN customers c ON q.cust_id = c.cust_id
         WHERE q.status = 'sent' AND q.valid_until IS NOT NULL AND q.valid_until <> '' AND q.valid_until <= '$soon_cutoff'
+          AND " . customers_active_filter($conn, 'c.') . "      -- (en kunde i papirkurven fik salgsmails om et tilbud, der ikke kan konverteres)
         ORDER BY q.valid_until ASC";
 $res = DB::query($conn, $sql);
 
-// RETTET (bruger-anmodet): bulk-udgave - samme mønster som reminders.php.
+// Bulk-udgave - samme mønster som reminders.php.
 $headers = ['&nbsp;<input type="checkbox" id="bulkSelectAll" onchange="toggleAllFollowups(this.checked)" data-hint="' . htmlspecialchars(lang('@Select all')) . '">',
     '@Quote No', '@Customer', '@Valid Until', '@Total', '@Last Follow-up', '@Actions'];
 $data = [];
@@ -82,8 +83,7 @@ if (!$res) {
             ? date(CONF_DATE_FORMAT, strtotime($row['followup_sent_at'])) . ' (' . (int)$row['followup_count'] . ')'
             : '<span style="color:var(--text-muted);">' . lang('@Never') . '</span>';
 
-        // RETTET (XSS): addslashes() beskytter kun JS-strengen, ikke HTML-attributten - en gyldig e-mail som
-        // "x/onfocus=alert(1)/autofocus/"@x.dk (fx fra en webshop-ordre) brød ud af onclick="...". Nu også HTML-escapet.
+        // htm_confirm_js: e-mailen kan indeholde tegn, der ellers ville bryde ud af onclick-attributten.
         $send_btn = '<a href="quote_followup_action.php?id=' . $qid . '" data-hint="' . lang('@Email a follow-up on the quote to the customer (you are asked first)') . '" '
             . 'onclick="' . htm_confirm_js(sprintf(lang('@Send a follow-up email to %s?'), $row['cust_email'])) . '" '
             . 'style="background:var(--color-primary); color:#fff; padding:6px 14px; border-radius:4px; text-decoration:none; font-weight:bold; font-size:0.85em;">'
@@ -122,7 +122,7 @@ if (empty($data) && $res) {
         btn.style.opacity = (n === 0) ? '0.5' : '1';
     }
     function toggleAllFollowups(checked) {
-        document.querySelectorAll('.bulk-followup-checkbox').forEach(function(cb) { cb.checked = checked; });
+        tcCheckAll('.bulk-followup-checkbox', checked);      // (kun de rækker søgningen viser)
         updateFollowupSelectedCount();
     }
     function submitBulkFollowups() {

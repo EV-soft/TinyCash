@@ -1,4 +1,4 @@
-<?php # /save_layout.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /save_layout.php v:1.3.1 d:2026-11-24 i:evs
 /* ==========================================================================
    Gemmer position/bredde for en design-blok på fakturaen (kaldt fra
    invoice_view.php's Design Mode via docSaveBlock() i inc/doc_design.inc.php).
@@ -28,8 +28,6 @@ $width_mm   = $_POST['w'] ?? null;
 
 // Whitelist af gyldige bloknøgler - matcher design-block id'erne i invoice_view.php. Forhindrer at et vilkårligt
 // element_id kan indsættes/opdateres via dette endpoint.
-// RETTET. block-foot-message findes på selve fakturasiden (invoice_view.php), men manglede her - ethvert forsøg på
-// at flytte/resize netop DEN blok blev derfor korrekt, men vildledende, afvist som "ugyldigt element-id".
 $allowed_ids = IL_BLOCK_IDS;      // (listen bor nu i inc/invoice_layouts.inc.php - én kilde)
 
 if (!in_array($element_id, $allowed_ids, true)) {

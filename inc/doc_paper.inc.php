@@ -1,4 +1,4 @@
-<?php # /inc/doc_paper.inc.php v:1.0.0 d:2026-11-04 i:evs
+<?php # /inc/doc_paper.inc.php v:1.0.1 d:2026-11-15 i:evs
 // Fælles for dokumenter der sendes til kunden (faktura/kreditnota, tilbud/ordrebekræftelse, rykker, mails):
 // kundens sprog og afsenderens firmaoplysninger. Ét sted, så papirerne ikke glider fra hinanden igen
 // (tilbuddet stod på bogholderens sprog, rykkeren på dansk til en engelsk kunde, pladsholdere på det forkerte sprog).

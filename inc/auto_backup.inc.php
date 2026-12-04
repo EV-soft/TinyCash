@@ -1,4 +1,4 @@
-<?php # /inc/auto_backup.inc.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /inc/auto_backup.inc.php v:1.3.3 d:2026-12-02 i:evs
 # gendannelsesvejledning i backup-mailen nævner nu det indbyggede offline-dekrypteringsværktøj før openssl-kommandoen
 # Automatisk krypteret backup: gemmes ALTID lokalt i backups/ (AUTO_BACKUP_*, nyeste 8 beholdes); mail er valgfri off-site-kopi
 # Bruger DB::dump_to_sql() og DB::is_sqlite() fra db_connect.inc.php
@@ -29,10 +29,7 @@ function auto_backup_check($conn) {
     $chk = @DB::query($conn, "SELECT COUNT(*) FROM audit_log WHERE log_date > '$last_db'");
     if ($chk) { $r = DB::fetch_row($chk); if ((int)$r[0] > 0) $changed = true; }
 
-    // RETTET: loopet inkluderede FØR også 'invoices' og 'transactions'. 'invoices' har slet ingen
-    // created_at-kolonne, så den forespørgsel fejlede tavst (DB::query returnerer false, sunket af @-operatoren) -
-    // en ny faktura oprettet uden om expenses/journal blev derfor aldrig opdaget som "ændring", MEDMINDRE den også
-    // blev logget til audit_log (nu rettet direkte ved kilden i invoice_edit.php, se CREATE_DRAFT_INVOICE).
+    // Kun tabeller med created_at ('invoices' har ingen - nye fakturaer logges i audit_log).
     if (!$changed) {
         foreach (['expenses', 'journal'] as $tbl) {
             $chk2 = @DB::query($conn, "SELECT COUNT(*) FROM $tbl WHERE created_at > '$last_db'");
@@ -50,10 +47,7 @@ function auto_backup_check($conn) {
     $set_res = @DB::query($conn, "SELECT setting_key, setting_value FROM settings");
     while ($row = DB::fetch_assoc($set_res)) { $s[$row['setting_key']] = $row['setting_value']; }
 
-    // RETTET (samme fund som fejlmeddelelsen nedenfor): backup-destinations-mailen konfigureres på backup.php ("🤖
-    // Automatisk Backup"-sektionen), IKKE i Firmaindstillinger - denne kommentar sagde stadig det gamle, forkerte
-    // sted. Selve SMTP-afsenderen kommer fra appens centrale mail-konfiguration (inc/mail_config.inc.php -> MAIL_*
-    // fra env.ini), samme kilde som al anden udgående post i systemet.
+    // Backup-mailen sættes på backup.php; afsenderen er appens fælles mailopsætning (MAIL_* fra env.ini).
     $backup_mail  = trim($s['auto_backup_mail'] ?? '');
     $company_name = trim($s['company_name']     ?? 'TinyCash');
 
@@ -68,17 +62,13 @@ function auto_backup_check($conn) {
 
     require_once __DIR__ . '/mail_config.inc.php';
 
-    // RETTET: disse to grene glemte at gemme auto_backup_last, i modsætning til "ingen ændringer"-grenen ovenfor.
-    // Ingen af de berørte tabeller har noget indeks på de filtrerede kolonner (se migrate_auto_backup_indexes.php)
-    // - fulde tabel-scanninger på hver sidevisning, værre jo mere bogføringshistorik der er.
-    // ÆNDRET: en manglende backup-mailadresse eller SMTP-opsætning må IKKE længere afbryde backuppen. Tidligere
-    // sprang funktionen helt fra uden mail, så en installation uden mail-opsætning havde slet ingen automatisk
-    // backup (netop den gap bogføringslovens ugentlige backup-krav skal lukke).
+    // En manglende backup-mail eller SMTP-opsætning afbryder ikke backuppen - den gemmes så kun lokalt
+    // (bogføringslovens backupkrav gælder også uden mail).
     $can_mail = ($backup_mail !== '') && defined('MAIL_HOST') && MAIL_HOST !== '';
 
     // ── 4. Byg ZIP ───────────────────────────────────────────────────────────
     if (!class_exists('ZipArchive')) {
-        _ab_log($conn, 'Auto backup: PHP ZipArchive-extension er ikke aktiveret');
+        _ab_log($conn, lang('@Auto backup: the PHP ZipArchive extension is not enabled'));      // (beskederne vises på backupsiden - de var danske i alle lande)
         _ab_save($conn, 'auto_backup_last', time());
         return;
     }
@@ -96,7 +86,7 @@ function auto_backup_check($conn) {
 
     $zip = new ZipArchive();
     if ($zip->open($zip_file, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
-        _ab_log($conn, 'Auto backup: kunne ikke oprette midlertidig ZIP-fil i ' . $tmp_dir);
+        _ab_log($conn, sprintf(lang('@Auto backup: could not create a temporary ZIP file in %s'), $tmp_dir));
         _ab_save($conn, 'auto_backup_last', time());
         return;
     }
@@ -212,10 +202,8 @@ function auto_backup_check($conn) {
     $backups_dir = __DIR__ . '/../backups/';
     if (!is_dir($backups_dir)) { @mkdir($backups_dir, 0755, true); }
     $local_ext   = $encrypted ? '.zip.enc' : '.zip';
-    // Flere regnskaber deler backups/: regnskabets id i navnet (det første regnskab som før), og oprydningen tæller
-    // kun regnskabets egne - før slettede ét regnskabs backups et andets, og ingen kunne se, hvilket regnskab de var
-    $ab_acct     = rtrim(tc_account_storage_subdir(), '/');
-    $local_path  = $backups_dir . 'AUTO_BACKUP_' . ($ab_acct !== '' ? $ab_acct . '_' : '') . $date_stamp . '_' . $engine . $local_ext;
+    // Flere regnskaber deler backups/: regnskabets id i navnet, og oprydningen tæller kun regnskabets egne
+    $local_path  = $backups_dir . tc_backup_name('AUTO_BACKUP', $date_stamp . '_' . $engine . $local_ext);
     if (is_dir($backups_dir) && @copy($send_file, $local_path)) {
         $local_saved = true;
         $now = time();
@@ -224,11 +212,11 @@ function auto_backup_check($conn) {
         // Ingen fejl når den lokale kopi er lavet - en manglende master-nøgle er
         // dog værd at påpege, da fallback-kopien så ligger ukrypteret.
         _ab_save($conn, 'auto_backup_error', $encrypted ? '' :
-            'Automatisk backup gemt lokalt UKRYPTERET - sæt et master-kodeord under System -> Vedligeholdelse -> Backup-administration -> Automatisk Backup for at kryptere den.');
+            lang('@Automatic backup saved locally UNENCRYPTED - set a master password under System -> Maintenance -> Backup Management -> Automatic Backup to encrypt it.'));
         // Behold kun de nyeste N automatiske lokale kopier (ikke manuelle backups).
-        _ab_prune_local($backups_dir, 8, $ab_acct);
+        _ab_prune_local($backups_dir, 8);
     } else {
-        _ab_log($conn, 'Auto backup: kunne ikke gemme lokal kopi i ' . $backups_dir);
+        _ab_log($conn, sprintf(lang('@Auto backup: could not save the local copy in %s'), $backups_dir));
         _ab_save($conn, 'auto_backup_last', time());
     }
 
@@ -251,7 +239,7 @@ function auto_backup_check($conn) {
 
     if (!$mailer_path) {
         // Den lokale kopi er allerede gemt ovenfor; kun off-site-mailen springes over.
-        _ab_log($conn, 'Auto backup: PHPMailer ikke fundet — lokal kopi gemt, men ingen off-site-mail sendt');
+        _ab_log($conn, lang('@Auto backup: PHPMailer not found - local copy saved, but no off-site mail sent'));
         @unlink($send_file);
         return;
     }
@@ -263,39 +251,32 @@ function auto_backup_check($conn) {
     $attach_ext  = $encrypted ? '.zip.enc' : '.zip';
     $attach_name = 'tinycash_backup_' . $date_stamp . '_' . $engine . $attach_ext;
 
+    // (mailen var på dansk i alle lande - den læses netop i en nødsituation, så den skal kunne forstås)
+    $pw_ph    = lang('@YOUR_MASTER_PASSWORD');
     $enc_info = $encrypted
-        ? "Kryptering:  AES-256-CBC (PBKDF2-SHA256, 10.000 iterationer)\n" .
-          "Kodeord:     Dit MASTER-kodeord. Det sendes ALDRIG i denne mail - kun du kender det.\n"
-        // RETTET: pegede FØR på "Firmaindstillinger -> Automatisk backup" - den sektion er flyttet til backup.php,
-        // så denne henvisning (som står i selve gendannelses-mailen, afsendt under et rigtigt uheld) pegede stille
-        // på et sted, hvor indstillingen ikke længere findes.
-        : "Kryptering:  INGEN - sæt et master-kodeord i System -> Vedligeholdelse -> Backup-administration -> Automatisk Backup.\n";
+        ? lang('@Encryption:  AES-256-CBC (PBKDF2-SHA256, 10,000 iterations)') . "\n" .
+          lang('@Password:    Your MASTER password. It is NEVER sent in this mail - only you know it.') . "\n"
+        : lang('@Encryption:  NONE - set a master password under System -> Maintenance -> Backup Management -> Automatic Backup.') . "\n";
 
-    // Nemmeste metode nævnes først: det indbyggede offline-dekrypteringsværktøj
-    // (backup_decrypt_offline.html) kører 100% i browseren, kræver ingen
-    // terminal/openssl, og virker uden serverforbindelse hvis filen er gemt
-    // lokalt på forhånd - det er præcis den situation, en gendannelses-mail
-    // er skrevet til (se backup.php's egen boks om samme værktøj). openssl-
-    // kommandoen bevares som teknisk alternativ for dem der foretrækker det.
-    $decrypt_tool_note = "Nemmeste metode - indbygget dekrypteringsværktøj (ingen terminal nødvendig):\n" .
-        "   Åbn \"backup_decrypt_offline.html\" (i TinyCash under System -> Maintenance ->\n" .
-        "   Backup Management -> Offline Decryption Tool). Kører fuldstændigt i browseren - gem\n" .
-        "   filen på din egen computer i forvejen, så den også virker hvis serveren er nede.\n" .
-        "   Indtast dit master-kodeord og vælg $attach_name direkte i værktøjet.\n\n" .
-        "Alternativ metode - via terminal (openssl):\n";
+    // Nemmeste metode først: det indbyggede offline-dekrypteringsværktøj (backup_decrypt_offline.html) kører i browseren,
+    // kræver ingen terminal og virker uden server. openssl-kommandoen er det tekniske alternativ.
+    $decrypt_tool_note = lang('@Easiest method - built-in decryption tool (no terminal needed):') . "\n   " .
+        sprintf(lang('@Open "backup_decrypt_offline.html" (in TinyCash under System -> Maintenance -> Backup Management -> Offline Decryption Tool). It runs entirely in the browser - save the file on your own computer beforehand, so it also works if the server is down. Enter your master password and choose %s in the tool.'), $attach_name) . "\n\n" .
+        lang('@Alternative method - in a terminal (openssl):') . "\n";
 
-    // Erstat DIT_MASTER_KODEORD med dit eget. -md sha256 gør nøgleudledningen entydig.
-    $restore_sqlite = $decrypt_tool_note . "1. Dekrypter (indtast dit master-kodeord):\n   openssl enc -d -aes-256-cbc -pbkdf2 -md sha256 -in $attach_name -out backup.zip -pass pass:DIT_MASTER_KODEORD\n2. Udpak ZIP og erstat tinycash.sqlite på serveren.\n";
-    $restore_mysql  = $decrypt_tool_note . "1. Dekrypter (indtast dit master-kodeord):\n   openssl enc -d -aes-256-cbc -pbkdf2 -md sha256 -in $attach_name -out backup.zip -pass pass:DIT_MASTER_KODEORD\n2. Udpak ZIP og importer tinycash_mysql.sql:\n   mysql -u BRUGER -p DATABASE < tinycash_mysql.sql\n";
+    // -md sha256 gør nøgleudledningen entydig
+    $decrypt_cmd    = "1. " . lang('@Decrypt (enter your master password):') . "\n   openssl enc -d -aes-256-cbc -pbkdf2 -md sha256 -in $attach_name -out backup.zip -pass pass:$pw_ph\n";
+    $restore_sqlite = $decrypt_tool_note . $decrypt_cmd . "2. " . lang('@Unzip and replace tinycash.sqlite on the server.') . "\n";
+    $restore_mysql  = $decrypt_tool_note . $decrypt_cmd . "2. " . lang('@Unzip and import tinycash_mysql.sql:') . "\n   mysql -u " . lang('@USER') . " -p " . lang('@DATABASE') . " < tinycash_mysql.sql\n";
 
     $body =
-        "Automatisk backup fra " . $company_name . "\n\n" .
-        "Dato:        " . date(CONF_DATE_FORMAT . ' H:i') . "\n" .
-        "Database:    " . strtoupper($engine) . "\n" .
+        sprintf(lang('@Automatic backup from %s'), $company_name) . "\n\n" .
+        str_pad(lang('@Date') . ':', 13) . date(CONF_DATE_FORMAT . ' H:i') . "\n" .
+        str_pad(lang('@Database') . ':', 13) . strtoupper($engine) . "\n" .
         $enc_info . "\n" .
-        "--- Gendannelsesvejledning ---\n" .
+        '--- ' . lang('@Restore instructions') . " ---\n" .
         ($is_sqlite ? $restore_sqlite : $restore_mysql) . "\n" .
-        "Denne mail er sendt automatisk af TinyCash.\n";
+        lang('@This mail was sent automatically by TinyCash.') . "\n";
 
     try {
         $mail = new PHPMailer\PHPMailer\PHPMailer(true);
@@ -315,7 +296,7 @@ function auto_backup_check($conn) {
         $mail->Timeout    = 15;
         $mail->setFrom(MAIL_FROM, $company_name . ' Backup');
         $mail->addAddress($backup_mail);
-        $mail->Subject    = '[TinyCash] Automatisk backup — ' . $company_name . ' — ' . date(CONF_DATE_FORMAT);
+        $mail->Subject    = '[TinyCash] ' . lang('@Automatic backup') . ' — ' . $company_name . ' — ' . date(CONF_DATE_FORMAT);
         $mail->Body       = $body;
         $mail->addAttachment($send_file, $attach_name);
         $mail->send();
@@ -327,7 +308,7 @@ function auto_backup_check($conn) {
         _ab_save($conn, 'auto_backup_error', '');
 
     } catch (Exception $e) {
-        _ab_log($conn, 'Auto backup: lokal kopi gemt, men off-site-mail fejlede: ' . $e->getMessage());
+        _ab_log($conn, lang('@Auto backup: local copy saved, but the off-site mail failed:') . ' ' . $e->getMessage());
         // Vigtigst af alle disse tidsstempel-rettelser: uden den ville en vedvarende SMTP-fejl (forkert login,
         // uopnåelig server) genopbygge HELE ZIP'en på hver eneste sidevisning, ikke bare køre de lette
         // COUNT(*)-tjek fra
@@ -366,13 +347,7 @@ function _ab_encrypt_file(string $in_file, string $out_file, string $pass): bool
 }
 
 function _ab_save($conn, $key, $value) {
-    global $db_type;
-    $safe_val = DB::real_escape_string($conn, (string)$value);
-    $safe_key = DB::real_escape_string($conn, $key);
-    $sql = $db_type === 'sqlite'
-        ? "INSERT OR REPLACE INTO settings (setting_key, setting_value) VALUES ('$safe_key', '$safe_val')"
-        : "INSERT INTO settings (setting_key, setting_value) VALUES ('$safe_key', '$safe_val') ON DUPLICATE KEY UPDATE setting_value = '$safe_val'";
-    @DB::query($conn, $sql);
+    @setting_set($conn, (string)$key, (string)$value);
 }
 
 function _ab_log($conn, $msg) {
@@ -382,24 +357,21 @@ function _ab_log($conn, $msg) {
 
 // Oprydning: behold kun de $keep nyeste AUTOMATISKE lokale backups i backups/.
 // Rører ALDRIG manuelle backups (FULL_BACKUP_*/TinyCash_Backup_* o.l.) - kun de
-// filer denne funktion selv lægger (AUTO_BACKUP_*). Filnavnets Y-m-d_His-stempel
-// sorterer kronologisk, så en almindelig sort() giver ældste først.
-function _ab_prune_local($dir, $keep, string $acct = '') {
-    $re = $acct === '' ? '/^AUTO_BACKUP_\d{4}-\d\d-\d\d_/' : '/^AUTO_BACKUP_' . preg_quote($acct, '/') . '_\d{4}-\d\d-\d\d_/';
-    $files = array_values(array_filter(glob(rtrim($dir, '/') . '/AUTO_BACKUP_*') ?: [], fn($f) => preg_match($re, basename($f))));
+// filer denne funktion selv lægger (AUTO_BACKUP_*), og kun det aktuelle regnskabs (tc_backup_is_mine()).
+function _ab_prune_local($dir, $keep) {
+    $files = array_values(array_filter(glob(rtrim($dir, '/') . '/AUTO_BACKUP_*') ?: [], 'tc_backup_is_mine'));      // (kun dette regnskabs)
     if (count($files) <= $keep) return;
-    sort($files);
+    usort($files, fn($a, $b) => filemtime($a) <=> filemtime($b));      // (ældste først - navnene med og uden regnskabs-id sorterer ikke efter dato)
     foreach (array_slice($files, 0, count($files) - $keep) as $old) {
         @unlink($old);
     }
 }
 
-// Master-kodeordet til backup-kryptering hentes fra env.ini [backup_config],
-// IKKE fra databasen - så det ikke havner i database-dumps eller nogen backup.
-// RETTET: env.ini flyttet til inc/data/env.ini - gammel sti bevaret som
-// bagudkompatibel fallback (se db_connect.inc.php's $SøgeStier).
+// Master-kodeordet til backup-kryptering hentes fra env.ini [backup_config], IKKE fra databasen - så det ikke
+// havner i database-dumps eller nogen backup. Samme env.ini som forbindelsen (tc_env_config()) - en env.ini i
+// projektroden blev ikke fundet, og backuppen blev så mailet ukrypteret.
 function _ab_master_password() {
-    $ini = @parse_ini_file(__DIR__ . '/data/env.ini', true) ?: @parse_ini_file(__DIR__ . '/env.ini', true);
+    $ini = function_exists('tc_env_config') ? tc_env_config() : (@parse_ini_file(__DIR__ . '/data/env.ini', true) ?: @parse_ini_file(__DIR__ . '/env.ini', true));
     return (is_array($ini) && isset($ini['backup_config']['BACKUP_PASSWORD']))
         ? trim($ini['backup_config']['BACKUP_PASSWORD'])
         : '';

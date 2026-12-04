@@ -1,4 +1,4 @@
-<?php # /nemhandel_lookup.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /nemhandel_lookup.php v:1.3.2 d:2026-11-12 i:evs
 // JSON: kan kunden modtage e-fakturaer via Nemhandel? Kaldes af assets/tc-nemhandel.js fra fakturaen og kundekortet.
 // Tager kun et kunde-id (ikke vilkårlige numre) - opslaget og dets cache ligger i inc/nemhandel.inc.php.
 ob_start();

@@ -1,4 +1,4 @@
-<?php # /invoice_duplicate.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /invoice_duplicate.php v:1.3.4 d:2026-12-02 i:evs
 # NY (bruger-anmodet, "kan bogholderen ønske sig mere"): opretter en ny
 # fakturakladde med samme kunde/linjer/valuta/projekt som en eksisterende
 # faktura (uanset dennes egen status - kladde, sendt, betalt eller
@@ -19,17 +19,15 @@ if ($src_id <= 0) { redirect("sales_hub.php"); }
 
 $src = DB::fetch_assoc(DB::query($conn, "SELECT * FROM invoices WHERE inv_id = $src_id"));
 if (!$src) { redirect("sales_hub.php"); }
-// RETTET: en kreditnota kunne kopieres - kopien blev en almindelig fakturakladde med negative linjer, som ved bogføring
-// fik et nummer i FAKTURA-serien (ikke kreditnota-serien), uden kobling til den krediterede faktura - og dermed uden om
-// reglen om højst én kreditnota pr. faktura (samme faktura kunne krediteres to gange). En kreditnota laves via
-// invoice_credit.php fra den oprindelige faktura.
+// En kreditnota kan ikke kopieres - kopien ville blive en faktura med negative linjer i fakturaserien, uden om reglen
+// om én kreditnota pr. faktura. En kreditnota laves via invoice_credit.php.
 if (!empty($src['credit_ref'])) { redirect("invoice_view.php?id=$src_id"); }
 
 // Forfaldsdato beregnes som i dag + kundens betalingsdage - samme kilde
 // (customers.cust_payment_days, fallback 8) som recurring_invoice_edit.php
 // allerede bruger, i stedet for blot at kopiere den oprindelige forfaldsdato
 // (som typisk ville ligge i fortiden for en genbrugt faktura).
-if (!tc_customer_ok($conn, (int)$src['cust_id'])) redirect("invoice_view.php?id=$src_id", '@The customer is in the trash bin - restore the customer first.', 'error');      // RETTET: dannede et dokument til en kunde i papirkurven
+if (!tc_customer_ok($conn, (int)$src['cust_id'])) redirect("invoice_view.php?id=$src_id", '@The customer is in the trash bin - restore the customer first.', 'error');
 $cust = DB::fetch_assoc(DB::query($conn, "SELECT cust_payment_days FROM customers WHERE cust_id = " . (int)$src['cust_id']));
 $payment_days = (int)($cust['cust_payment_days'] ?? 8);
 
@@ -41,7 +39,7 @@ $deliv_sql     = "'" . DB::escape($conn, $src['delivery_address'] ?? '') . "'";
 $currency_sql  = "'" . DB::escape($conn, $src['currency'] ?? 'DKK') . "'";
 $note_sql      = "'" . DB::escape($conn, $src['inv_note'] ?? '') . "'";
 $cust_ref_sql  = "'" . DB::escape($conn, $src['cust_reference'] ?? '') . "'";
-$proj_sql      = !empty($src['proj_id']) ? (int)$src['proj_id'] : 'NULL';
+$proj_sql      = tc_new_doc_proj_sql($conn, $src['proj_id'] ?? 0);      // (kun et aktivt projekt følger med)
 $orig_cur_sql  = !empty($src['orig_currency']) ? "'" . DB::escape($conn, $src['orig_currency']) . "'" : 'NULL';
 $exch_rate_sql = !empty($src['exch_rate']) ? (float)$src['exch_rate'] : 'NULL';
 // En kopi dateret i dag skal have dagens kurs, ikke originalens (der kan være måneder gammel) - fra kurscachen
@@ -81,11 +79,11 @@ require_once __DIR__ . '/inc/invoice_layouts.inc.php';
 if (il_ready($conn) && ($il_src = il_valid_id($conn, $src['inv_layout_id'] ?? 0)) > 0) DB::query($conn, "UPDATE invoices SET inv_layout_id = $il_src WHERE inv_id = $new_id");
 
 $lres = DB::query($conn, "SELECT * FROM invoice_lines WHERE inv_id = $src_id ORDER BY line_id ASC");
-// RETTET: linjens rabat (discount_pct) blev ikke kopieret - kopien blev dyrere end originalen uden at
-// det kunne ses, før kunden klagede
+// Linjens rabat kopieres med.
 $dup_has_disc = invoice_lines_has_discount_col($conn);
 while ($l = DB::fetch_assoc($lres)) {
-    DB::insert($conn, 'invoice_lines', ($dup_has_disc ? ['discount_pct' => (float)($l['discount_pct'] ?? 0)] : []) + [
+    // (en afvist linje blev ikke opdaget - kopien blev gemt uden den)
+    $dup_ok = DB::insert($conn, 'invoice_lines', ($dup_has_disc ? ['discount_pct' => (float)($l['discount_pct'] ?? 0)] : []) + [
         'inv_id'         => $new_id,
         'line_text'      => $l['line_text'],
         'quantity'       => $l['quantity'],
@@ -94,11 +92,15 @@ while ($l = DB::fetch_assoc($lres)) {
         'line_vat_rate'  => $l['line_vat_rate'],
         'prod_id'        => $l['prod_id'],
         'currency'       => $l['currency'],
-        'proj_id'        => $l['proj_id'],
+        'proj_id'        => ($lp = tc_new_doc_proj_sql($conn, $l['proj_id'] ?? 0)) === 'NULL' ? null : (int)$lp,
         'orig_currency'  => $l['orig_currency'],
         'orig_amount'    => $l['orig_amount'],
         'exch_rate'      => ($l['exch_rate'] !== null && $exch_rate_sql !== 'NULL') ? $exch_rate_sql : $l['exch_rate'],
     ]);
+    if (!$dup_ok) {
+        $dup_err = (string)DB::error($conn);  DB::rollback($conn);
+        redirect("invoice_view.php?id=$src_id", lang('@Error saving to database:') . ' ' . htmlspecialchars($dup_err), 'error');
+    }
 }
 
 log_action($conn, 'DUPLICATE_INVOICE', 'invoices', $new_id, ['source_inv_id' => $src_id], ['cust_id' => $cust_id_sql, 'inv_date' => $today]);

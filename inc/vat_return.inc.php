@@ -1,4 +1,4 @@
-<?php # /inc/vat_return.inc.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /inc/vat_return.inc.php v:1.3.2 d:2026-11-25 i:evs
 // Momsangivelsens felter for perioden, efter landepakkens "vat_return" (json-data/countries/<land>.json).
 // Regler: setting_acc = saldoen på en momskonto fra Firmaindstillinger (+ dens forgængere efter et kontoplanskift);
 // rc_vat = saldoen på de konti, som momskoder med omvendt betalingspligt bogfører den skyldige moms på;
@@ -13,13 +13,13 @@ function vat_return_fields($conn, string $ps, string $pe): array {
         if (!$accs) return 0.0;
         $r = DB::fetch_row(DB::query($conn, "SELECT COALESCE(SUM(l.amount), 0) FROM ledger l JOIN journal j ON l.jou_id = j.jou_id
              WHERE l.acc_id IN (" . implode(',', $accs) . ") AND j.jou_date BETWEEN '$ps' AND '$pe'"
-             . ($pl ? " AND (j.trans_type IS NULL OR j.trans_type != 'year_end_close')" : '')));
+             . ($pl ? " AND (j.trans_type IS NULL OR j.trans_type NOT IN ('year_end_close', 'accrual'))" : '')));      // (en periodisering flytter ikke momsgrundlaget - det følger bilaget)
         return round($sign * (float)($r[0] ?? 0), 2);
     };
     $types_in = fn(array $types) => implode(',', array_map(fn($t) => "'" . DB::escape($conn, (string)$t) . "'", $types));
 
     $out = [];
-    $payable = 0.0;
+    $payable = 0.0;  $payable_whole = 0;
     foreach ((array)tc_country_pack('vat_return', []) as $f) {
         if (!is_array($f) || empty($f['box'])) continue;
         $sign  = (int)($f['sign'] ?? 1);
@@ -71,10 +71,11 @@ function vat_return_fields($conn, string $ps, string $pe): array {
                 }
                 break;
         }
-        if (isset($f['payable'])) $payable += (int)$f['payable'] * $value;
+        if (isset($f['payable'])) { $payable += (int)$f['payable'] * $value;  $payable_whole += (int)$f['payable'] * (int)round($value); }
         $out[] = ['box' => (string)$f['box'], 'label' => (string)($f['label'] ?? $f['box']), 'value' => $value, 'payable' => isset($f['payable'])];
     }
-    return ['fields' => $out, 'payable' => round($payable, 2), 'unplaced' => vat_return_unplaced_sales($conn, $ps, $pe)];
+    // payable_whole: tilsvaret som portalen regner det - summen af de afrundede felter (round() af summen kan afvige 1)
+    return ['fields' => $out, 'payable' => round($payable, 2), 'payable_whole' => $payable_whole, 'unplaced' => vat_return_unplaced_sales($conn, $ps, $pe)];
 }
 
 // Salg uden moms til kunder i et andet land, bogført på en konto uden EU-/eksport-momskode - det kommer ikke med i

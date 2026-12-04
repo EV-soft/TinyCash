@@ -1,4 +1,4 @@
-<?php # /customer_edit.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /customer_edit.php v:1.3.6 d:2026-12-02 i:evs
 # NY: knap til det nye kundekontoudtog, customer_statement.php
 # (Opdateret til at bruge htm_ConfirmLink)
 # v1.3.0: KRITISK - sletnings-sikkerhedstjekket forespurgte en ikke-
@@ -22,11 +22,7 @@ $msg = ""; $err = "";
 if (isset($_GET['del']) && (int)$_GET['del'] > 0) {
     $del_id = (int)$_GET['del'];
 
-    // Sikkerhedstjek: Hent fakturaer der er tilknyttet kunden.
-    // RETTET 2026-08-19: forespurgte før en kolonne "invoice_id", som ikke findes i invoices (den rigtige hedder
-    // inv_id) - forespørgslen fejlede derfor ALTID, og DB::num_rows på det fejlede resultat returnerede stille 0.
-    // Tjekket troede dermed ALTID at ingen fakturaer var tilknyttet, uanset det reelle billede - enhver kunde
-    // kunne slettes, og deres fakturaer fik en kunde-reference der pegede på ingenting.
+    // Sikkerhedstjek: fakturaer tilknyttet kunden.
     $check_inv = DB::query($conn, "SELECT inv_id FROM invoices WHERE cust_id = $del_id");
     $linked_invoices = [];
     if ($check_inv) {
@@ -52,8 +48,7 @@ if (isset($_GET['del']) && (int)$_GET['del'] > 0) {
         while ($q = DB::fetch_assoc($check_quotes)) { $linked_quotes[] = $q['quote_id']; }
     }
 
-    // RETTET: en fast faktura (recurring_invoices) på kunden blev ikke tjekket - kunden kunne lægges i
-    // papirkurven, og skabelonen blev ved med at danne nye fakturakladder til en "slettet" kunde
+    // En fast faktura på kunden ville ellers blive ved med at danne kladder til en slettet kunde.
     $linked_recurring = [];
     $check_rec = @DB::query($conn, "SELECT recur_id FROM recurring_invoices WHERE cust_id = $del_id");
     if ($check_rec) {
@@ -76,15 +71,15 @@ if (isset($_GET['del']) && (int)$_GET['del'] > 0) {
         // dobbeltklik eller en anden fane der allerede havde slettet den endeligt; som leverandørlisten)
         if (!$old_row) redirect('sales_hub.php', '@Not found - it may already have been deleted.', 'error');
 
-        // RETTET: "Slet" var permanent og uigenkaldeligt - kun beskyttet mod at slette en kunde med
-        // fakturaer/projekter/tilbud (tjekket ovenfor, uændret). Sætter nu blot deleted_at i stedet for at fjerne
-        // rækken - se trash_bin.php for gendannelse.
+        // Sletning = papirkurv (deleted_at) - se trash_bin.php for gendannelse.
         $has_trash_col = db_has_column($conn, 'customers', 'deleted_at');
         $del_sql = $has_trash_col
             ? "UPDATE customers SET deleted_at = '" . date('Y-m-d H:i:s') . "' WHERE cust_id = $del_id AND deleted_at IS NULL"      // (en kunde der allerede ligger i papirkurven, beholder sin dato)
             : "DELETE FROM customers WHERE cust_id = $del_id";
 
-        if (DB::query($conn, $del_sql)) {
+        $del_res = DB::query($conn, $del_sql);
+        if ($del_res && DB::affected_rows($conn, $del_res) < 1) redirect('sales_hub.php', '@It is already in the trash bin.', 'info');      // (dobbeltklik / anden fane: ingen ekstra sletning i revisionssporet)
+        if ($del_res) {
             if ($old_row) log_action($conn, 'DELETE_CUSTOMER', 'customers', $del_id, $old_row, null);
             redirect("sales_hub.php", $has_trash_col ? '@Moved to the trash bin - it can be restored from there.' : '@Deleted successfully');      // (sletningen gav ingen besked)
         } else {
@@ -94,7 +89,9 @@ if (isset($_GET['del']) && (int)$_GET['del'] > 0) {
 }
 
 // 1. HÅNDTER GEM (Både ny og opdatering)
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+// (sletningen kommer også som POST - en afvist sletning løb ellers videre hertil: fejlen blev "Angiv kundens navn" i stedet
+// for grunden, og de manglende formularfelter gav PHP-advarsler)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_GET['del'])) {
     $name    = DB::escape($conn, $_POST['cust_name']);
     $email   = DB::escape($conn, trim((string)($_POST['cust_email'] ?? '')));      // (blev valideret trimmet, men gemt med mellemrummene - afsendelsen fejlede så)
     $phone   = DB::escape($conn, $_POST['cust_phone']);
@@ -102,7 +99,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $cvr     = DB::escape($conn, $_POST['cust_cvr']);
     $contact = DB::escape($conn, $_POST['cust_contact_person']);
     $notes   = DB::escape($conn, $_POST['cust_notes']);
-    $days    = max(0, (int)$_POST['cust_payment_days']);      // RETTET: negative dage gav en forfaldsdato FØR fakturadatoen
+    $days    = max(0, (int)$_POST['cust_payment_days']);      // (negative dage ville give en forfaldsdato før fakturadatoen)
 
     // NYT: valgfrit fravalg af automatiske rykkere - samme "stille degradering hvis ikke migreret endnu"-mønster
     // som andre nyere kolonner. cust_no_reminders findes kun efter db-setup/migrate_customer_no_reminders.php er
@@ -116,7 +113,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $has_credit_limit_col = db_has_column($conn, 'customers', 'credit_limit');
     $has_credit_limit_col = $has_credit_limit_col && field_visible_to_user($conn, 'customer_edit.credit_limit');
     $credit_limit_raw = trim($_POST['credit_limit'] ?? '');
-    $credit_limit_sql = tc_num($credit_limit_raw, 0) ?? 'NULL';      // tomt = ingen grænse (et ugyldigt beløb afvises nedenfor)
+    $credit_limit_sql = tc_money($credit_limit_raw, 0) ?? 'NULL';      // tomt = ingen grænse (et ugyldigt beløb afvises nedenfor)
 
     // NYT (bruger-anmodet, "kan bogholderen ønske sig mere", runde 28):
     // valgfrit fakturasprog - samme "stille degradering hvis ikke migreret
@@ -150,16 +147,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $has_layout_col = il_ready($conn) && field_visible_to_user($conn, 'customer_edit.cust_layout_id');
     $cust_layout_sql = ($has_layout_col && ($cl_id = il_valid_id($conn, $_POST['cust_layout_id'] ?? 0)) > 0) ? $cl_id : 'NULL';
 
-    // RETTET: e-mailfeltet blev kun tjekket klient-side (type:'email' er blot et HTML5-hint, trivielt at omgå
-    // eller simpelthen ikke understøttet ensartet af browseren). En forkert indtastet adresse blev derfor gemt
-    // uændret og lå og ventede - den dukkede først op som en fejl langt senere, hver gang
-    // send_invoice_action.php/reminder_action.php forsøgte at sende noget til kunden (og kunne i praksis let
-    // overses, da PHPMailer's fejl kun vises i en AJAX-boks, ikke noget der aktivt får en bruger til at rette
-    // stamdata).
+    // E-mailen kontrolleres på serveren - en forkert adresse ville først vise sig, når en faktura eller rykker sendes.
     $raw_email = trim($_POST['cust_email'] ?? '');
-    if (trim((string)($_POST['cust_name'] ?? '')) === '') {      // RETTET: en kunde uden navn blev oprettet - intet krævede et navn
+    if (trim((string)($_POST['cust_name'] ?? '')) === '') {
         $err = lang('@Please enter the customer name.');
-    } elseif ($has_credit_limit_col && $credit_limit_raw !== '' && tc_num($credit_limit_raw, 0) === null) {
+    } elseif ($has_credit_limit_col && $credit_limit_raw !== '' && tc_money($credit_limit_raw, 0) === null) {
         // (et ugyldigt beløb, fx "10.000 kr", fjernede stille en eksisterende kreditgrænse)
         $err = lang('@The credit limit must be an amount of 0 or more, or leave the field empty for no limit.');
     } elseif ($raw_email !== '' && filter_var($raw_email, FILTER_VALIDATE_EMAIL) === false) {
@@ -201,21 +193,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $sql = "INSERT INTO customers ($insert_cols) VALUES ($insert_vals)";
     }
 
-    if (isset($sql) && DB::query($conn, $sql)) {
-        if ($cust_id == 0) $cust_id = DB::insert_id($conn);
+    // Kundens stamdata (CVR, e-mail, betalingsfrist ...) hører med i revisionssporet - som leverandørkortet
+    $ce_before = ($err === '' && isset($sql) && $cust_id > 0) ? DB::fetch_assoc(DB::query($conn, "SELECT * FROM customers WHERE cust_id = $cust_id")) : null;
+    if ($err === '' && isset($sql) && DB::query($conn, $sql)) {
+        $ce_new = $cust_id == 0;
+        if ($ce_new) $cust_id = DB::insert_id($conn);
+        $ce_after = DB::fetch_assoc(DB::query($conn, "SELECT * FROM customers WHERE cust_id = " . (int)$cust_id));
+        if ($ce_new) log_action($conn, 'CREATE_CUSTOMER', 'customers', (int)$cust_id, null, $ce_after);
+        elseif ($ce_before && $ce_after && $ce_before != $ce_after) log_action($conn, 'UPDATE_CUSTOMER', 'customers', (int)$cust_id, array_diff_assoc($ce_before, $ce_after), array_diff_assoc($ce_after, $ce_before));
         $msg = lang('@Customer saved successfully');
-    } elseif (!isset($err)) {
+    } elseif ($err === '') {      // ($err er altid sat - "!isset($err)" skjulte en afvist gemning, fx en for lang tekst på MySQL)
         $err = lang('@SQL Error:') . ' ' . htmlspecialchars((string)DB::error($conn));      // (MySQL-fejlen gentager den indtastede værdi)
     }
 }
 
 // 2. HENT DATA ELLER FORBERED TOM
-// RETTET (§bugs-batch-22-review): når e-mailtjekket ovenfor afviser gemningen,
-// blev formularen tidligere genindlæst med de GAMLE, ugemte databaseværdier -
-// alle brugerens øvrige rettelser (navn, telefon, adresse osv.), ikke kun
-// e-mailen, gik dermed tabt, og brugeren skulle taste det hele om igen for
-// blot at rette én forkert e-mailadresse. Genbruger nu det indsendte POST-
-// data i stedet for at slå op igen, når fejlen kom fra selve valideringen.
+// Efter en valideringsfejl vises de indsendte værdier, så brugerens øvrige rettelser ikke går tabt.
 if (isset($err) && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cust_name'])) {
     $cust = [
         'cust_name' => $_POST['cust_name'], 'cust_email' => $_POST['cust_email'] ?? '',
@@ -274,12 +267,13 @@ if ($cust_id > 0) {
         // Omsætning = uden moms, i det igangværende regnskabsår (før inkl. moms og pr. kalenderår)
         [$fy_from, $fy_to] = tc_fiscal_year_bounds($conn);
         $revenue_this_year = 0.0;
+        $ce_ids = [];
         foreach ($stmt_data['invoices'] as $si) {
             $si_d = substr((string)$si['inv_date'], 0, 10);
-            if ($si_d >= $fy_from && $si_d <= $fy_to) {
-                $revenue_this_year += invoice_dkk_totals($conn, $si['inv_id'])['excl'];
-            }
+            if ($si_d >= $fy_from && $si_d <= $fy_to) $ce_ids[] = (int)$si['inv_id'];
         }
+        // (alle årets fakturaer i ét opslag - før to opslag pr. faktura)
+        if ($ce_ids) foreach (invoice_dkk_totals_many($conn, 'i.inv_id IN (' . implode(',', $ce_ids) . ')') as $ce_t) $revenue_this_year += $ce_t['excl'];
         $last_inv = end($stmt_data['invoices']);
         $bal_type = $stmt_data['total_outstanding'] > 0.01 ? 'warning' : 'success';
 
@@ -310,7 +304,7 @@ htm_Card_(capt: '@Customer Information', wdth: 650, form: 'edit_customer_form');
     echo "<div style='display:flex; width:100%; gap:6px; align-items:flex-end;'>";
         echo '<div style="width:33%; display:flex; gap:4px; align-items:flex-end;">';
         echo '<div style="flex:1;">';
-        htm_Field(icon: 'fa-id-card', labl: '@' . tc_country_pack('company_id.short', 'CVR'), name: 'cust_cvr', valu: $cust['cust_cvr'], extr: 'align-left onblur="checkCvrDuplicate(this.value, \'customer\', '.$cust_id.')"', wdth: '100%');
+        htm_Field(icon: 'fa-id-card', labl: '@' . tc_country_pack('company_id.short', 'CVR'), name: 'cust_cvr', valu: $cust['cust_cvr'], plho: tc_id_example('company_id'), extr: 'align-left onblur="checkCvrDuplicate(this.value, \'customer\', '.$cust_id.')"', wdth: '100%');
         echo '</div>';
         // NYT: slår CVR-nummeret op via cvr_proxy.php (cvrapi.dk) og udfylder navn/adresse/telefon/email
         // automatisk - se cvrLookup nedenfor. "tc-info-fill" (htm_page.lib.php): mørkere tekst/ikon i dark-temaet,
@@ -342,9 +336,7 @@ htm_Card_(capt: '@Customer Information', wdth: 650, form: 'edit_customer_form');
     // sat (viser ingen advarsel, uanset saldo) - kun vist hvis migrationen er kørt.
     $show_credit_limit_field = db_has_column($conn, 'customers', 'credit_limit');
 
-    // RETTET: Fakturasprog og Kreditgrænse deler nu linje i stedet for hver sin fulde linje - kortet er samtidig
-    // gjort bredere (550→650) for at give dem rigelig plads. Flere fakturalayouts: kundens layout - kun når
-    // migreret (inc/invoice_layouts.inc.php)
+    // Fakturasprog og Kreditgrænse deler linje. Fakturalayout kun når migreret (inc/invoice_layouts.inc.php).
     require_once 'inc/invoice_layouts.inc.php';
     $show_layout_field = il_ready($conn);
     $show_ean_field = db_has_column($conn, 'customers', 'cust_ean');
@@ -353,7 +345,7 @@ htm_Card_(capt: '@Customer Information', wdth: 650, form: 'edit_customer_form');
     }
     if ($has_language_col_disp) {
         render_hideable_field($fv_overrides, 'customer_edit.cust_language', $fv_is_admin, $fv_uLev, function() use ($cust) {
-            $lang_json = json_decode(file_get_contents(__DIR__ . '/json-data/languages.json'), true);
+            $lang_json = ['language' => tc_lang_meta()];
             $lang_opts = ['' => lang('@Use system default')];
             if ($lang_json && isset($lang_json['language'])) {
                 foreach ($lang_json['language'] as $l) { $lang_opts[$l['code']] = $l['name'] ?? $l['code']; }
@@ -408,7 +400,7 @@ htm_Card_(capt: '@Customer Information', wdth: 650, form: 'edit_customer_form');
     if ($show_ean_field) {
         render_hideable_field($fv_overrides, 'customer_edit.cust_ean', $fv_is_admin, $fv_uLev, function() use ($cust) {
             htm_Field(icon: 'fa-barcode', labl: '@EAN Number', name: 'cust_ean', valu: (string)($cust['cust_ean'] ?? ''),
-                extr: 'align-left inputmode="numeric" maxlength="17"', wdth: '260px',
+                extr: 'align-left inputmode="numeric" maxlength="17"', wdth: '260px', plho: '5790000000000',
                 hint: '@Public authorities receive e-invoices (OIOUBL) on their 13-digit EAN location number. Leave empty for private customers - the e-invoice then goes to the CVR number.');
         }, true); // has_own_box: htm_Field() tegner allerede sin egen fieldset-kant
     }
@@ -434,10 +426,7 @@ htm_Card_(capt: '@Customer Information', wdth: 650, form: 'edit_customer_form');
     // rykke manuelt/telefonisk. Kun vist hvis migrationen er kørt.
     $show_no_rem_field = db_has_column($conn, 'customers', 'cust_no_reminders');
     if ($show_no_rem_field) {
-        // RETTET: feltet havde ingen synlig feltnavn-label (kun selve beskrivelsesteksten ved siden af
-        // afkrydsningsfeltet) - i modsætning til alle andre felter på siden, der har en <legend> via htm_Field.
-        // Tilføjet samme fieldset+legend-stil manuelt (htm_Field understøtter ikke type 'checkbox'), så feltet nu
-        // har et rigtigt navn ("Restancerykker"), ligesom Kreditgrænse/Fakturasprog ovenfor.
+        // Fieldset + legend skrevet her, fordi htm_Field ikke har type 'checkbox' - så feltet har et navn som de andre.
         render_hideable_field($fv_overrides, 'customer_edit.cust_no_reminders', $fv_is_admin, $fv_uLev, function() use ($cust) {
             echo '<div style="display:inline-block; width:260px; min-width:0;">'
                 . '<fieldset style="border-radius:8px; margin:2px; border:1px solid var(--border-fieldset); background-color: var(--bg-card); min-width:0; box-sizing:border-box; padding:5px 10px;">'
@@ -520,10 +509,10 @@ if ($cust_id > 0) {
         csrf_field();
         echo '<input type="hidden" name="action" value="add">';
         echo '<input type="hidden" name="cust_id" value="' . $cust_id . '">';
-        echo '<div><label style="font-size:11px; color:var(--text-muted); display:block;">' . lang('@Name') . '</label><input type="text" name="contact_name" style="padding:6px; width:150px;"></div>';
-        echo '<div><label style="font-size:11px; color:var(--text-muted); display:block;">' . lang('@Email') . '</label><input type="email" name="contact_email" style="padding:6px; width:170px;"></div>';
-        echo '<div><label style="font-size:11px; color:var(--text-muted); display:block;">' . lang('@Phone') . '</label><input type="text" name="contact_phone" style="padding:6px; width:100px;"></div>';
-        echo '<div><label style="font-size:11px; color:var(--text-muted); display:block;">' . lang('@Role/Note') . '</label><input type="text" name="contact_note" placeholder="' . htmlspecialchars(lang('@e.g. Invoicing')) . '" style="padding:6px; width:130px;"></div>';
+        echo '<div><label style="font-size:11px; color:var(--text-muted); display:block;">' . lang('@Name') . '</label><input type="text" name="contact_name" maxlength="200" style="padding:6px; width:150px;"></div>';
+        echo '<div><label style="font-size:11px; color:var(--text-muted); display:block;">' . lang('@Email') . '</label><input type="email" name="contact_email" maxlength="200" style="padding:6px; width:170px;"></div>';
+        echo '<div><label style="font-size:11px; color:var(--text-muted); display:block;">' . lang('@Phone') . '</label><input type="text" name="contact_phone" maxlength="50" style="padding:6px; width:100px;"></div>';
+        echo '<div><label style="font-size:11px; color:var(--text-muted); display:block;">' . lang('@Role/Note') . '</label><input type="text" name="contact_note" maxlength="200" placeholder="' . htmlspecialchars(lang('@e.g. Invoicing')) . '" style="padding:6px; width:130px;"></div>';
         echo '<button type="submit" class="btn-success" style="padding:8px 16px;">' . lang('@Add Contact') . '</button>';
         echo '</form>';
 
@@ -548,9 +537,11 @@ function checkCvrDuplicate(cvrRaw, type, excludeId) {
         .then(function(r) { return r.json(); })
         .then(function(data) {
             if (data.duplicate && data.matches && data.matches.length > 0) {
+                // (navnene sættes som tekst - kun "<" blev erstattet, så fx "&amp;" i et navn blev vist som "&")
                 var names = data.matches.map(function(m) { return m.name; }).join(', ');
-                box.innerHTML = '<i class="fa-solid fa-triangle-exclamation" style="color:var(--color-warning);"></i> '
-                    + <?php echo json_encode(sprintf(lang('@This %s is already registered on:'), tc_company_id_label())); ?> + ' <strong>' + names.replace(/</g, '&lt;') + '</strong>.';
+                box.innerHTML = '<i class="fa-solid fa-triangle-exclamation" style="color:var(--text-warning);"></i> ';
+                box.appendChild(document.createTextNode(<?php echo json_encode(sprintf(lang('@This %s is already registered on:'), tc_company_id_label())); ?> + ' '));
+                var st = document.createElement('strong');  st.textContent = names;  box.appendChild(st);  box.appendChild(document.createTextNode('.'));
                 box.style.display = 'block';
             } else {
                 box.style.display = 'none';

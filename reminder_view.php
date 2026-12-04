@@ -1,4 +1,4 @@
-<?php # /reminder_view.php v:1.0.0 d:2026-11-04 i:evs
+<?php # /reminder_view.php v:1.0.1 d:2026-11-24 i:evs
 # Rykkerblanket (bruger-anmodet): rykkeren for en forfalden faktura som et A4-papir - til udskrift/brev eller PDF,
 # med designtilstand og egne rykkerlayouts (invoice_layouts.doc_type = 'reminder'; det første er en kopi af
 # fakturaens standardlayout). Tekst, restbeløb og gebyr kommer fra inc/reminder.inc.php - de samme som rykkermailen.
@@ -51,8 +51,8 @@ if (!reminder_due($inv)) {
     echo '</div>';
 }
 
-// Knaprækken
-doc_toolbar_();
+// Knapperne i felterne "Blanket" og "Layout" (doc_fields_begin()/doc_fields_end(), inc/doc_design.inc.php)
+doc_fields_begin();
 if ($is_next && reminder_due($inv) && !empty($inv['cust_email']) && !$sent_today) {      // (sender den NÆSTE rykker - kun når det er den, der vises)
     // Rykkeren sendes med blanketten som PDF (docPdfSend() danner den af papiret herunder)
     htm_Button(icon: 'fa-envelope', labl: '@Send Reminder', type: 'info',
@@ -64,16 +64,11 @@ if ($is_next && reminder_due($inv) && !$sent_today) {
     htm_Button(icon: 'fa-envelope-open-text', labl: '@Mark as sent by post', type: 'secondary', link: 'reminder_action.php?id=' . $inv_id . '&mode=post',
         attr: 'onclick="' . htm_confirm_js('@Register this reminder as printed and sent by post? It counts as sent, and a reminder fee is posted if one applies.') . '" data-hint="' . lang('@Use this when you print the letter and send it by post') . '"');
 }
-if ($lay['on']) {
-    htm_Button(icon: 'fa-pencil-ruler', labl: '@Design Mode', type: 'secondary', attr: 'onclick="docToggleDesign()" id="rDesignBtn" data-hint="' . lang('@Move, resize and hide the blocks of the reminder - saved in the reminder layout shown') . '"');
-}
 htm_Button(icon: 'fa-file-pdf', labl: '@Download PDF', type: 'secondary', attr: 'onclick="docPdfSave(\'reminder-page\', \'' . doc_file_label('rykker', '@Payment Reminder') . '_' . preg_replace('/\D/', '', $rm_head['f_no']) . '_' . $reminder_no . '.pdf\')" data-hint="' . lang('@Save the reminder as a PDF file - e.g. to send it by post or attach it yourself') . '"');
 htm_Button(icon: 'fa-print', labl: '@Print', type: 'primary', attr: 'onclick="window.print()"');
 htm_Button(icon: 'fa-file-invoice', labl: '@Invoice', type: 'secondary', link: 'invoice_view.php?id=' . $inv_id);
 htm_Button(icon: 'fa-arrow-left', labl: '@Back', type: 'secondary', link: 'reminders.php');
-echo '</div>';
-
-if ($lay['on']) doc_layout_bar($lay['list'], $lay['id'], lang('@Show the reminder with another layout - Design Mode moves the blocks of the layout shown here'));
+doc_fields_end($lay, 'rDesignBtn', lang('@Move, resize and hide the blocks of the reminder - saved in the reminder layout shown'), lang('@Show the reminder with another layout - Design Mode moves the blocks of the layout shown here'));
 
 // Selve papiret - på kundens sprog (som fakturaen og rykkermailen); knapperne ovenfor er på bogholderens sprog
 doc_lang_push((string)($inv['cust_language'] ?? ''));

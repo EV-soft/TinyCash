@@ -1,21 +1,22 @@
-<?php # /inc/notepad.inc.php v:1.3.0 d:2026-08-30 i:evs
-# Global, delt WYSIWYG-notesblok (indhold gemt fladt i
-# inc/data/global_notepad.html, vist rå/uescapet i en contenteditable-div -
-# med vilje, da det er et rigt HTML-format brugerne selv formaterer).
-# Inkluderes fra htm_Footer() og vises derfor på HVER sidevisning i hele
-# appen. Er selv hvidlistet i inc/.htaccess ("Require all granted"), da
-# gem-knappen kalder den direkte via fetch() uden om det normale side-load
-# (og dermed uden om auth.inc.php) - kræver derfor sin EGEN login-kontrol her
-# i selve PHP-koden (se ?notepad_action=save nedenfor), som var udkommenteret
-# indtil §bugs-batch-15-review fandt det.
-# RETTET (bruger-anmodet konsolidering af installationsspecifikke data):
-# flyttet fra storage/ til inc/data/ (hvor tinycash.sqlite/env.ini også nu
-# ligger) - inc/data/.htaccess afviser allerede al direkte HTTP-adgang.
-# Selv-helbredende: opretter inc/data/ ved første gem, hvis mappen mangler.
-# </>-knappen skifter til rå HTML-kildevisning/-redigering.
+<?php # /inc/notepad.inc.php v:1.3.1 d:2026-11-24 i:evs
+# Global, delt WYSIWYG-notesblok (gemt fladt i inc/data/global_notepad.html, vist rå i en contenteditable-div - med
+# vilje, brugerne formaterer selv). Inkluderes fra htm_Footer() på hver side. Gem-knappen kalder filen direkte via
+# fetch() uden om auth.inc.php (hvidlistet i inc/.htaccess), så den har sin EGEN login-kontrol (?notepad_action=save).
+# Opretter inc/data/ ved første gem, hvis mappen mangler. </>-knappen skifter til rå HTML-kildevisning/-redigering.
 ob_start();
 
-$file_path = __DIR__ . '/data/global_notepad.html';
+// Én notesblok pr. regnskab (som logo, bilagsdepot og arkiver - tc_account_storage_subdir()): det første regnskab
+// beholder inc/data/global_notepad.html, de øvrige inc/data/<regnskab>/. Ellers så regnskab B regnskab A's noter.
+function tc_notepad_path(): string {
+    require_once __DIR__ . '/account.lib.php';
+    $sub = '';
+    $id  = (string)($_SESSION['account_id'] ?? '');
+    if ($id !== '') {
+        $all = account_list(true);
+        if (count($all) >= 2 && (string)($all[0]['id'] ?? '') !== $id) $sub = preg_replace('/[^A-Za-z0-9_-]/', '', $id) . '/';
+    }
+    return __DIR__ . '/data/' . ($sub === '/' ? '' : $sub) . 'global_notepad.html';
+}
 
 // Notesblokken deles af alle brugere og vises på hver side: kun formatering (fed, kursiv, farve, lister...) - ingen
 // scripts, hændelsesattributter eller links med javascript:. Før kunne en bruger på niveau 1 gemme et script, der kørte
@@ -61,11 +62,10 @@ function tc_notepad_clean(string $html): string {
 // 1. WORKER-LOGIK (Kører KUN når der gemmes data via POST)
 // =========================================================================
 if (isset($_GET['notepad_action']) && $_GET['notepad_action'] === 'save') {
-    // RETTET: manglede session_name før session_start. Denne gren kaldes direkte via fetch til inc/notepad.inc.php
-    // uden om auth.inc.php - det er derfor det FØRSTE sessionsberøring på denne forespørgsel.
-    if (session_status() === PHP_SESSION_NONE) { 
-        session_name('TCC_V100_SESSION');
-        session_start(); 
+    // Første sessionsberøring på denne forespørgsel (uden om auth.inc.php) - derfor det rigtige sessionsnavn.
+    if (session_status() === PHP_SESSION_NONE) {
+        require_once __DIR__ . '/session.inc.php';
+        tc_session_start();
     }
     
     // KRITISK: dette sikkerhedstjek var udkommenteret, og notepad.inc.php er selv eksplicit hvidlistet i
@@ -89,6 +89,7 @@ if (isset($_GET['notepad_action']) && $_GET['notepad_action'] === 'save') {
     }
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $file_path = tc_notepad_path();
         require_once __DIR__ . '/core_utils.lib.php';      // (filen kaldes også direkte, uden auth.inc.php)
         $notes_content = tc_notepad_clean(tc_utf8((string)file_get_contents('php://input')));      // (se tc_utf8() og tc_notepad_clean())
         // Selv-helbredende: en frisk installation har ofte ikke inc/data/-
@@ -114,6 +115,7 @@ require_once __DIR__ . '/php2htm.lib.php';
 
 // Hent indholdet direkte i PHP med det samme (Ingen AJAX 'get' forespørgsel nødvendig)
 $notepad_content = '';
+$file_path = tc_notepad_path();
 if (file_exists($file_path)) {
     $notepad_content = tc_notepad_clean((string)file_get_contents($file_path));      // (også noter gemt før rensningen)
 } else {
@@ -125,12 +127,8 @@ if (file_exists($file_path)) {
    hævet over .floating-action-bar's 10000 (var 9999), så knappen tegnes
    FORAN bjælken i stedet for at blive dækket af den (bruger-rapporteret;
    første forsøg flyttede knappen op i stedet, hvilket ikke var ønsket). */ ?>
-<?php /* RETTET (bruger-anmodet): border tilføjet, magen til .floating-action-bar's
-   egen border-top: 2px solid var(--color-primary) (se inc/htm_page.lib.php) -
-   samme accentfarve/-tykkelse, blot som en fuld ramme rundt om selve den
-   runde knap i stedet for kun foroven på en vandret bjælke. Samme rettelse
-   givet til den nye søge-knap lige nedenfor. */ ?>
-<button type="button" class="no-print" onclick="toggleGlobalNotes()" style="position: fixed; bottom: 20px; right: 3px; z-index: 10001; background: #2c3e50; color: white; border: 2px solid var(--color-primary); border-radius: 50%; width: 40px; height: 40px; box-sizing: border-box; font-size: 18px; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center;" title="<?php echo lang('@Open Notepad (Alt + N)'); ?>">
+<?php /* Rammen matcher .floating-action-bar's border-top (2px var(--color-primary)) - også søgeknappen nedenfor. */ ?>
+<button type="button" class="no-print" onclick="toggleGlobalNotes()" style="position: fixed; bottom: 20px; right: 3px; z-index: 10001; background: #2c3e50; color: white; border: 2px solid var(--color-primary); border-radius: 50%; width: 40px; height: 40px; box-sizing: border-box; font-size: 18px; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center;" data-hint="<?php echo lang('@Open Notepad (Alt + N)'); ?>">
     📝
 </button>
 
@@ -145,9 +143,9 @@ if (file_exists($file_path)) {
     </div>
     
     <div style="background: #f1f2f6; padding: 5px; border-bottom: 1px solid #ddd; display: flex; gap: 4px; flex-wrap: wrap; user-select: none;">
-        <button type="button" onclick="formatDoc('bold')" style="padding: 3px 8px; font-weight: bold; background: white; border: 1px solid #ccc; border-radius: 3px; cursor: pointer;" title="<?php echo lang('@Bold'); ?>">B</button>
-        <button type="button" onclick="formatDoc('italic')" style="padding: 3px 8px; font-style: italic; background: white; border: 1px solid #ccc; border-radius: 3px; cursor: pointer;" title="<?php echo lang('@Italic'); ?>">I</button>
-        <button type="button" onclick="formatDoc('underline')" style="padding: 3px 8px; text-decoration: underline; background: white; border: 1px solid #ccc; border-radius: 3px; cursor: pointer;" title="<?php echo lang('@Underline'); ?>">U</button>
+        <button type="button" onclick="formatDoc('bold')" style="padding: 3px 8px; font-weight: bold; background: white; border: 1px solid #ccc; border-radius: 3px; cursor: pointer;" data-hint="<?php echo lang('@Bold'); ?>">B</button>
+        <button type="button" onclick="formatDoc('italic')" style="padding: 3px 8px; font-style: italic; background: white; border: 1px solid #ccc; border-radius: 3px; cursor: pointer;" data-hint="<?php echo lang('@Italic'); ?>">I</button>
+        <button type="button" onclick="formatDoc('underline')" style="padding: 3px 8px; text-decoration: underline; background: white; border: 1px solid #ccc; border-radius: 3px; cursor: pointer;" data-hint="<?php echo lang('@Underline'); ?>">U</button>
         
         <span style="border-left: 1px solid #ccc; margin: 0 4px;"></span>
         
@@ -170,12 +168,12 @@ if (file_exists($file_path)) {
         
         <span style="border-left: 1px solid #ccc; margin: 0 4px;"></span>
 
-        <button type="button" onclick="formatDoc('insertUnorderedList')" style="padding: 3px 6px; background: white; border: 1px solid #ccc; border-radius: 3px; cursor: pointer;" title="<?php echo lang('@Bullet List'); ?>">• <?php echo lang('@List'); ?></button>
-        <button type="button" onclick="formatDoc('removeFormat')" style="padding: 3px 6px; background: #ffeaa7; border: 1px solid #ccc; border-radius: 3px; cursor: pointer;" title="<?php echo lang('@Clear Formatting'); ?>"><?php echo lang('@Clear'); ?></button>
+        <button type="button" onclick="formatDoc('insertUnorderedList')" style="padding: 3px 6px; background: white; border: 1px solid #ccc; border-radius: 3px; cursor: pointer;" data-hint="<?php echo lang('@Bullet List'); ?>">• <?php echo lang('@List'); ?></button>
+        <button type="button" onclick="formatDoc('removeFormat')" style="padding: 3px 6px; background: #ffeaa7; border: 1px solid #ccc; border-radius: 3px; cursor: pointer;" data-hint="<?php echo lang('@Clear Formatting'); ?>"><?php echo lang('@Clear'); ?></button>
 
         <span style="border-left: 1px solid #ccc; margin: 0 4px;"></span>
 
-        <button type="button" id="notepadCodeBtn" onclick="toggleNotepadSource()" style="padding: 3px 8px; font-family: monospace; background: white; border: 1px solid #ccc; border-radius: 3px; cursor: pointer;" title="<?php echo lang('@View/edit HTML source'); ?>">&lt;/&gt;</button>
+        <button type="button" id="notepadCodeBtn" onclick="toggleNotepadSource()" style="padding: 3px 8px; font-family: monospace; background: white; border: 1px solid #ccc; border-radius: 3px; cursor: pointer;" data-hint="<?php echo lang('@View/edit HTML source'); ?>">&lt;/&gt;</button>
     </div>
     
     <div style="flex: 1; padding: 12px; display: flex; flex-direction: column; background: #fff; height: calc(100% - 110px); overflow-y: auto;">

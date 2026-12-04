@@ -1,4 +1,4 @@
-<?php # /inc/oioubl.inc.php v:1.0.0 d:2026-11-05 i:evs
+<?php # /inc/oioubl.inc.php v:1.0.1 d:2026-11-22 i:evs
 // OIOUBL 2.1 e-faktura og e-kreditnota (Erhvervsstyrelsen, schematron 1.17.2) - bygges her, så export_oioubl.php og
 // testpakken (tools/tests/, der validerer mod de officielle regler) bruger nøjagtig samme kode.
 // oioubl_document() kaster en Exception med en oversat tekst, når dokumentet ikke kan laves gyldigt.
@@ -65,7 +65,9 @@ function oioubl_document($conn, int $inv_id): array {
     $lines = [];  $subtotal = 0.0;  $vat_total = 0.0;  $groups = [];
     $res_l = DB::query($conn, "SELECT * FROM invoice_lines WHERE inv_id = $inv_id ORDER BY line_id ASC");
     while ($res_l && ($l = DB::fetch_assoc($res_l))) {
-        $qty   = abs((float)$l['quantity']);
+        // Fortegnet bevares: en kreditnota har negativt antal (vendes), og en rabat- eller returlinje har negativt antal på
+        // selve fakturaen - med abs() kom den med som et TILLÆG, så e-fakturaens total var højere end fakturaens
+        $qty   = ($credit ? -1 : 1) * (float)$l['quantity'];
         $price = (float)$l['price_each'];
         // Linjerabat sendes som allerede nedsat enhedspris, så antal × pris stadig er lig linjebeløbet
         $disc  = (float)($l['discount_pct'] ?? 0);

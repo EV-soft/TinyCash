@@ -1,4 +1,4 @@
-<?php # /db-setup/fix_login_log.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /db-setup/fix_login_log.php v:1.3.1 d:2026-11-20 i:evs
 # - opretter KUN login_log-tabellen
 // Skift til projektroden så auth.inc.php's CWD-relative includes ('inc/...')
 // virker når scriptet køres direkte fra db-setup/ (ellers fatal error - se
@@ -11,7 +11,7 @@ if (!isset($_SESSION['user_role']) || $_SESSION['user_role'] !== 'admin') {
 require_once __DIR__ . '/../inc/db_connect.inc.php';
 header('Content-Type: text/plain; charset=utf-8');
 
-echo "Motor i brug: $db_type\n";
+echo (sprintf(lang('@Engine in use: %s'), $db_type) . "\n");
 
 if (DB::is_sqlite()) {
     $sql = "CREATE TABLE IF NOT EXISTS login_log (
@@ -36,14 +36,14 @@ if (DB::is_sqlite()) {
 }
 
 if (DB::query($conn, $sql)) {
-    echo "[OK] login_log-tabellen findes nu (oprettet, eller fandtes allerede).\n";
+    echo ('[OK] ' . lang('@The login_log table now exists (created, or already existed).') . "\n");
     $check = DB::query($conn, "SELECT COUNT(*) FROM login_log");
     if ($check) {
         $row = DB::fetch_row($check);
-        echo "[OK] Bekræftet: login_log er læsbar, indeholder " . $row[0] . " række(r).\n";
+        echo ('[OK] ' . sprintf(lang('@Confirmed: login_log is readable and contains %s row(s).'), $row[0]) . "\n");
     }
 } else {
-    echo "[FEJL] Kunne ikke oprette login_log: " . DB::error($conn) . "\n";
+    echo ('[' . lang('@ERROR') . '] ' . sprintf(lang('@Could not create %s:'), 'login_log') . ' ') . DB::error($conn) . "\n";
 }
 
-echo "\nDu kan nu slette setup/-mappen og prøve at logge ind igen.\n";
+echo ("\n" . lang('@You can now delete the setup/ folder and try logging in again.') . "\n");

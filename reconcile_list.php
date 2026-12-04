@@ -1,17 +1,6 @@
-<?php # /reconcile_list.php v:1.3.1 d:2026-09-15 i:evs
-# ALVORLIGT FUND - "Fast beløb"-gebyrregler beregnede altid 0 kr i stedet for det konfigurerede beløb - se [[settings-fees-reconcile-bugs-review]]
-# v1.4.6: applyFeeRule()'s 'fixed'-model-gren læste rule.rate i stedet for
-# rule.fixed - bekræftet direkte at ramme en allerede eksisterende demo-regel
-# (visa-1, fixed:4) ikke bare et syntetisk testtilfælde. Gebyret bogføres
-# direkte på hovedbogen ved afstemning, så fejlen havde reelt regnskabsmæssigt
-# gennemslag, ikke kun et kosmetisk visningsproblem.
-# v1.4.2: valuta-suffiks på fakturabeløb i afstemnings-dropdown var hårdkodet
-# "kr" i stedet for at følge indstillingen (glemte at bumpe versionen dengang)
-# (Tilføjet htm_ProjektCodeField til udgiftslinjer)
-# v1.3.0: tilføjet visning af import-resultat (msg=imported) inkl. advarsel
-# om rækker hvor datoen ikke kunne læses - se bank_import_process.php
-# v1.4.0: faktura-dropdown i bankafstemning viste kladder - de kunne dermed
-# markeres 'paid' uden bogføring. Filtreret fra. Faktura-/fakturaflow-gennemgang.
+<?php # /reconcile_list.php v:1.3.5 d:2026-12-02 i:evs
+# Bankafstemning: banklinjer mod fakturaer (ikke kladder), konti, webbutikkers udbetalinger og gebyrregler
+# (procent eller fast beløb - gebyret bogføres direkte).
 ob_start();
 require_once 'inc/auth.inc.php';
 require_once 'inc/db_connect.inc.php';
@@ -27,13 +16,13 @@ if (isset($_GET['action']) && $_GET['action'] == 'delete' && isset($_GET['id']))
     // forsvinder sporløst. Bruger-anmodet.
     $old_res = DB::query($conn, "SELECT tmp_id, trans_date, text_val, amount, import_source FROM bank_statement_temp WHERE tmp_id = $id");
     $old_row = $old_res ? DB::fetch_assoc($old_res) : null;
-    if (!$old_row) redirect('reconcile_list.php', '@Not found - it may already have been deleted.', 'error');      // RETTET: meldte succes, selv om intet fandtes (dobbeltklik, en anden fane)
-    // RETTET: linjen blev SLETTET - så kendte bankhentningen (PSD2, de sidste 90 dage) og en ny import af samme
-    // CSV-fil den ikke længere som "allerede importeret", og den kom igen og igen. Den markeres nu som afvist
-    // (is_processed = 2): skjult i afstemningen, men stadig kendt af dublet-tjekket. Kun en uafstemt linje.
-    if (DB::query($conn, "UPDATE bank_statement_temp SET is_processed = 2 WHERE tmp_id = $id AND is_processed = 0") && $old_row) {
-        log_action($conn, 'DELETE_BANK_TRANSACTION', 'bank_statement_temp', $id, $old_row, null);
-    }
+    if (!$old_row) redirect('reconcile_list.php', '@Not found - it may already have been deleted.', 'error');
+    // Linjen markeres som afvist (is_processed = 2) i stedet for at blive slettet - så kender dublet-tjekket (CSV, PSD2)
+    // den stadig og importerer den ikke igen. Kun en uafstemt linje.
+    // (en allerede afstemt eller fjernet linje - dobbeltklik, anden fane - gav "fjernet" og en sletning i revisionssporet)
+    $rl_res = DB::query($conn, "UPDATE bank_statement_temp SET is_processed = 2 WHERE tmp_id = $id AND is_processed = 0");
+    if (!$rl_res || DB::affected_rows($conn, $rl_res) < 1) redirect('reconcile_list.php', '@This bank line is already reconciled or removed - nothing was changed.', 'info');
+    log_action($conn, 'DELETE_BANK_TRANSACTION', 'bank_statement_temp', $id, $old_row, null);
     redirect('reconcile_list.php', '@The bank line has been removed from the reconciliation.');
 }
 
@@ -52,15 +41,8 @@ while($r = DB::fetch_assoc($rules_res)) {
 
 <script>
 const feeRules = <?php echo json_encode($fee_rules); ?>;
-// NYT (§reel-multi-valuta-bogforing): hvilke fakturaer i dropdown'en er i
-// fremmed valuta - styrer om "afslut trods kursforskel"-afkrydsningsfeltet
-// vises for den valgte faktura i en given banklinjes formular. Finder selv
-// den rigtige .fx-wrap via DOM-relation (samme <form>), IKKE via et fast id -
-// htm_Select() bygger selv "id" ud fra feltnavnet ('target_id'), som derfor
-// er IDENTISK (og dermed ugyldigt/upålideligt til getElementById) på tværs
-// af hver banklinjes egen formular på denne side.
-// RETTET: $fx_invoice_map bygges først længere nede (efter fakturaforslagene) - her blev den null, og ved valg af
-// en faktura fejlede toggleFxCheckbox() med en JS-fejl, så kursforskel-feltet aldrig kom frem. Fyldes nu derfra.
+// Hvilke fakturaer er i fremmed valuta - styrer "afslut trods kursforskel" i den enkelte banklinjes formular. .fx-wrap
+// findes via samme <form> (htm_Select's id er ens på tværs af formularerne). fxInvoiceMap fyldes længere nede.
 var fxInvoiceMap = {};
 function toggleFxCheckbox(selectEl) {
     const form = selectEl.closest('form');
@@ -72,8 +54,8 @@ function toggleFxCheckbox(selectEl) {
 }
 function applyFeeRule(tmpId, amount) {
     const sourceKey = document.getElementById('source_' + tmpId).value;
-    const ruleKey = 'fee_rule_' + sourceKey.toLowerCase();
-    const rule = feeRules[ruleKey];
+    // (kilden er reglens egen nøgle fra importen; toLowerCase kun som reserve - PHP's strtolower rører ikke æøå)
+    const rule = feeRules['fee_rule_' + sourceKey] || feeRules['fee_rule_' + sourceKey.toLowerCase()];
     const feeField = document.getElementById('fee_input_' + tmpId);
     
     if (!rule) { 
@@ -83,12 +65,7 @@ function applyFeeRule(tmpId, amount) {
 
     let fee = 0;
     if (rule.model === 'fixed') {
-        // RETTET: læste tidligere rule.rate (altid 0 for en ren fast-beløb-
-        // regel, jf. settings_fees.php's eget skema/visning) i stedet for
-        // rule.fixed, som er der hvor selve fastbeløbet reelt gemmes. Gav en
-        // stille 0-udfyldning af gebyret i stedet for det konfigurerede
-        // beløb - og gebyret bogføres direkte på hovedbogen ved afstemning
-        // (se reconcile_action.php), så fejlen var ikke kun kosmetisk.
+        // En ren fast-beløb-regel har beløbet i rule.fixed (rule.rate er 0) - gebyret bogføres direkte.
         fee = parseFloat(rule.fixed);
     } else if (rule.model === 'relative') {
         fee = (amount / (1 - parseFloat(rule.rate))) - amount;
@@ -100,41 +77,39 @@ function applyFeeRule(tmpId, amount) {
 </script>
 
 <?php 
-// Get unpaid, ALLEREDE BOGFØRTE fakturaer - kladder skal ikke kunne vælges her, da de aldrig er bogført (intet
-// fakturanummer, ingen posteringer); reconcile_action.php afviser dem nu også server-side, men de skal ikke engang
-// kunne vælges i første omgang. Fundet ved en faktura-/fakturaflow-gennemgang.
-// RETTET 2026-08-20: valuta-suffiks på fakturabeløb var hårdkodet " kr" i stedet for at følge den konfigurerede
-// valuta - get_settings flyttet herop (var før først hentet nede ved projekt-options).
+// Kun ubetalte, ALLEREDE BOGFØRTE fakturaer - en kladde kan ikke betales (reconcile_action.php afviser dem også).
+// Beløbene vises i firmaets valuta.
 $s   = get_settings($conn);
 $cur = $s['currency'] ?? 'DKK';
 
 $inv_options = ['' => '-- ' . lang('@Select Invoice') . ' --'];
-// RETTET 2026-08-20: ALVORLIGT FUND - "(1 + rate/100)" udregner rate/100 som heltalsdivision på SQLite FØR
-// additionen (25/100 = 0), så "1+0=1" betød momsen aldrig blev lagt til - fakturabeløbet i denne dropdown
-// ekskluderede momsen helt. Rettet til "(100+rate)/100", hvor divisionen sker sidst på hele udtrykket i stedet.
-// NYT 2026-08-20 (delvis betaling): "total" er nu RESTBELØBET (fuld fakturasum minus allerede registrerede
-// indbetalinger via invoice_payments), ikke den oprindelige fakturasum - ellers ville en bankindbetaling der
-// dækker resten af en delvist betalt faktura aldrig blive foreslået som match, og en allerede delvist betalt
-// faktura ville stadig vise sit fulde, vildledende oprindelige beløb i dropdownen.
-// RETTET: denne kommentar (fra selve FX-funktionens egen første version) antog fejlagtigt at "total" i fakturaens
-// EGEN valuta var uden betydning her, fordi feltet "kun" bruges til visning - men det bruges OGSÅ til selve
-// auto-match-forslaget nedenfor ("abs($inv['total'] - $b['amount']) < 0.01"), som sammenligner DIREKTE mod
-// banktransaktionens beløb (altid DKK). En udenlandsk fakturas rest blev derfor aldrig korrekt kunnet
-// auto-foreslås (ufarlig fejlretning i sig selv - intet forkert gæt - men stadig en reel fejl i selve tallet), og
-// selve visningen i dropdown'en ($cur er allerede firmaets DKK-baserede indstilling, ikke fakturaens egen valuta)
-// viste et vildledende blandet tal.
-// (restbeløbet: den fælles definition invoice_open_sql() i inc/db_connect.inc.php - for en kreditnota er det dens eget, negative beløb)
-$res_inv = DB::query($conn, "SELECT i.inv_id, i.invoice_no, i.exch_rate, c.cust_name, " . invoice_open_sql($conn) . " as total
-    FROM invoices i JOIN customers c ON i.cust_id = c.cust_id WHERE (i.inv_status NOT IN ('paid', 'draft', 'credited') OR (LOWER(i.inv_status) = 'credited' AND i.credit_ref IS NULL AND " . invoice_open_sql($conn) . " > 0.01))
-      AND NOT (i.credit_ref IS NOT NULL AND EXISTS (SELECT 1 FROM invoices o WHERE o.inv_id = i.credit_ref AND o.inv_status <> 'credited'))");
-      // (en DELVIS kreditnota er allerede trukket fra fakturaens åbne beløb ovenfor - ikke en post for sig)      // (RETTET: en fuldt krediteret faktura blev foreslået med hele sit beløb)
+// Restbeløbet (invoice_open_sql(), i bogføringsvaluta) - bruges både til visning og til auto-match mod bankbeløbet,
+// så en delvist betalt eller udenlandsk faktura foreslås korrekt. For en kreditnota er det dens eget, negative beløb.
+// (kreditnotaens oprindelige faktura - nummer og restbeløb - i samme opslag; før tre-fire opslag pr. kreditnota)
+$res_inv = DB::query($conn, "SELECT i.inv_id, i.invoice_no, i.exch_rate, i.credit_ref, c.cust_name, " . invoice_open_sql($conn) . " as total,
+        o.invoice_no AS ref_no, CASE WHEN o.inv_id IS NULL THEN NULL ELSE " . invoice_open_sql($conn, 'o') . " END AS ref_open
+    FROM invoices i JOIN customers c ON i.cust_id = c.cust_id LEFT JOIN invoices o ON i.credit_ref IS NOT NULL AND o.inv_id = i.credit_ref WHERE (i.inv_status NOT IN ('paid', 'draft', 'credited') OR (LOWER(i.inv_status) = 'credited' AND i.credit_ref IS NULL AND " . invoice_open_sql($conn) . " > 0.01))
+    ORDER BY i.inv_id DESC");
+      // (en fuldt krediteret faktura foreslås kun, hvis der stadig er noget åbent, fx et gebyr)
 
 $invoices = [];
 $fx_invoice_map = [];
 while($row = DB::fetch_assoc($res_inv)) {
+    // En kreditnota er kun en tilbagebetaling, når kunden har betalt mere end der nu skyldes - og kun den forskel. Før stod
+    // kreditnotaen for en ubetalt faktura med hele sit beløb (og blev foreslået som match til en udbetaling på samme beløb).
+    if (!empty($row['credit_ref'])) {
+        if (isset($rl_refund_seen[(int)$row['credit_ref']])) continue;      // (flere kreditnotaer på samme faktura: én post - den nyeste)
+        $rl_refund_seen[(int)$row['credit_ref']] = true;
+        $rl_due = round((float)($row['ref_open'] ?? 0), 2);
+        if ($rl_due > -0.01) continue;
+        $row['total'] = $rl_due;
+    }
     $row['pay_ref'] = ((float)$row['total'] > 0 && !empty($row['invoice_no'])) ? tc_payment_ref($row['invoice_no']) : null;
     $invoices[] = $row;
-    $inv_options[$row['inv_id']] = "#{$row['invoice_no']} - {$row['cust_name']} (" . fmt_dk($row['total'] ?? 0) . " $cur)";
+    $rl_label = !empty($row['credit_ref'])
+        ? sprintf(lang('@Refund, credit note for invoice #%s'), (string)$row['ref_no'])
+        : "#{$row['invoice_no']}";      // (en kreditnota har intet fakturanummer - stod som "# -")
+    $inv_options[$row['inv_id']] = "$rl_label - {$row['cust_name']} (" . fmt_dk($row['total'] ?? 0) . " $cur)";
     $fx_invoice_map[$row['inv_id']] = ((float)($row['exch_rate'] ?? 0) > 0);
 }
 echo '<script>fxInvoiceMap = ' . json_encode((object)$fx_invoice_map) . ';</script>';
@@ -148,7 +123,7 @@ if (shop_ready($conn)) {
     foreach (shop_list($conn) as $ps_id => $ps) {
         $ps_clear = (int)($ps['clearing_acc'] ?? 0);
         if ($ps_clear <= 0) continue;
-        $ps_bal = shop_clearing_balance($conn, $ps_clear);
+        $ps_bal = acc_balance($conn, $ps_clear);
         if ($ps_bal < 0.01) continue;
         $payout_shops[$ps_id] = ['name' => (string)$ps['name'], 'balance' => $ps_bal];
         $inv_options['shop:' . $ps_id] = '💳 ' . sprintf(lang('@Payout from web shop %s'), $ps['name']) . ' (' . lang('@clearing') . ' ' . fmt_dk($ps_bal) . " $cur)";
@@ -158,9 +133,8 @@ if (shop_ready($conn)) {
 // Get chart of accounts
 $acc_options = ['' => '-- ' . lang('@Select Account') . ' --'];
 // Forslået gebyrkonto: 2320 (TinyCash' egen kontoplan), ellers en udgiftskonto med "gebyr" / "fee" i navnet
-// (standardkontoplanen: 2390 "Porto og gebyrer") - ellers intet forslag (se inc/reconcile.inc.php)
-// RETTET: en SLUKKET 2320 (fx afløst ved et skift til standardkontoplanen) blev stadig foreslået - den findes ikke i
-// valglisten, så forslaget forsvandt helt, i stedet for at falde videre til afløseren 2390 "Porto og gebyrer"
+// (standardkontoplanen: 2390 "Porto og gebyrer") - ellers intet forslag (se inc/reconcile.inc.php). En slukket konto
+// foreslås ikke.
 require_once __DIR__ . '/inc/accounts.inc.php';
 $fee_on = acc_status_ready($conn) ? " AND acc_status <> 'off'" : '';
 $fee_acc_default = DB::fetch_assoc(DB::query($conn, "SELECT acc_id FROM accounts WHERE acc_id = 2320$fee_on")) ? '2320' : '';
@@ -233,7 +207,7 @@ function updateBulkSelectedCount() {
     btn.style.opacity = (n === 0) ? '0.5' : '1';
 }
 function toggleAllBulkMatches(checked) {
-    document.querySelectorAll('.bulk-match-checkbox').forEach(function(cb) { cb.checked = checked; });
+    tcCheckAll('.bulk-match-checkbox', checked);      // (kun de rækker søgningen viser)
     updateBulkSelectedCount();
 }
 function submitBulkReconcile() {
@@ -263,12 +237,7 @@ function submitBulkReconcile() {
 
     <?php while($b = DB::fetch_assoc($res_bank)):
         $is_inc = ($b['amount'] > 0);
-        // RETTET: løkken overskrev $match_id ved HVERT fund uden break - fandtes to eller flere åbne fakturaer med
-        // præcis samme resterende beløb (fx to forskellige kunder der begge skylder 1.250,00 kr), endte forslaget
-        // altid på den SIDSTE i forespørgslens (udefinerede, motor-afhængige) rækkefølge, ikke nødvendigvis den
-        // rigtige - og brugerfladen viste den med nøjagtig samme selvsikre, grønne markering som et reelt entydigt
-        // match. Foreslår nu kun en faktura, hvis PRÆCIS én matcher beløbet - er der flere kandidater, er det
-        // tryggere slet ikke at gætte end at gætte forkert med skråsikkert udseende.
+        // Kun et entydigt match foreslås - matcher flere fakturaer beløbet, er det tryggere ikke at gætte.
         $match_candidates = [];
         // Står én fakturas betalingsreference (KID/OCR/RF ...) i bankteksten, er den forslaget uanset beløbet (delbetaling)
         if ($is_inc) foreach($invoices as $inv) { if (tc_payment_ref_in_text($inv['pay_ref'], (string)$b['text_val'])) $match_candidates[] = $inv['inv_id']; }
@@ -304,7 +273,7 @@ function submitBulkReconcile() {
             <form action="reconcile_action.php" method="post" style="display:flex; gap:10px; align-items:stretch; margin:0; flex-wrap:wrap;">
                 <?php csrf_field(); ?>
                 <input type="hidden" name="tmp_id" value="<?php echo $b['tmp_id']; ?>">
-                <input type="hidden" id="source_<?php echo $b['tmp_id']; ?>" value="<?php echo $source; ?>">
+                <input type="hidden" id="source_<?php echo $b['tmp_id']; ?>" value="<?php echo htmlspecialchars((string)$source); ?>">
                 
                 <?php if($is_inc): ?>
                     <div style="display: flex; gap: 8px; background: var(--bg-panel); padding: 5px; border-radius: 4px; border: 1px solid var(--border-color); align-items: center; flex: 1;">
@@ -330,7 +299,7 @@ function submitBulkReconcile() {
                         </div>
                         <div class="fx-wrap" style="display:<?php echo ($match_id && !empty($fx_invoice_map[$match_id])) ? 'flex' : 'none'; ?>; flex-direction:column; width:170px;">
                             <label style="font-size: 10px; color: var(--text-muted);">&nbsp;</label>
-                            <label style="font-size:10px; display:flex; align-items:center; gap:4px; height:28px; cursor:pointer; color:var(--color-warning); font-weight:bold;" data-hint="<?php echo htmlspecialchars(lang('@This invoice is in a foreign currency and was likely invoiced at a different exchange rate than today\'s payment. Check this to close the invoice anyway - the difference is posted as a currency gain or loss instead of leaving an unexplained remainder.')); ?>">
+                            <label style="font-size:10px; display:flex; align-items:center; gap:4px; height:28px; cursor:pointer; color:var(--text-warning); font-weight:bold;" data-hint="<?php echo htmlspecialchars(lang('@This invoice is in a foreign currency and was likely invoiced at a different exchange rate than today\'s payment. Check this to close the invoice anyway - the difference is posted as a currency gain or loss instead of leaving an unexplained remainder.')); ?>">
                                 <input type="checkbox" name="close_fx_invoice" value="1" style="width:14px; height:14px;">
                                 <?php echo lang('@Close despite FX difference'); ?>
                             </label>
@@ -348,13 +317,16 @@ function submitBulkReconcile() {
                         $matched_rule = find_matching_bank_rule($bank_rules, $b['text_val']);
                         if ($matched_rule) $acc_preselect = (string)$matched_rule['acc_id'];
                     }
+                    // Ingen regel: forslag ud fra hvordan lignende banklinjer er afstemt før (reconcile_learned_account())
+                    $learned = $matched_rule ? null : reconcile_learned_account($conn, $s, (string)$b['text_val'], $acc_options);
+                    if ($learned) $acc_preselect = (string)$learned['acc_id'];
                 ?>
                     <?php /* Udgiftslinje: konto-vælger + evt. projektfelt */ ?>
                     <div style="flex:1; display:flex; flex-direction:column; gap:4px;">
                         <div style="display:flex; gap:8px; align-items:center;">
                             <div style="flex:2;">
                                 <?php
-                                $acc_select_style = 'width:100%; padding:6px; height:38px;' . ($matched_rule ? ' border:2px solid #2ecc71;' : '');
+                                $acc_select_style = 'width:100%; padding:6px; height:38px;' . ($matched_rule ? ' border:2px solid #2ecc71;' : ($learned ? ' border:2px dashed #2ecc71;' : ''));
                                 htm_Select('acc_id', $acc_options, $acc_preselect, $acc_select_style);
                                 ?>
                             </div>
@@ -366,7 +338,11 @@ function submitBulkReconcile() {
                         </div>
                         <?php if ($matched_rule): ?>
                             <div style="font-size:10px; color:var(--color-success);"><i class="fa fa-magic-wand-sparkles"></i> <?php echo sprintf(lang('@Suggested by rule: "%s"'), htmlspecialchars($matched_rule['pattern'])); ?></div>
-                        <?php elseif ($has_rules_table): ?>
+                        <?php endif; ?>
+                        <?php if (!$matched_rule && $learned): ?>
+                            <div style="font-size:10px; color:var(--color-success);"><i class="fa fa-clock-rotate-left"></i> <?php echo sprintf(lang('@Suggested from %d earlier reconciliation(s) of a similar text - check it'), (int)$learned['count']); ?></div>
+                        <?php endif; ?>
+                        <?php if (!$matched_rule && $has_rules_table): ?>
                             <label style="font-size:10px; color:var(--text-muted); display:flex; align-items:center; gap:4px; cursor:pointer;">
                                 <input type="checkbox" name="save_rule" value="1" onchange="this.nextElementSibling.style.display = this.checked ? 'inline-block' : 'none';" style="width:12px; height:12px;">
                                 <?php echo lang('@Remember this rule for next time'); ?>

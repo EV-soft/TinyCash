@@ -1,4 +1,4 @@
-<?php # /db-setup/migrate_currency_gainloss.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /db-setup/migrate_currency_gainloss.php v:1.3.2 d:2026-11-28 i:evs
 chdir(dirname(__DIR__));
 require_once __DIR__ . '/../inc/auth.inc.php';
 if (!isset($_SESSION['user_role']) || $_SESSION['user_role'] !== 'admin') {
@@ -7,42 +7,24 @@ if (!isset($_SESSION['user_role']) || $_SESSION['user_role'] !== 'admin') {
 require_once __DIR__ . '/../inc/db_connect.inc.php';
 header('Content-Type: text/plain; charset=utf-8');
 
-// NY FUNKTION: Kursgevinst/-tab ved betaling (bruger-anmodet, "reel multi-
-// valuta-bogføring" - afgrænset til den vigtigste reelle mangel efter en
-// afklaring af omfang). En udenlandsk faktura (EUR/USD/...) bogføres til den
-// kurs der gjaldt VED FAKTURERINGEN (se invoice_post_action.php/
-// invoice_dkk_totals()), men kunden betaler typisk uger senere til en anden
-// kurs - det modtagne DKK-beløb rammer derfor næsten aldrig præcis det
-// bogførte DKK-beløb. Ingen ny tabel nødvendig - kun ÉN ny "særlig
-// posteringskonto" (samme mønster som conf_acc_bank/debitor/creditor/sales/
-// vat), sat op via company_settings.php, brugt af reconcile_action.php til
-// at bogføre selve forskellen som en rigtig kursgevinst/-tab, i stedet for
-// enten (a) aldrig at kunne lukke fakturaen (nuværende adfærd, se
-// invoice_dkk_totals()'s egen kommentar) eller (b) lade en lille uforklaret
-// rest stå tilbage på debitorkontoen for evigt.
-echo "Motor: $db_type\n\n";
-
-function mcg_account_exists($conn, $acc_id) {
-    $res = DB::query($conn, "SELECT acc_id FROM accounts WHERE acc_id = $acc_id");
-    return ($res && DB::num_rows($res) > 0);
-}
+// Kursgevinst/-tab: en udenlandsk faktura bogføres til fakturakursen, men betales til dagskursen. Én ny særlig
+// posteringskonto (conf_acc_fx), som bankafstemningen bogfører forskellen på - ellers stod en rest på debitor.
+echo (sprintf(lang('@Engine: %s'), $db_type) . "\n\n");
 
 // RETTET: oprettede den faste konto, selvom rollen allerede var dækket af en anden konto (en kontoplan fra
 // setup_chart.php eller et skift til standardkontoplanen) - en ekstra, ikke-standard konto i kontoplanen
 $mcg_covered = tc_role_account($conn, 'conf_acc_fx', 7200);
 if ($mcg_covered > 0 && $mcg_covered !== 7200) {
-    echo "[SPRUNGET OVER] Kursgevinst/-tab bogføres allerede på konto $mcg_covered (Firmaindstillinger).\n";
-} elseif (mcg_account_exists($conn, 7200)) {
-    echo "[SPRUNGET OVER] Konto 7200 findes allerede.\n";
+    echo ('[' . lang('@SKIPPED') . '] ' . sprintf(lang('@Exchange gain/loss is already posted to account %s (Company Settings).'), $mcg_covered) . "\n");
+} elseif (tc_account_ok($conn, 7200)) {
+    echo ('[' . lang('@SKIPPED') . '] ' . sprintf(lang('@Account %s already exists.'), '7200') . "\n");
 } else {
-    if (DB::insert($conn, 'accounts', ['acc_id' => 7200, 'acc_name' => 'Kursgevinst/-tab, valuta', 'acc_type' => 'income'])) {
-        echo "[OK] Konto 7200 'Kursgevinst/-tab, valuta' (type: income) oprettet.\n";
+    if (DB::insert($conn, 'accounts', ['acc_id' => 7200, 'acc_name' => lang('@Exchange rate gains/losses'), 'acc_type' => 'income'])) {
+        echo ('[OK] ' . lang("@Account 7200 'Exchange gain/loss, currency' (type: income) created.") . "\n");
     } else {
-        echo "[FEJL] " . DB::error($conn) . "\n";
+        echo ('[' . lang('@ERROR') . '] ') . DB::error($conn) . "\n";
     }
 }
 
-echo "\nFærdig. Sæt evt. en anden konto under Firmaindstillinger -> 'Kursgevinst/\n";
-echo "-tabskonto', hvis 7200 allerede bruges til noget andet i jeres kontoplan.\n";
-echo "Kontoen bruges automatisk ved bankafstemning, når du markerer en\n";
-echo "udenlandsk faktura som afsluttet på trods af en kursforskel.\n";
+echo ("\n" . lang("@Done. If needed, set another account under Company Settings -> 'Exchange gain/loss account' if 7200 is already used for something else in your chart of accounts.") . "\n");
+echo (lang('@The account is used automatically in bank reconciliation when you mark a foreign-currency invoice as settled despite an exchange difference.') . "\n");

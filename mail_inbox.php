@@ -1,4 +1,4 @@
-<?php # /mail_inbox.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /mail_inbox.php v:1.3.1 d:2026-11-24 i:evs
 # mail-dato brugte hårdkodet d.m.Y i stedet for CONF_DATE_FORMAT
 # v1.3.0: mail-listen brugte imap_headerinfo()+imap_uid() PR. mail (op til 30
 # IMAP-tur-retur-kald for 15 mails) - erstattet med ét imap_fetch_overview()-
@@ -10,9 +10,7 @@ require_once 'inc/db_connect.inc.php';
 require_once 'inc/php2htm.lib.php';
 require_once 'inc/menu.inc.php';
 
-// Fejlsikker indlæsning af INI
-// RETTET: env.ini flyttet til inc/data/env.ini - gammel sti bevaret som
-// bagudkompatibel fallback.
+// Fejlsikker indlæsning af INI - inc/data/env.ini først, inc/env.ini som fallback.
 $ini_path = __DIR__ . '/inc/data/env.ini';
 if (!file_exists($ini_path)) {
     $ini_path = __DIR__ . '/inc/env.ini';
@@ -33,6 +31,8 @@ foreach ($lines as $line) {
 
 // Internt valg af boks (default er voucher / bilag)
 $box_type = $_GET['box'] ?? 'voucher';
+// (kun de tre kendte bokse - værdien skrives ind i sidens links, og ?box="><script>... var en reflekteret XSS)
+if (!in_array($box_type, ['voucher', 'vendor', 'invoice'], true)) $box_type = 'voucher';
 
 if ($box_type === 'invoice') {
     $imap_server = $config['IMAP_INVOICE_SERVER'] ?? '';
@@ -51,14 +51,20 @@ if ($box_type === 'invoice') {
     $page_title  = lang('@Vouchers & Receipts');
 }
 
+// PHP's IMAP-udvidelse er ikke med i PHP fra 8.4 (findes som PECL-udvidelse) - uden den gav siden en fatal fejl, så
+// snart en postkasse var sat op. Tjekkes først, så beskeden også ses, før env.ini udfyldes.
+if (!function_exists('imap_open')) {
+    htm_Header(capt: '@Mail Inbox');
+    showMenu();
+    htm_Card_(capt: $page_title, wdth: 700);
+    echo '<p>' . lang('@The IMAP extension of PHP is not installed on this server, so mail cannot be fetched.') . '</p>';
+    echo '<p>' . sprintf(lang('@It is no longer part of PHP from version 8.4 (this server runs %s) - ask the web host to enable the PECL extension "imap".'), htmlspecialchars(PHP_VERSION)) . '</p>';
+    htm_Card_end();
+    htm_Footer();
+    exit;
+}
 if (empty($imap_server) || empty($imap_user)) {
-    // RETTET - selve beskeden var faktuelt forkert: tjekket ovenfor betyder blot at DENNE postkasses IMAP_*-nøgler
-    // er tomme i env.ini (helt normalt og forventet - mail-modtagelse er en valgfri funktion, se
-    // tinycash.boot.txt), ikke at env.ini's FORMAT er ugyldigt/ulæseligt (det ville i givet fald ramme ALLE
-    // indstillinger, ikke kun denne ene postkasse). Desuden kørte die FØR htm_Header/showMenu nogensinde blev
-    // kaldt, så brugeren endte på en helt bar, ustylet side uden nogen vej tilbage til resten af programmet - i
-    // modstrid med sidens egen struktur og hele appens ellers gennemgående mønster (bank_integration.php viser fx
-    // en rigtig vejledningsside, ikke et die, når dens tilsvarende valgfrie nøgler mangler).
+    // Postkassens IMAP_*-nøgler er tomme (mail-modtagelse er valgfri) - en vejledning inden for sidens skal, ikke et die.
     $missing_keys = [
         'invoice' => 'IMAP_INVOICE_SERVER / IMAP_INVOICE_USER / IMAP_INVOICE_PASS',
         'vendor'  => 'IMAP_VENDOR_SERVER / IMAP_VENDOR_USER / IMAP_VENDOR_PASS',
@@ -82,8 +88,8 @@ if (empty($imap_server) || empty($imap_user)) {
 $mbox = @imap_open($imap_server, $imap_user, $imap_pass);
 
 $view_id = isset($_GET['uid']) ? (int)$_GET['uid'] : 0;
-$view_part = isset($_GET['view_part']) ? $_GET['view_part'] : '';
-$download_part = isset($_GET['download_part']) ? $_GET['download_part'] : '';
+$view_part = isset($_GET['view_part']) && preg_match('/^\d+(\.\d+)*$/', (string)$_GET['view_part']) ? (string)$_GET['view_part'] : '';      // (et del-nummer som "2" eller "1.2" - skrives også ind i links)
+$download_part = isset($_GET['download_part']) && preg_match('/^\d+(\.\d+)*$/', (string)$_GET['download_part']) ? (string)$_GET['download_part'] : '';
 $file_name = isset($_GET['file_name']) ? $_GET['file_name'] : '';
 
 // --- STREAMING-HÅNDTERING ---
@@ -115,14 +121,8 @@ if ($mbox && $view_id > 0 && (!empty($download_part) || !empty($view_part))) {
         elseif ($ext === 'png') $mime = 'image/png';
         elseif ($ext === 'gif') $mime = 'image/gif';
 
-        // RETTET (bruger-anmodet "find 5 fejl"-runde): $file_name stammer fra
-        // vedhæftningens eget navn i en ekstern mail - dvs. en HVILKEN SOM
-        // HELST afsender til den tilkoblede postkasse kontrollerer denne
-        // værdi. basename() fjernede kun sti-separatorer, ikke anførselstegn
-        // - et vedhæftningsnavn som fx foo".pdf kunne bryde ud af
-        // filename="..."-attributten i selve HTTP-headeren. Undslipper nu
-        // også anførselstegn (og fjerner CR/LF for en go'ordens skyld, selvom
-        // PHPs header() allerede nægter at sende dem).
+        // Vedhæftningens navn kommer fra en vilkårlig afsender - anførselstegn og CR/LF fjernes, så det ikke kan bryde ud af
+        // filename="..." i headeren.
         $safe_file_name = str_replace(['"', "\r", "\n"], '', basename($file_name));
         header('Content-Type: ' . $mime);
         if (!empty($download_part)) {
@@ -209,9 +209,6 @@ showMenu();
 
 $base_url = 'mail_inbox.php?box=' . $box_type;
 
-// RETTET: hele denne <style>-blok brugte opdigtede "--theme-*"-variabler (--theme-primary, --theme-text-main,
-// --theme-bg-panel, --theme-border-color osv.), som IKKE findes noget sted i systemet. De faldt derfor konstant
-// tilbage til deres hårdkodede fallback-værdier, uanset tema.
 echo '<style>
     .page-title-bar { max-width: 1800px; margin: 10px auto 5px auto; display: flex; justify-content: space-between; align-items: center; padding-bottom: 5px; }
     .page-title-bar h1 { margin: 0; font-size: 24px; color: var(--text-main); font-weight: 600; display: flex; align-items: center; gap: 10px; }
@@ -258,7 +255,7 @@ echo '<style>
     .pagination-info { font-size: 11px; color: var(--text-muted); }
 </style>';
 
-echo '<div class="page-title-bar">';
+echo '<div class="page-title-bar tc-on-page">';
 echo '  <h1><i class="fa-regular fa-envelope" style="color:var(--color-primary)"></i> ' . lang('@Document Inbox') . '</h1>';
 htm_Button(icon: 'fa-door-open', labl: lang('@Leave'), type: 'danger', link: 'sales_hub.php', attr: 'data-hint="'.lang('@Return to the sales hub').'"');
 echo '</div>';
@@ -293,9 +290,7 @@ if (!$mbox) {
     if ($total_messages == 0) {
         echo '    <div class="no-mail-selected">' . lang('@The inbox is empty.') . '</div>';
     } else {
-        // RETTET: hentede FØR header og uid med to separate IMAP-kald PR. mail (op til 30 tur-retur-kald til
-        // mailserveren for 15 viste mails). imap_fetch_overview henter det hele i ÉT kald for hele det viste
-        // interval.
+        // imap_fetch_overview henter header og uid for hele det viste interval i ét kald.
         $overview_raw = imap_fetch_overview($mbox, $end . ':' . $start, 0);
         $overview_by_msgno = [];
         foreach ($overview_raw as $ov) {
@@ -383,11 +378,11 @@ echo '<div class="mail-workspace">';
 
                 if ($box_type === 'voucher' || $box_type === 'vendor') {
                     $create_expense_url = 'expense_edit.php?id=0&source_voucher=' . (int)$view_id;
-                    echo '  <a href="' . $create_expense_url . '" class="pagination-btn" title="' . lang('@Create Expense') . '" style="margin-left:auto; margin-right:5px; padding:3px 8px; font-size:11px; background:var(--color-primary); color:var(--text-light); border:none; display:flex; align-items:center; gap:4px;">';
+                    echo '  <a href="' . $create_expense_url . '" class="pagination-btn" data-hint="' . lang('@Create Expense') . '" style="margin-left:auto; margin-right:5px; padding:3px 8px; font-size:11px; background:var(--color-primary); color:var(--text-light); border:none; display:flex; align-items:center; gap:4px;">';
                     echo '    <i class="fa-solid fa-file-invoice-dollar"></i> ' . lang('@Register') . '</a>';
                 }
 
-                echo '  <a href="' . $base_url . '&uid=' . $view_id . '&download_part=' . $att['part'] . '&file_name=' . urlencode($att['name']) . '" title="' . lang('@Download') . '" style="color:var(--text-muted); margin-left:5px;"><i class="fa-solid fa-download"></i></a>';
+                echo '  <a href="' . $base_url . '&uid=' . $view_id . '&download_part=' . $att['part'] . '&file_name=' . urlencode($att['name']) . '" data-hint="' . lang('@Download') . '" style="color:var(--text-muted); margin-left:5px;"><i class="fa-solid fa-download"></i></a>';
                 echo '</div>';
             }
             echo '  </div>';

@@ -1,4 +1,4 @@
-<?php # /inc/camt.inc.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /inc/camt.inc.php v:1.3.2 d:2026-11-16 i:evs
 // Bankens kontoudtog i ISO 20022-formatet CAMT (camt.053 kontoudtog, camt.052/054 intradag/advis) - standardformatet
 // i hele EU. Strukturen er fast, så der er ingen kolonnemapping som ved CSV. Kun bogførte poster (Sts = BOOK)
 // indlæses; reserverede (PDNG) kommer i et senere udtog. Navnerummets version (.02-.13) er ligegyldig: der søges på
@@ -52,7 +52,7 @@ function camt_parse(string $xml): array {
         elseif ($msg === '') $text = $party;
         else $text = stripos($msg, $party) !== false ? $msg : $party . ' - ' . $msg;
         $text = trim($text);
-        if ($text === '') $text = $party !== '' ? $party : ($amount < 0 ? 'Betaling' : 'Indbetaling');
+        if ($text === '') $text = $party !== '' ? $party : ($amount < 0 ? lang('@Payment') : lang('@Incoming payment'));      // (var dansk i alle lande)
         $ref = $one($n, './*[local-name()="AcctSvcrRef"]') ?: ($tx ? $one($tx, './/*[local-name()="AcctSvcrRef"]') : '');
         $rows[] = ['date' => $date, 'text' => mb_substr($text, 0, 250), 'amount' => round($amount, 2), 'currency' => $cur, 'ref' => $ref];
     }

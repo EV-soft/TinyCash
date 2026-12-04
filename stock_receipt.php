@@ -1,4 +1,4 @@
-<?php # /stock_receipt.php v:1.0.0 d:2026-11-05 i:evs
+<?php # /stock_receipt.php v:1.0.2 d:2026-11-28 i:evs
 # Varemodtagelse: varer der kommer ind på lageret - beholdningen tælles op, og kostprisen opdateres (vægtet gennemsnit,
 # seneste pris eller uændret). Hver linje logges i stock_movements (se inc/stock.inc.php). Købsfakturaen bogføres som
 # hidtil som en udgift - modtagelsen flytter kun antal og kostpris.
@@ -34,7 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['receive'])) {
         if ($pid <= 0 && $qraw === '') continue;
         $qty  = tc_num($qraw, 0.001);
         $craw = trim((string)($_POST['line_cost'][$i] ?? ''));
-        $cost = $craw === '' ? null : tc_num($craw, 0);
+        $cost = $craw === '' ? null : tc_money($craw, 0);
         if (!isset($prods[$pid]) || $qty === null || ($craw !== '' && $cost === null)) {
             redirect('stock_receipt.php', sprintf(lang('@Line %d: choose a product, and enter a quantity above 0 and a valid purchase price.'), $i + 1), 'error');
         }
@@ -48,7 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['receive'])) {
             if ($has_cost && $cost !== null && $method !== 'keep') {
                 $old_q = max(0.0, (float)$p['prod_stock']);  $old_c = $p['prod_cost_price'];
                 $new_c = ($method === 'average' && $old_c !== null && $old_q > 0) ? ($old_q * (float)$old_c + $qty * $cost) / ($old_q + $qty) : $cost;
-                DB::query($conn, "UPDATE products SET prod_cost_price = " . round($new_c, 2) . " WHERE prod_id = $pid");
+                if (!DB::query($conn, "UPDATE products SET prod_cost_price = " . round($new_c, 2) . " WHERE prod_id = $pid")) throw new Exception(DB::error($conn));
             }
             stock_move($conn, $pid, $qty, 'receipt', $date, ['unit_cost' => $cost, 'supplier_id' => $sup ?: null, 'reference' => $ref !== '' ? $ref : null]);
         }

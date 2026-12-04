@@ -16,12 +16,14 @@
     "company_id": {
         "label": "@Registration number (reģistrācijas numurs)",
         "short": "Reģ. nr.",
+        "example": "40001234567",
         "regex": "^[4-9][0-9]{10}$",
         "registry": null,
         "checksum": "lv_mod11"
     },
     "vat_id": {
         "prefix": "LV",
+        "example": "LV12345678901",
         "regex": "^LV[0-9]{11}$"
     },
     "zip": {

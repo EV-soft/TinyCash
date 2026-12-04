@@ -1,4 +1,4 @@
-<?php # /user_list.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /user_list.php v:1.3.3 d:2026-12-02 i:evs
 # tilføjet besked-visning for user_actions.php's redirects - "Slet"-knappen linkede før til en ikke-eksisterende fil
 require_once 'inc/php2htm.lib.php';
 require_once 'inc/auth.inc.php';
@@ -24,20 +24,19 @@ $has_2fa_col = db_has_column($conn, 'users', 'totp_enabled');
 // er kørt (se user_edit.php/inc/auth.inc.php for selve deaktiverings-funktionen).
 $has_active_col = db_has_column($conn, 'users', 'is_active');
 
-$select_cols = "user_id, username, user_role" . ($has_2fa_col ? ", totp_enabled" : "") . ($has_active_col ? ", is_active" : "");
+$select_cols = "user_id, username, user_role" . ($has_2fa_col ? ", totp_enabled" : "") . ($has_active_col ? ", is_active" : "")
+    . (db_has_column($conn, 'users', 'mitid_sub') ? ", mitid_sub" : "");      // (en MitID-kobling er også en vej ind - vises ved 2FA)
 $sql = "SELECT $select_cols FROM users ORDER BY username ASC";
 $res = DB::query($conn, $sql);
 
 if (!$res) {
-    echo "<p style='color:red;'>" . lang('@SQL Error') . ": " . DB::error($conn) . "</p>";
+    htm_Alert(lang('@SQL Error') . ': ' . htmlspecialchars((string)DB::error($conn)), 'error');      // (fejlen stod uescapet i siden)
 } else {
-    // RETTET: erstattet den håndrullede <table> med htm_Table - cellernes indhold (badge/links) er uændret, kun
-    // selve tabelrammen er nu den fælles funktion.
     $rows = [];
     while ($row = DB::fetch_assoc($res)) {
-        $isAdmin = ($row['user_role'] === 'admin');
-        $roleKey = $isAdmin ? '@Administrator' : '@Standard User';
-        $roleVariant = $isAdmin ? 'danger' : 'secondary';
+        // Alle tre roller (som user_create.php/role_to_level()) - en bogholder blev vist som "Standard User"
+        $roleKey     = ['admin' => '@Administrator', 'accountant' => '@Accountant'][$row['user_role']] ?? '@User';
+        $roleVariant = ['admin' => 'danger', 'accountant' => 'info'][$row['user_role']] ?? 'secondary';
 
         $name_cell = "<i class='fa fa-user' style='color:var(--text-muted); margin-right:8px;'></i><strong>" . htmlspecialchars($row['username']) . "</strong>";
         if ($row['user_id'] == $_SESSION['user_id']) {
@@ -85,6 +84,7 @@ if (!$res) {
             $twofa_cell = !empty($row['totp_enabled'])
                 ? '<span style="color:var(--color-success); font-weight:bold;"><i class="fa-solid fa-shield-halved"></i> ' . lang('@On') . '</span>'
                 : '<span style="color:var(--color-danger); font-weight:bold;" data-hint="'.htmlspecialchars(lang('@This account can be accessed with just a password')).'"><i class="fa-solid fa-shield"></i> ' . lang('@Off') . '</span>';
+            if (!empty($row['mitid_sub'])) $twofa_cell .= ' <span style="color:var(--color-success); font-weight:bold;" data-hint="' . htmlspecialchars(lang('@The user can log in with MitID')) . '">· MitID</span>';
         }
 
         if ($has_active_col) {

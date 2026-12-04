@@ -1,4 +1,4 @@
-<?php # /fixed_asset_actions.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /fixed_asset_actions.php v:1.3.3 d:2026-11-30 i:evs
 # NY FUNKTION: Anlægsaktiver/afskrivninger - "Kør afskrivninger". Beregner og
 # bogfører lineær afskrivning (lige store rater pr. hele måned) for HVERT
 # aktivt aktiv, frem til i dag, i én batch-kørsel. Fremrykker altid fra
@@ -53,16 +53,7 @@ if ($action === 'cancel') {
 
         $acc_bank   = (int)(get_settings($conn)['conf_acc_bank'] ?? 5000);
         $cost       = (float)$asset['acquisition_cost'];
-        $voucher_no = next_voucher_no($conn);
-        $jou_text   = DB::escape($conn, lang('@Cancellation of fixed asset registration:') . ' ' . $asset['asset_name']);
-        // RETTET (§currency-setting-is-cosmetic-label): journal.currency
-        // blev aldrig sat (faldt tilbage til skemaets DEFAULT 'DKK').
-        $jou_currency = DB::escape($conn, $global_settings['currency'] ?? 'DKK');
-        // NYT (BEK 811/2026-gennemgang, [[digital-standard-bookkeeping-registration-goal]]).
-        $cb = journal_created_by_sql($conn);
-        DB::query($conn, "INSERT INTO journal (jou_date, jou_text, trans_type, voucher_no, currency{$cb['col']})
-            VALUES ('$today', '$jou_text', 'fixed_asset_cancellation', $voucher_no, '$jou_currency'{$cb['val']})");
-        $jou_id = DB::insert_id($conn);
+        [$jou_id, $voucher_no] = journal_insert($conn, $today, lang('@Cancellation of fixed asset registration:') . ' ' . $asset['asset_name'], 'fixed_asset_cancellation');
 
         // Spejler anskaffelsens EGNE linjer (aktiv, evt. købsmoms, bank) - en anskaffelse inkl. moms (fixed_asset_edit.php)
         // har en købsmomslinje, som en fast "aktiv mod bank"-modpostering ville efterlade, og banken fik så for lidt tilbage.
@@ -90,8 +81,7 @@ if ($action === 'cancel') {
     }
 }
 
-// RETTET: fa_whole_months_between flyttet til inc/fixed_assets.inc.php (kræves ovenfor) - genbruges nu også af
-// fixed_asset_list.php's nye "skyldig afskrivning"-forhåndsvisning, se den fils egen kommentar for baggrunden.
+// fa_whole_months_between ligger i inc/fixed_assets.inc.php (deles med fixed_asset_list.php).
 $today = date('Y-m-d');
 if (is_date_locked($conn, $today)) {
     redirect('fixed_asset_list.php', "@Today's date is in a locked accounting period and depreciation cannot be posted.", 'error');
@@ -126,20 +116,14 @@ foreach ($assets as $asset) {
             continue; // en anden, samtidig kørsel nåede allerede dette aktiv
         }
 
-        $jou_text   = DB::escape($conn, lang('@Depreciation:') . ' ' . $asset['asset_name']);
-        // RETTET (§currency-setting-is-cosmetic-label): journal.currency
-        // blev aldrig sat (faldt tilbage til skemaets DEFAULT 'DKK').
-        $jou_currency = DB::escape($conn, $global_settings['currency'] ?? 'DKK');
-        // NYT (BEK 811/2026-gennemgang, [[digital-standard-bookkeeping-registration-goal]]).
-        $cb = journal_created_by_sql($conn);
+        $jou_text   = lang('@Depreciation:') . ' ' . $asset['asset_name'];
 
-        // RETTET: alle skyldige måneder blev bogført som ÉT beløb med DAGS dato - kørt i januar for
-        // oktober-december, landede hele afskrivningen i det nye år (forkert regnskabsår, forkert resultat i begge
-        // år). Nu én postering pr. regnskabsår, dateret på den sidste afskrevne måned i året.
+        // Én postering pr. regnskabsår, dateret på den sidste afskrevne måned i året - ellers lander fx oktober-december
+        // i det nye år, når der køres i januar.
         $monthly = round(round((float)$asset['acquisition_cost'] - (float)$asset['residual_value'], 2) / ((int)$asset['useful_life_years'] * 12), 2);
         $chunks = [];      // år => ['date' => sidste afskrevne måneds dato, 'months' => n]
         for ($mi = 1; $mi <= $months; $mi++) {
-            $md = fa_add_months($start_from, $mi);
+            $md = fa_add_months($due['acq'], $due['done'] + $mi);
             $yk = tc_fiscal_year_bounds($conn, $md)[1];      // (pr. REGNSKABSÅR - et forskudt år 1/7-30/6 blev før delt ved nytår)
             $chunks[$yk] = ['date' => $md, 'months' => ($chunks[$yk]['months'] ?? 0) + 1];
         }
@@ -160,11 +144,8 @@ foreach ($assets as $asset) {
         }
         $vouchers = [];
         foreach ($parts as [$dt, $amt]) {
-            $voucher_no = next_voucher_no($conn);
+            [$jou_id, $voucher_no] = journal_insert($conn, $dt, $jou_text, 'depreciation', null, (int)($asset['proj_id'] ?? 0));
             $vouchers[] = $voucher_no;
-            DB::query($conn, "INSERT INTO journal (jou_date, jou_text, trans_type, voucher_no, proj_id, currency{$cb['col']})
-                VALUES ('" . DB::escape($conn, $dt) . "', '$jou_text', 'depreciation', $voucher_no, " . ($asset['proj_id'] ? (int)$asset['proj_id'] : 'NULL') . ", '$jou_currency'{$cb['val']})");
-            $jou_id = DB::insert_id($conn);
             ledger_post($conn, $jou_id, (int)$asset['depreciation_account_id'], $amt);       // DEBET afskrivning (udgift)
             ledger_post($conn, $jou_id, (int)$asset['asset_account_id'], $amt * -1);         // KREDIT aktivkonto (bogført værdi falder)
         }

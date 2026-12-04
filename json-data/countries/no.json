@@ -16,6 +16,7 @@
     "company_id": {
         "label": "@Organisation Number",
         "short": "Org.nr",
+        "example": "123456789",
         "regex": "^[0-9]{9}$",
         "registry": "no_brreg",
         "checksum": "no_mod11"
@@ -23,6 +24,7 @@
     "vat_id": {
         "prefix": "NO",
         "suffix": "MVA",
+        "example": "NO123456789MVA",
         "regex": "^NO[0-9]{9}MVA$"
     },
     "zip": {
@@ -232,7 +234,8 @@
             "label": "@Code 81: Import of goods 25 % (basis)",
             "rule": "net",
             "types": [
-                "noneu_goods_purchase"
+                "noneu_goods_purchase",
+                "eu_goods_purchase"
             ],
             "sign": 1
         },
@@ -241,7 +244,8 @@
             "label": "@Code 81: Calculated VAT on imports of goods",
             "rule": "rc_vat",
             "types": [
-                "noneu_goods_purchase"
+                "noneu_goods_purchase",
+                "eu_goods_purchase"
             ],
             "sign": -1,
             "payable": 1
@@ -251,7 +255,8 @@
             "label": "@Code 86: Services bought from abroad 25 % (basis)",
             "rule": "net",
             "types": [
-                "noneu_services_purchase"
+                "noneu_services_purchase",
+                "eu_services_purchase"
             ],
             "sign": 1
         },
@@ -260,7 +265,8 @@
             "label": "@Code 86: Calculated VAT on services bought from abroad",
             "rule": "rc_vat",
             "types": [
-                "noneu_services_purchase"
+                "noneu_services_purchase",
+                "eu_services_purchase"
             ],
             "sign": -1,
             "payable": 1

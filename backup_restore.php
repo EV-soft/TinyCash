@@ -1,4 +1,4 @@
-<?php # /backup_restore.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /backup_restore.php v:1.3.1 d:2026-11-22 i:evs
 # (Lang vejledning flyttet til hjælpesystemet, vist inline)
 # v1.3.0: viser nu besked om den automatiske sikkerhedskopi (se
 # backup_restore_worker.php) + ny fejlgren (safety_backup_failed)
@@ -10,7 +10,7 @@ require_once 'inc/help.lib.php';
 
 // Kun administratorer (niveau 3) må gendanne - samme gate som backup.php-hub'en
 if (!isset($_SESSION['user_level']) || (int)$_SESSION['user_level'] < 3) {
-    deny_access_gracefully();
+    deny_access_gracefully(3);
 }
 
 htm_Header('@Restore System');

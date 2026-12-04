@@ -1,4 +1,4 @@
-<?php # /inc/engine_migrate.inc.php v:1.3.1 d:2026-10-29 i:evs
+<?php # /inc/engine_migrate.inc.php v:1.3.2 d:2026-10-31 i:evs
 # Konvertering af ét regnskab mellem databasemotorer (SQLite <-> MySQL), begge veje. Bruger-anmodet
 # ("findes der en synkroniseringsmulighed mellem db-typer" -> "begge").
 #

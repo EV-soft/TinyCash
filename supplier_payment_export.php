@@ -1,28 +1,10 @@
-<?php # /supplier_payment_export.php v:1.3.1 d:2026-09-15 i:evs
-# NY FUNKTION (bruger-anmodet, "kan bogholderen ønske sig mere", runde 31):
-# ingen måde at samle flere ubetalte leverandørudgifter til én betalingsomgang
-# - bogholderen skulle betale hver for sig. Lader brugeren vælge blandt
-# ubetalte, bogførte udgifter (samme $is_payable-kriterie som expense_list.
-# php's "Betal nu"-knap) og downloade en CSV med reg.nr/kontonr/beløb/tekst
-# til brug ved en samlet overførsel i netbank.
-#
-# BEVIDST IKKE et "certificeret" bankfil-format (fx et rigtigt Betalings-
-# service-/SEPA-XML-format, som kræver en formel bankaftale og præcis
-# overholdelse af en bank-specifik specifikation, der ikke kan garanteres
-# korrekt herfra) - blot en almindelig CSV til manuel/semi-automatisk import,
-# samme "aldrig lad som om noget er mere officielt end det er"-princip som
-# resten af sessionen. Markerer ALDRIG selv udgifterne som betalt - det gør
-# bogholderen stadig selv (expense_list.php's "Betal nu"), først når
-# overførslen faktisk er gennemført.
+<?php # /supplier_payment_export.php v:1.3.4 d:2026-11-30 i:evs
+# Samlet betaling af ubetalte, bogførte leverandørudgifter: en almindelig CSV (reg.nr., kontonr., beløb, tekst) til
+# netbanken - bevidst ikke et bankformat, der kræver en bankaftale. Markerer ikke selv udgifterne som betalt.
 require_once 'inc/auth.inc.php';
 require_once 'inc/db_connect.inc.php';
 require_once 'inc/menu.inc.php';
 require_once 'inc/php2htm.lib.php';
-
-function spe_csv_safe($v) {
-    if (!is_string($v) || $v === '') return $v;
-    return (strpbrk($v[0], '=+-@') !== false) ? "'" . $v : $v;
-}
 
 $s   = get_settings($conn);
 $cur = $s['currency'] ?? 'DKK';
@@ -30,7 +12,8 @@ $cur = $s['currency'] ?? 'DKK';
 $supplier_module_ready = db_has_column($conn, 'expenses', 'paid_date');
 $has_bank_cols = db_has_column($conn, 'suppliers', 'supplier_reg_no');
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['exp_ids']) && is_array($_POST['exp_ids'])) {
+// (kun med leverandørmodulets kolonner - ellers fejlede forespørgslen, og netbankfilen blev stille tom)
+if ($supplier_module_ready && $has_bank_cols && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['exp_ids']) && is_array($_POST['exp_ids'])) {
     $ids = array_map('intval', $_POST['exp_ids']);
     $ids = array_filter($ids, fn($i) => $i > 0);
     if (!empty($ids)) {
@@ -41,21 +24,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['exp_ids']) && is_arra
         header('Expires: 0');
         $output = fopen('php://output', 'w');
         fprintf($output, chr(0xEF).chr(0xBB).chr(0xBF));
-        // RETTET: beløbet var altid udgiftens KRONEbeløb uden valuta - en regning på 1.000 EUR stod som "7460,00" og
-        // ville blive betalt med 7.460 i leverandørens valuta. Nu fakturaens eget beløb og valuta (kolonnen Valuta).
+        // Fakturaens eget beløb og valuta (kolonnen Valuta) - ikke kronebeløbet.
         $base_cur = strtoupper((string)($global_settings['currency'] ?? 'DKK'));
         fputcsv($output, [lang('@Supplier'), lang('@Reg. No.'), lang('@Account No.'), lang('@Amount'), lang('@Currency'), lang('@Reference')], ';', '"', '');
         $id_list = implode(',', $ids);
         $res = DB::query($conn, "SELECT e.*, s.supplier_name, s.supplier_reg_no, s.supplier_account_no
             FROM expenses e JOIN suppliers s ON e.supplier_id = s.supplier_id
-            WHERE e.exp_id IN ($id_list) AND e.is_cancelled = 0 AND e.paid_date IS NULL AND e.voucher_no IS NOT NULL AND (e.exp_type IS NULL OR e.exp_type != 'income')
+            WHERE e.exp_id IN ($id_list) AND e.is_cancelled = 0 AND e.due_date IS NOT NULL AND e.paid_date IS NULL AND e.voucher_no IS NOT NULL AND (e.exp_type IS NULL OR e.exp_type != 'income')      -- (due_date som listen: en udgift fra før leverandørmodulet er betalt fra banken og har hverken forfalds- eller betalingsdato)
               AND e.amount > 0 AND COALESCE(s.supplier_reg_no, '') <> '' AND COALESCE(s.supplier_account_no, '') <> ''");      // (kun noget der skal betales, til en kendt konto)
         if ($res) {
             while ($r = DB::fetch_assoc($res)) {
                 fputcsv($output, [
-                    spe_csv_safe($r['supplier_name']),
-                    spe_csv_safe($r['supplier_reg_no'] ?? ''),
-                    spe_csv_safe($r['supplier_account_no'] ?? ''),
+                    csv_safe($r['supplier_name']),
+                    csv_safe($r['supplier_reg_no'] ?? ''),
+                    csv_safe($r['supplier_account_no'] ?? ''),
                     fmt_dk_input(!empty($r['orig_currency']) && (float)($r['orig_amount'] ?? 0) != 0 ? (float)$r['orig_amount'] : (float)$r['amount']),
                     !empty($r['orig_currency']) && (float)($r['orig_amount'] ?? 0) != 0 ? strtoupper($r['orig_currency']) : $base_cur,
                     lang('@Voucher') . ' ' . $r['voucher_no'],
@@ -85,9 +67,16 @@ if (!$supplier_module_ready) {
         WHERE e.is_cancelled = 0 AND e.voucher_no IS NOT NULL AND e.due_date IS NOT NULL AND e.paid_date IS NULL
           AND (e.exp_type IS NULL OR e.exp_type != 'income') AND e.amount > 0
         ORDER BY e.due_date ASC");
-    // RETTET: et indtægtsbilag (exp_type 'income' - penge der skal IND) med forfaldsdato stod på listen over
-    // leverandører der skal BETALES og kom med i betalingsfilen. Samme udelukkelse som aging_report.php.
+    // Indtægtsbilag (penge der skal IND) kommer ikke med i betalingsfilen (som aging_report.php).
     $rows = [];
+    // Leverandørens åbne kreditnotaer (negative, ubetalte udgifter) står ikke på listen - de kan ikke betales - men skal
+    // trækkes fra; før fik man ingen besked og betalte hele fakturaen
+    $spe_cn = DB::query($conn, "SELECT s.supplier_name, SUM(e.amount) AS cn FROM expenses e JOIN suppliers s ON e.supplier_id = s.supplier_id
+        WHERE e.is_cancelled = 0 AND e.voucher_no IS NOT NULL AND e.due_date IS NOT NULL AND e.paid_date IS NULL
+          AND (e.exp_type IS NULL OR e.exp_type != 'income') AND e.amount < 0 GROUP BY s.supplier_id, s.supplier_name ORDER BY s.supplier_name");
+    $spe_cn_txt = [];
+    while ($spe_cn && ($c = DB::fetch_assoc($spe_cn))) $spe_cn_txt[] = htmlspecialchars($c['supplier_name']) . ': ' . fmt_dk(abs((float)$c['cn'])) . ' ' . $cur;
+    if ($spe_cn_txt) htm_Banner('<i class="fa fa-triangle-exclamation"></i> ' . lang('@These suppliers have open credit notes - deduct them from the payment:') . ' ' . implode(', ', $spe_cn_txt), 'warning');
     while ($r = DB::fetch_assoc($res)) {
         $has_bank_details = !empty($r['supplier_reg_no']) && !empty($r['supplier_account_no']);
         $rows[] = [

@@ -1,17 +1,6 @@
-<?php # /menu_hide_action.php v:1.3.1 d:2026-09-15 i:evs
-# NY FUNKTION (bruger-anmodet): lille JSON-endepunkt der lader en admin
-# højreklikke DIREKTE på et menupunkt (i selve menuen, ikke via den separate
-# menu_visibility.php-administrationsside) og skjule det for L1/L2-brugere -
-# se inc/menu.inc.php's context-menu-JS (kun indlejret for admins) for selve
-# UI'en. Genbruger SAMME menu_visibility-tabel og get_menu_visibility_
-# overrides()/get_menu_visibility_defaults() som menu_visibility.php selv -
-# ingen ny, parallel synligheds-mekanisme.
-# RETTET (bruger-rapporteret: "Det skal være valgbart L1 / L2 alene eller
-# begge"): den oprindelige "hide"-handling skjulte ALTID begge niveauer
-# samlet. Erstattet med "set_levels", som sætter L1 og L2 UAFHÆNGIGT af
-# hinanden ud fra to separate afkrydsningsfelter i selve context-menuen.
-# Ændrer BEVIDST aldrig level_3 (admin) - en admin kan derfor altid selv se
-# og fortryde ændringen, uanset hvad der skjules for de to andre niveauer.
+<?php # /menu_hide_action.php v:1.3.2 d:2026-11-24 i:evs
+# JSON-endepunkt: en admin højreklikker på et menupunkt og skjuler det for L1 og/eller L2 (uafhængigt). Samme
+# menu_visibility-tabel som menu_visibility.php. Ændrer aldrig level_3, så admin altid kan se og fortryde.
 ob_start();
 require_once 'inc/auth.inc.php';
 require_once 'inc/db_connect.inc.php';
@@ -37,10 +26,7 @@ if ($key === '' || !in_array($action, ['set_levels', 'restore'], true)) {
     exit;
 }
 
-// RETTET: manglede FØR helt at tjekke om menu_visibility-tabellen overhovedet findes, og - mere alvorligt -
-// tjekkede ALDRIG selve DB::query-resultatet nedenfor, så en fejlet gemning (fx denne manglende tabel)
-// rapporterede stille "success":true til brugeren, som troede punktet var skjult, mens intet reelt skete. Samme
-// fejlklasse som denne sessions "silent-success failed restore"-fund.
+// Uden menu_visibility-tabellen (eller ved en fejlet gemning) svares en fejl - ikke en stille "success".
 $table_exists = db_has_table($conn, 'menu_visibility');
 if (!$table_exists) {
     http_response_code(500);
@@ -74,11 +60,7 @@ if ($action === 'restore') {
 
 // "set_levels": L1/L2 sættes UAFHÆNGIGT ud fra de to separate afkrydsnings-felter (hide_l1/hide_l2, "1" = skjult,
 // alt andet = synlig) - kan derfor skjule kun L1, kun L2, begge, eller gøre begge synlige igen (uden helt at
-// slette overstyringen, som "restore" gør).
-// RETTET: skrev FØR ALTID begge niveauer ud fra $_POST, uanset om klienten reelt havde ændret dem - klienten
-// sendte et snapshot taget da context-menuen blev åbnet. $current er allerede læst friskt herover - bruges nu
-// FAKTISK som fallback for et niveau der slet ikke indgår i denne request (se inc/menu.inc.php's tilsvarende
-// rettelse, som nu kun sender det/de niveauer brugeren reelt lige har ændret).
+// slette overstyringen, som "restore" gør). Et niveau, der ikke sendes, beholder sin nuværende værdi ($current).
 $current_l1 = !empty($current[1]) ? 1 : 0;
 $current_l2 = !empty($current[2]) ? 1 : 0;
 $l1 = isset($_POST['hide_l1']) ? (($_POST['hide_l1'] === '1') ? 0 : 1) : $current_l1;

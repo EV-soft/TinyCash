@@ -1,4 +1,4 @@
-<?php # /inc/registry_nordic.inc.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /inc/registry_nordic.inc.php v:1.3.2 d:2026-11-14 i:evs
 // Firmaopslag i de nordiske registre (landepakkens company_id.registry): Norge = Brønnøysundregistrene
 // (data.brreg.no), Finland = PRH/YTJ (avoindata.prh.fi). Begge er åbne og uden nøgle. Svaret har samme form
 // som cvr_lookup_by_number(), så kunde-, leverandør- og firmakortet kan bruge det uændret. Svar caches 90 dage.

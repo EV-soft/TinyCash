@@ -1,4 +1,4 @@
-<?php # /db-setup/migrate_fixed_assets.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /db-setup/migrate_fixed_assets.php v:1.3.2 d:2026-11-28 i:evs
 // Skift til projektroden så auth.inc.php's CWD-relative includes ('inc/...')
 // virker når scriptet køres direkte fra db-setup/ (ellers 500).
 chdir(dirname(__DIR__));
@@ -9,38 +9,14 @@ if (!isset($_SESSION['user_role']) || $_SESSION['user_role'] !== 'admin') {
 require_once __DIR__ . '/../inc/db_connect.inc.php';
 header('Content-Type: text/plain; charset=utf-8');
 
-// NYT: Anlægsaktiver/afskrivninger (bruger-anmodet, fra "hvilke funktioner
-// mangler"-gennemgangen: "den mest 'rigtige bogholder'-mangel hvis I har
-// udstyr/inventar på balancen"). Et anlægskartotek (fixed_assets) med rigtig,
-// bogført lineær (lige store rater pr. måned) afskrivning - IKKE bare et
-// regneark ved siden af regnskabet. Samme princip som leverandørmodulets
-// leverandørgæld (se db-setup/migrate_suppliers.php): én kontrolkonto i
-// kontoplanen pr. aktivkategori, med den reelle detalje i denne nye tabel -
-// nøjagtig samme mønster som debitorer/kreditorer allerede bruger.
-//
-// Anskaffelse bogføres DIREKTE her ved oprettelse (DEBET aktivkonto, KREDIT
-// bank) - ikke via expense_edit.php, som kun tillader konti af typen
-// 'expense' (et anlægsaktiv er per definition IKKE en udgift, det er en
-// investering der afskrives over tid). Hver afskrivningskørsel poster en
-// egen journalpost (DEBET afskrivningskonto, KREDIT aktivkonto) for hvert
-// aktivs andel siden sidste kørsel - lineær, pr. hele måned, samme
-// datodrift-undgåelses-princip som recurring_invoices.inc.php's
-// recurring_next_date(). Afhændelse (solgt/kasseret) fjerner aktivets
-// resterende bogførte værdi og bogfører en eventuel gevinst/tab.
-echo "Motor: $db_type\n\n";
-
-function fa_table_exists($conn, $name) {
-    if (DB::is_sqlite()) {
-        $res = DB::query($conn, "SELECT name FROM sqlite_master WHERE type='table' AND name='$name'");
-        return ($res && $res->fetch());
-    }
-    $res = DB::query($conn, "SHOW TABLES LIKE '$name'");
-    return ($res && DB::num_rows($res) > 0);
-}
+// Anlægsaktiver: et kartotek (fixed_assets) med én kontrolkonto pr. kategori i kontoplanen. Anskaffelsen bogføres
+// direkte (DEBET aktiv, KREDIT bank), afskrivning lineært pr. hel måned (DEBET afskrivning, KREDIT aktiv), og
+// afhændelse fjerner restværdien og bogfører gevinst/tab.
+echo (sprintf(lang('@Engine: %s'), $db_type) . "\n\n");
 
 // --- 1. Tabellen 'fixed_assets' ---
-if (fa_table_exists($conn, 'fixed_assets')) {
-    echo "[SPRUNGET OVER] Tabellen 'fixed_assets' findes allerede.\n";
+if (db_has_table($conn, 'fixed_assets')) {
+    echo ('[' . lang('@SKIPPED') . '] ' . sprintf(lang("@The table '%s' already exists."), 'fixed_assets') . "\n");
 } else {
     $sql = DB::is_sqlite()
         ? "CREATE TABLE fixed_assets (
@@ -84,9 +60,9 @@ if (fa_table_exists($conn, 'fixed_assets')) {
               created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
           ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
     if (DB::query($conn, $sql)) {
-        echo "[OK] Tabellen 'fixed_assets' oprettet.\n";
+        echo ('[OK] ' . sprintf(lang("@The table '%s' was created."), 'fixed_assets') . "\n");
     } else {
-        echo "[FEJL] " . DB::error($conn) . "\n";
+        echo ('[' . lang('@ERROR') . '] ') . DB::error($conn) . "\n";
     }
 }
 
@@ -98,22 +74,20 @@ function fa_ensure_account($conn, $acc_id, $acc_name, $acc_type) {
     $row = $check ? DB::fetch_assoc($check) : null;
     if ($row) {
         if ($row['acc_type'] !== $acc_type) {
-            echo "[OBS] Konto $acc_id findes allerede som '{$row['acc_name']}' (type: {$row['acc_type']}) - IKKE '$acc_type' som forventet. Opret evt. en anden konto manuelt i Kontoplanen og vælg den i stedet, når du opretter et anlægsaktiv.\n";
+            echo (sprintf(lang("@[NOTE] Account %s already exists as '%s' (type: %s) - NOT '%s' as expected. If needed, create another account manually in the Chart of Accounts and choose it instead when you create a fixed asset."), $acc_id, $row['acc_name'], $row['acc_type'], $acc_type) . "\n");
         } else {
-            echo "[SPRUNGET OVER] Konto $acc_id findes allerede ('{$row['acc_name']}').\n";
+            echo ('[' . lang('@SKIPPED') . '] ' . sprintf(lang("@Account %s already exists ('%s')."), $acc_id, $row['acc_name']) . "\n");
         }
         return;
     }
     $ok = DB::insert($conn, 'accounts', [
         'acc_id' => $acc_id, 'acc_name' => $acc_name, 'acc_type' => $acc_type, 'vat_code' => null, 'vat_rate' => 0,
     ]);
-    echo $ok ? "[OK] Konto $acc_id '$acc_name' (type: $acc_type) oprettet.\n" : "[FEJL] " . DB::error($conn) . "\n";
+    echo $ok ? ('[OK] ' . sprintf(lang("@Account %s '%s' (type: %s) created."), $acc_id, $acc_name, $acc_type) . "\n") : ('[' . lang('@ERROR') . '] ') . DB::error($conn) . "\n";
 }
 
 fa_ensure_account($conn, 8200, 'Anlægsaktiver (driftsmidler og inventar)', 'asset');
 fa_ensure_account($conn, 2600, 'Af- og nedskrivninger af anlægsaktiver', 'expense');
 
-echo "\nFærdig. Du kan nu registrere anlægsaktiver under Regnskab -> Anlægsaktiver.\n";
-echo "De to foreslåede konti (8200/2600) er kun forudvalgte standarder - du kan\n";
-echo "vælge andre, allerede eksisterende konti pr. aktiv i formularen, hvis du\n";
-echo "ønsker at opdele efter aktivkategori (fx grunde/bygninger for sig).\n";
+echo ("\n" . lang('@Done. You can now register fixed assets under Accounting -> Fixed assets.') . "\n");
+echo (lang('@The two suggested accounts (8200/2600) are only preselected defaults - you can choose other existing accounts per asset in the form if you want to split by asset category (e.g. land/buildings separately).') . "\n");

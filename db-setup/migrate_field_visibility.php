@@ -1,4 +1,4 @@
-<?php # /db-setup/migrate_field_visibility.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /db-setup/migrate_field_visibility.php v:1.3.2 d:2026-11-20 i:evs
 chdir(dirname(__DIR__));
 require_once __DIR__ . '/../inc/auth.inc.php';
 if (!isset($_SESSION['user_role']) || $_SESSION['user_role'] !== 'admin') {
@@ -12,7 +12,7 @@ header('Content-Type: text/plain; charset=utf-8');
 // (inc/menu.inc.php/menu_hide_action.php), blot for felter i stedet for
 // menupunkter. Se inc/field_visibility.inc.php/field_hide_action.php for
 // selve mekanismen.
-echo "Motor: $db_type\n\n";
+echo (sprintf(lang('@Engine: %s'), $db_type) . "\n\n");
 
 $has_table = false;
 if (DB::is_sqlite()) {
@@ -24,7 +24,7 @@ if (DB::is_sqlite()) {
 }
 
 if ($has_table) {
-    echo "[SPRUNGET OVER] Tabellen 'field_visibility' findes allerede.\n";
+    echo ('[' . lang('@SKIPPED') . '] ' . sprintf(lang("@The table '%s' already exists."), 'field_visibility') . "\n");
 } else {
     $sql = DB::is_sqlite()
         ? "CREATE TABLE field_visibility (
@@ -40,12 +40,11 @@ if ($has_table) {
               level_3 TINYINT(1) NOT NULL DEFAULT 1
            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
     if (DB::query($conn, $sql)) {
-        echo "[OK] Tabellen 'field_visibility' oprettet.\n";
+        echo ('[OK] ' . sprintf(lang("@The table '%s' was created."), 'field_visibility') . "\n");
     } else {
-        echo "[FEJL] " . DB::error($conn) . "\n";
+        echo ('[' . lang('@ERROR') . '] ') . DB::error($conn) . "\n";
     }
 }
 
-echo "\nFærdig. Højreklik på et markeret (stiplet blå) felt for at skjule det\n";
-echo "for L1/L2 - en administrator ser altid feltet.\n";
+echo ("\n" . lang('@Done. Right-click a marked (dotted blue) field to hide it for L1/L2 - an administrator always sees the field.') . "\n");
 ?>

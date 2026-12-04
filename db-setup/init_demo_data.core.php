@@ -1,4 +1,4 @@
-<?php # /db-setup/init_demo_data.core.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /db-setup/init_demo_data.core.php v:1.3.1 d:2026-11-03 i:evs
 # Definerer seed_demo_data_for($conn, string $db_type): void - opretter den
 # minimale demo-database (tema: H.C. Andersens eventyr) på den medsendte
 # forbindelse: skema (et mindre tabelsæt end create_all_tables.core.php's

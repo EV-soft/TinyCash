@@ -1,4 +1,4 @@
-<?php # /webhook_shop.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /webhook_shop.php v:1.3.2 d:2026-10-29 i:evs
 # Webbutikkernes EGNE webhooks og cron-hentning (bruger-anmodet "forbedre webbutik integration") - se inc/shop.inc.php.
 #   POST webhook_shop.php?acc=<regnskab>&shop=<butik>          WooCommerce / Shopify sender deres egne ordre-webhooks hertil;
 #                                                               de godkendes med platformens HMAC-signatur (butikkens

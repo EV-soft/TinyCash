@@ -1,4 +1,4 @@
-<?php # /inc/shop_adapters/prestashop.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /inc/shop_adapters/prestashop.php v:1.3.2 d:2026-11-12 i:evs
 # Adapter "PrestaShop": TinyCash HENTER selv nye ordrer via PrestaShops Webservice-API (PrestaShop sender ikke
 # webhooks uden et ekstra modul). Opsætning i PrestaShop: Avanceret -> Webservice -> slå til, tilføj en nøgle med
 # GET-ret på orders, customers og addresses. I TinyCash: butikkens adresse (fx https://shop.dk) og nøglen.

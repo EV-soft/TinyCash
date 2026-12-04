@@ -1,18 +1,6 @@
-<?php # /export_saft.php v:1.3.0 d:2026-08-30 i:evs
-# SAF-T (Standard Audit File for Tax) eksport - erstatter den tidligere døde
-# knap i company_settings.php (se [[bugs-batch-12-review]]), som pegede på
-# en fil der aldrig blev bygget. Bygger et OECD SAF-T Financial 2.0-lignende
-# AuditFile: Header (firmastamdata), MasterFiles (kontoplan, kunder,
-# leverandører udledt af udgifternes frittekst-leverandørfelt) og
-# GeneralLedgerEntries (hver postering i journal+ledger for den valgte
-# periode, inkl. annullerede posteringer OG deres modposteringer - i
-# modsætning til en resultatopgørelse er formålet med et audit-file netop
-# at vise ALT der reelt blev bogført, ikke et nettoresultat). Samme
-# forbehold som annual_report.php: dette er en god-tro, funktionel eksport
-# af de reelle data, men er IKKE formelt valideret mod den officielle
-# SAF-T-XSD - kontrollér med din revisor/SKAT om en konkret indberetning
-# stiller krav ud over dette. Admin-only (samme niveau som balance_sheet.php/
-# annual_report.php - fuld regnskabsdata for hele perioden).
+<?php # /export_saft.php v:1.3.3 d:2026-11-30 i:evs
+# SAF-T Financial-eksport: firmastamdata, kontoplan, kunder, leverandører og alle posteringer i perioden (også
+# annullerede og deres modposteringer). God-tro-eksport, ikke formelt valideret mod den officielle XSD. Niveau 3.
 $rLev = 3;
 ob_start();
 require_once 'inc/auth.inc.php';
@@ -59,14 +47,14 @@ if (!$download) {
         require_once 'inc/saft_no.inc.php';
         htm_Note(lang('@Exports the chart of accounts, customers, suppliers, VAT codes and every posted general ledger entry for the selected year in the Norwegian SAF-T Financial format (version 1.30, Skatteetaten). Every account must have a grouping code from the business specification (næringsspesifikasjon).'), 'font-size:0.9em;');
         $unsure = count(array_filter(saft_no_mapping($conn), fn($m) => in_array($m['how'], ['near', 'type'], true)));
-        if ($unsure) echo '<p style="color:var(--color-warning); font-size:0.85em;"><i class="fa-solid fa-triangle-exclamation"></i> '
+        if ($unsure) echo '<p style="color:var(--text-warning); font-size:0.85em;"><i class="fa-solid fa-triangle-exclamation"></i> '
             . sprintf(lang('@%d accounts have only a suggested grouping code - check them under SAF-T mapping.'), $unsure) . '</p>';
         if (trim((string)setting('company_contact_person', '')) === '' || trim((string)setting('company_phone', '')) === '')
-            echo '<p style="color:var(--color-warning); font-size:0.85em;"><i class="fa-solid fa-triangle-exclamation"></i> ' . lang('@SAF-T needs a contact person and a phone number for the company (Company Settings).') . '</p>';
+            echo '<p style="color:var(--text-warning); font-size:0.85em;"><i class="fa-solid fa-triangle-exclamation"></i> ' . lang('@SAF-T needs a contact person and a phone number for the company (Company Settings).') . '</p>';
         htm_Button(icon: 'fa-sitemap', labl: '@SAF-T mapping', type: 'secondary', link: 'saft_no_mapping.php');
     } else {
     htm_Note(lang('@Exports the full chart of accounts, customers, suppliers and every posted general ledger entry for the selected year as an OECD SAF-T Financial (v2.0) style audit file.'), 'font-size:0.9em;');
-    echo '<p style="color:var(--color-warning); font-size:0.85em;"><i class="fa-solid fa-triangle-exclamation"></i> ' .
+    echo '<p style="color:var(--text-warning); font-size:0.85em;"><i class="fa-solid fa-triangle-exclamation"></i> ' .
         lang('@This is a good-faith export of your real data, not formally validated against the official SAF-T XSD. Check with your accountant/SKAT whether a specific submission requires more than this.') .
         '</p>';
     }
@@ -140,9 +128,8 @@ $x .= '  </Header>' . "\n";
 // --- MASTERFILES: KONTOPLAN ---
 $x .= '  <MasterFiles>' . "\n";
 $x .= '    <GeneralLedgerAccounts>' . "\n";
-// RETTET: kontoplanen manglede primo- og ultimosaldo pr. konto (OpeningDebit/CreditBalance, ClosingDebit/
-// CreditBalance) - de er obligatoriske i SAF-T Financial, og uden dem kan modtageren ikke afstemme filens
-// posteringer mod saldiene. Primo = alt før perioden, ultimo = alt til og med periodens slutning.
+// Primo- og ultimosaldo pr. konto (Opening/ClosingDebit/CreditBalance) er obligatoriske i SAF-T Financial.
+// Primo = alt før perioden, ultimo = alt til og med periodens slutning.
 $saft_ps = DB::escape($conn, $period_start);  $saft_pe = DB::escape($conn, $period_end);
 $saft_bal = [];
 $bres = DB::query($conn, "SELECT l.acc_id,
@@ -191,15 +178,8 @@ while ($res && ($c = DB::fetch_assoc($res))) {
 $x .= '    </Customers>' . "\n";
 
 // --- MASTERFILES: LEVERANDØRER ---
-// RETTET: denne kommentar (og hele nedenstående syntetiske SupplierID-udledning) beskrev en virkelighed der ikke
-// længere er sand efter leverandørmodulet (se db-setup/migrate_suppliers.php) - expenses HAR nu et rigtigt
-// leverandør-stamdata-katalog (supplier_id -> suppliers), med et ægte CVR-nummer og en stabil, permanent
-// SupplierID på tværs af eksporter (i modsætning til før, hvor ID'et blot var rækkefølgen af unikke navne på selve
-// eksporttidspunktet - kunne ændre sig fra én eksport til den næste, hvis nye leverandørnavne dukkede op imellem
-// dem). De ægte leverandører eksporteres først (med CVR/adresse/email, samme mønster som Customers ovenfor);
-// udgifter der stadig kun har det gamle frie tekstfelt (ingen supplier_id - enten et engangskøb uden en oprettet
-// leverandørpost, eller en installation uden leverandørmodulet kørt endnu) falder tilbage til den oprindelige
-// syntetiske liste, med NEGATIVE ID'er så de aldrig kan kollidere med et ægte supplier_id.
+// Rigtige leverandører (suppliers) eksporteres med deres faste id, CVR og adresse. Udgifter med kun et fritekstnavn
+// (ingen supplier_id) får et syntetisk id - NEGATIVT, så det aldrig kolliderer med et rigtigt.
 $x .= '    <Suppliers>' . "\n";
 $supplier_ids = []; // navn/id => SAF-T SupplierID, bruges til krydsreferencen nedenfor
 $has_supplier_table = db_has_table($conn, 'suppliers');
@@ -250,10 +230,7 @@ $sql = "SELECT j.jou_id, j.jou_date, j.jou_text, j.voucher_no, j.created_at, j.t
         ORDER BY j.jou_date ASC, j.jou_id ASC, l.led_id ASC";
 $res = DB::query($conn, $sql);
 
-// RETTET: $supplier_ids (bygget ovenfor til MasterFiles/Suppliers) blev aldrig faktisk brugt til at knytte en
-// GeneralLedgerEntries-transaktion til sin leverandør - de to sektioner stod helt urelaterede. En udgifts
-// bilagsnummer (voucher_no) er den fælles nøgle til dens journalpost, så et opslag herfra til leverandøren gør
-// krydsreferencen reel, hvor den kan afgøres.
+// Bilagsnummeret knytter en GeneralLedgerEntries-transaktion til sin leverandør.
 $voucher_to_supplier = [];
 $exp_cols = "voucher_no, supplier" . ($has_supplier_table ? ", supplier_id" : "");
 $exp_res = DB::query($conn, "SELECT $exp_cols FROM expenses WHERE voucher_no IS NOT NULL AND supplier IS NOT NULL AND supplier != ''");

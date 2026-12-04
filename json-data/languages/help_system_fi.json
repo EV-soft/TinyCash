@@ -1,80 +1,71 @@
 {
     "index.php": [
-        "<h3>Kojelaudan yleiskatsaus – Ohje<\/h3>",
-        "<p>Tervetuloa päävalvomoon. Tällä sivulla näkyvät reaaliaikaiset taloudelliset luvut ja keskeiset indikaattorit suoraan tietokannasta.<\/p>",
-        "<ul><li><strong>Tämän vuoden liikevaihto:<\/strong> Näyttää kuluvan kalenterivuoden aikana lopullisiksi vahvistettujen laskujen kumulatiivisen bruttomyynnin.<\/li><\/ul>",
-        "<li><strong>Maksamattomat laskut:<\/strong> Niiden laskujen kokonaismäärä, jotka on lähetetty mutta jotka odottavat tällä hetkellä maksua.<\/li>",
-        "<li><strong>Varastotilannehälytys:<\/strong> Näyttää niiden tuotteiden lukumäärän, joiden nykyinen varastotaso on laskenut määritetyn varmuusvaraston vähimmäismäärän tasolle tai sen alle. Jos lukumäärä on suurempi kuin nolla, widget vaihtaa väriä varoitukseksi.<\/li>",
-        "<li><strong>Asiakkaiden kokonaismäärä:<\/strong> Järjestelmään rekisteröityjen yksilöllisten asiakasprofiilien kokonaismäärä.<\/li>",
-        "<p>Voit tarkastella tietoja <em>Viimeisimmät laskut<\/em> -luettelosta tai muokata laskua suoraan napsauttamalla sen viitenumeroa. Pikatoimintopaneeli tarjoaa nopeita pikakuvakkeita tietueiden luomiseen ilman päävalikkoa.<\/p>"
+        "<h3>Yleiskatsauksen ohje<\/h3>",
+        "<p>Ohjaamosi: tunnusluvut, tehtävälista ja kolme kaaviota, jotka perustuvat kirjattuun kirjanpitoon.<\/p>",
+        "<ul><li><strong>Myynti yhteensä \/ Kulut yhteensä:<\/strong> kaikkien tulo- ja kulutilien saldo pääkirjassa (tilinpäätöskirjaus jätetään pois) - samat luvut kuin tuloslaskelmassa.<\/li><li><strong>Nettotulos:<\/strong> myynti miinus kulut - vihreä voitolla, punainen tappiolla.<\/li><li><strong>Omat tehtävät:<\/strong> mikä odottaa sinua nyt: luonnokset, täsmäyttämättömät pankkirivit, erääntyneet laskut, 7 päivän sisällä erääntyvät ostolaskut, seurattavat tarjoukset, vähäinen varasto, asiakkaat ilman sähköpostia, lähestyvä ALV-määräaika, budjetin ylittävät tilit ja jäljessä olevat toistuvat mallit. Napsauta riviä siirtyäksesi sinne.<\/li><\/ul>",
+        "<p>Esittelyluvut näytetään vain, kun pääkirja on täysin tyhjä (uusi asennus), ja ne on merkitty selvästi.<\/p>",
+        "<ul><li><strong>Saldon kehitys:<\/strong> pankki- ja kassatilien kirjattu saldo valitulla jaksolla (1\/3\/6\/12 kuukautta) tähän päivään asti.<\/li><li><strong>Taloudellinen kehitys:<\/strong> kirjatut tuotot ja kulut jaksoittain valitulla aikavälillä.<\/li><li><strong>Kassavirtaennuste (seuraavat 4 viikkoa):<\/strong> odotetut tulot (avoimet laskut eräpäivän mukaan) ja menot (maksamattomat kirjatut ostolaskut eräpäivän mukaan) - erääntyneet, tämä viikko, viikot 2-4 ja myöhemmin.<\/li><\/ul>"
     ],
     "sales_hub.php": [
-        "<h3>Myyntikeskus ja laskujen hallinta<\/h3>",
-        "<p>Tämän keskusmoduulin avulla voit seurata, suodattaa ja hallinnoida kaikkia asiakaskirjanpitoa ja myyntiasiakirjoja.<\/p>",
-        "<ul><li><strong>Laskurekisteri:<\/strong> Näyttää hakutoiminnolla varustetun luettelon kaikista luoduista laskuista, mukaan lukien laskunumerot, laskun päivämäärät, asiakkaiden nimet sekä kokonaissummat arvonlisäverolla.<\/li><\/ul>",
-        "<li><strong>Tilan seuranta:<\/strong> Laskut luokitellaan niiden käsittelyvaiheen mukaan: <em>Luonnos<\/em> (muokattavissa, ei vielä lähetetty), <em>Lähetetty<\/em> (avoin ja maksua odottava) ja <em>Maksettu<\/em> (maksettu).<\/li>",
-        "<li><strong>Käytännölliset pikatoiminnot:<\/strong> Avaa muokkausnäkymä napsauttamalla mitä tahansa laskuriviä tai -numeroa. Pääsäätimien avulla voit luoda uuden laskun, viedä tietoja tai laatia hyvityslaskun palautuksia varten.<\/li>",
-        "<p>Käytä taulukon yläpuolella olevia hakukriteereitä, jotta voit nopeasti rajata tuloksia tiettyjen ajanjaksojen, asiakastunnusten tai maksutilanteiden mukaan.<\/p>"
+        "<h3>Myynnin yleiskatsaus &amp; laskujen hallinta<\/h3>",
+        "<p>Tässä keskeisessä moduulissa seuraat, suodatat ja hallitset kaikkia asiakaslaskuja ja myyntiasiakirjoja.<\/p>",
+        "<ul><li><strong>Laskurekisteri:<\/strong> haettava luettelo kaikista laskuista, jossa laskunumero, päivämäärä, asiakas ja kokonaissumma sis. ALV.<\/li>",
+        "<li><strong>Tila:<\/strong> laskuilla on tila: <em>Luonnos<\/em> (muokattava, ei vielä lähetetty), <em>Lähetetty<\/em> (avoin, odottaa maksua) ja <em>Maksettu<\/em> (suoritettu).<\/li>",
+        "<li><strong>Pikavalinnat:<\/strong> napsauta laskuriviä tai -numeroa avataksesi muokkaimen. Painikkeilla luot uuden laskun, viet tietoja tai teet hyvityslaskun.<\/li><\/ul>",
+        "<p>Rajaa taulukon yläpuolella olevilla hakukentillä ajanjakson, asiakkaan tai maksun tilan mukaan.<\/p>",
+        "<p><strong>Muut tilat:<\/strong> lasku voi olla myös <em>Mitätöity<\/em> (ei koskaan peritty) tai <em>Hyvitetty<\/em> (siitä on tehty hyvityslasku) - nämä eivät näy suodattimina vaan merkintöinä laskussa.<\/p>",
+        "<p><strong>Osamaksut:<\/strong> lähetetty lasku, johon on saatu osamaksu (kirjattu pankin täsmäytyksessä), näyttää jäljellä olevan summan pienellä rivillä ”Jäljellä:” summan alla.<\/p>"
     ],
     "invoice_edit.php": [
-        "Täällä voit luoda tai muokata asiakkaillesi lähetettäviä laskuja.",
-        "Valitse asiakas luettelosta, jotta voit luoda uuden laskun.",
-        "Syötä oikea laskun päivämäärä ja eräpäivä.",
-        "Valitse tuote avattavasta valikosta lisätäksesi sen riville.",
-        "Järjestelmä hakee hinnan ja arvonlisäverokannan automaattisesti tietokannasta.",
-        "Määrää ja hintaa voi muokata manuaalisesti jokaisella rivillä erikseen.",
-        "Välisumma, arvonlisävero ja loppusumma lasketaan automaattisesti alareunassa.",
-        "Sisäiset huomautukset eivät näy asiakkaan tulostetussa laskussa.",
-        "Muista napsauttaa Tallenna lasku, jotta muutokset tallentuvat turvallisesti."
+        "<h3>Ohje laskujen luontiin ja muokkaukseen<\/h3>",
+        "<p>Tässä luot tai muokkaat asiakkaidesi laskuja:<\/p>",
+        "<ul><li>Valitse asiakas luettelosta aloittaaksesi uuden laskun.<\/li>",
+        "<li>Anna laskun päivämäärä ja eräpäivä.<\/li>",
+        "<li>Valitse tuote luettelosta lisätäksesi sen riville.<\/li>",
+        "<li>Hinta ja ALV-kanta haetaan automaattisesti tietokannasta.<\/li>",
+        "<li>Määrää ja hintaa voi muuttaa käsin jokaisella rivillä.<\/li>",
+        "<li>Välisumma, ALV ja loppusumma lasketaan automaattisesti alhaalla.<\/li>",
+        "<li>Sisäiset muistiinpanot eivät näy asiakkaan laskussa.<\/li>",
+        "<li>Tallenna muutokset napsauttamalla <strong>Tallenna lasku<\/strong>.<\/li><\/ul>",
+        "<p><strong>Ulkomainen valuutta:<\/strong> jos valuuttamoduuli on käytössä, voit laskuttaa ulkomaisessa valuutassa vaihtokurssilla - lasku näkyy siinä valuutassa, mutta kirjanpito muuntaa ja kirjaa perusvaluutassa.<\/p>"
     ],
     "setup_chart.php": [
-        "<h3>Tilinpäätösrakenteen määrittäminen ja asennus – Turvallisuusohjeet<\/h3>",
-        "<p>Tämä alustustyötila huolehtii tapahtumien seurantaa varten tarvittavien ensisijaisten tilikarttamallien valinnasta, tarkistuksesta ja tietokannan luomisesta.<\/p>",
-        "<ul><li><strong>Mallivaihtoehdot:<\/strong> Voit valita kolmesta eri mallista: <em>Yksinkertainen<\/em> (sopii erinomaisesti freelancereille ja palveluyrityksille, joilla ei ole varastoa), <em>Vakiomalli<\/em> (sopii pienyrityksille, joissa tarvitaan tavanomaista arvonlisäveron, ajoneuvojen ja hallinnollisten tietojen seurantaa) sekä <em>Laajennettu<\/em> (kattava malli yritysrakenteille, joissa on työntekijöitä, poistoja ja rahoitusvaroja).<\/li><\/ul>",
-        "<li><strong>Toteutusta edeltävä käyttöasteen arviointi:<\/strong> Ennen oikaisujen käsittelyä rutiini suorittaa erillisen rivien laskentakyselyn (<em>COUNT(*)<\/em>) kohdetilitaulukkoon. Jos järjestelmä havaitsee olemassa olevia profiilitietojonoja, asennuskytkin lukittuu automaattisesti tietojen pysyvyyden takaamiseksi.<\/li>",
-        "<li><strong>Tuhoavat taulukon tyhjennysraja-arvot:<\/strong> Kun puhdas kirjanpitojärjestelmä alustetaan, tietokantaliittymä poistaa olemassa olevat rakenteet tyhjennyskomennolla (<em>TRUNCATE<\/em>). Tämä nollaa avainseurantamatriisit kokonaan ennen kirjausten aloittamista.<\/li>",
-        "<li><strong>Parametrisoitu eräpäivitysmatriisi:<\/strong> Lähdetietolohkoista (<em>coa_*.json<\/em>) jäsennetyt taulukkorivit kootaan standardoitujen tietokantarakenteiden avulla (<em>mysqli_prepare<\/em>). Rutiini sitoo kokonaislukutunnisteet, nimimerkkijonot ja veroluokat siististi toisiinsa tyyppimuunnoksista johtuvien poikkeusten välttämiseksi.<\/li>",
-        "<li><strong>Valtion sieppauksen lukitus (kaksoisavaimella):<\/strong> Kun taulukon luominen on onnistunut, erillinen seurantajärjestelmä tallentaa käyttöönottotilan merkin asetusjoukkoon. Alustamisprosessi liittää mukaan pysyvän vahvistuslipun, joka varmistaa, että tulevat käynnistykset ohjaavat käyttäjät suoraan konfiguraatiorakenteen ohi.<\/li>",
-        "<li><strong>Asynkroninen DOM-esikatselun synkronointi:<\/strong> Valitut tietokantarakenteet siirretään välittömästi asiakaspuolen muistiin jatkuvasti toimivien tietojen jäsentämisskriptien (<em>json_encode<\/em>) avulla. Interaktiiviset toiminnot muokkaavat mallilohkoja dynaamisesti, jolloin taulukoiden näkymiä päivitetään ja tyyppimerkintöjä mukautetaan siististi koko käyttöliittymässä ilman, että sivua tarvitsee päivittää.<\/li>",
-        "<p>Tarkista kirjanpitomallien asetukset huolellisesti ennen niiden käyttöönottoa, sillä mallin alustaminen tyhjentää tyhjät kohdetabelit ja luo pysyvän seurantarakenteen.<\/p>"
+        "<h3>Tilikartan käyttöönotto<\/h3>",
+        "<p>Valitse tilikartta uudelle kirjanpidolle - tai selaa tanskalaista vakiotilikarttaa milloin tahansa.<\/p>",
+        "<ul><li><strong>Neljä vaihtoehtoa:<\/strong> virallinen vakiotilikartta 2026 (Tanskan Erhvervsstyrelsen, suositeltu) ja kolme mallia - Yksinkertainen, Perinteinen ja Laajennettu - jotka ovat valikoimia vakiotilikartasta samoilla numeroilla ja nimillä.<\/li><li><strong>Esikatselu:<\/strong> hae, suodata tilityypin mukaan väripainikkeilla, lajittele napsauttamalla saraketta ja katso, mitkä vakiotilit vastaavat käyttämiäsi tilejä (✓ numeron jälkeen).<\/li><li><strong>Ristiriidat:<\/strong> jos jokin omista tileistäsi käyttää vakionumeroa, se merkitään ratkaisuehdotuksen kanssa - ratkaisu valitaan sivulla Vaihda vakiotilikarttaan.<\/li><li><strong>Asennus:<\/strong> mahdollinen vain tyhjään tilikarttaan. Yrityksen asetusten kirjaustilit ja ALV-koodit asetetaan valitun kartan tileille.<\/li><\/ul>"
     ],
     "customer_edit.php": [
-        "<h3>Asiakashallinnan ohjeet<\/h3>",
-        "<p>Tällä sivulla voit luoda uuden asiakasprofiilin tai päivittää tietokannassasi olevan olemassa olevan asiakkaan tietoja.<\/p>",
-        "<ul><li><strong>Pakolliset tiedot:<\/strong> <em>Asiakkaan nimi<\/em> on pakollinen tieto profiilin tallentamiseksi. Kaikki muut tiedot ovat vapaaehtoisia, mutta niiden antamista suositellaan laskutuksen tarkkuuden varmistamiseksi.<\/li><\/ul>",
-        "<li><strong>Yritystiedot:<\/strong> Syöttämällä <em>CVR<\/em>-numeron (yritysrekisterinumero) ja nimeämällä <em>yhteys<\/em>henkilön varmistat, että talousasiakirjat tulostuvat ammattimaisesti ja oikeassa muodossa.<\/li>",
-        "<li><strong>Maksuehdot:<\/strong> <em>Maksupäivät<\/em>-kenttä määrittää tämän asiakkaan oletusarvoisen maksuaikavälin (oletusarvo 8 päivää). Kun luot uuden laskun tälle asiakkaalle, eräpäivä mukautuu automaattisesti tämän arvon perusteella.<\/li>",
-        "<li><strong>Sisäiset huomautukset:<\/strong> <em>Huomautukset<\/em>-kenttä on tarkoitettu yksinomaan sisäiseen seurantaan ja hallinnointiin. Tähän kirjoitetut tiedot eivät näy asiakkaan tulostetuissa laskuissa.<\/li>",
-        "<p>Napsauta <strong>Tallenna muutokset<\/strong> -painiketta tallentaaksesi muutokset turvallisesti. Palaa Sales Hubiin <strong>Takaisin<\/strong>-painikkeella muuttamatta tietoja.<\/p>"
+        "<h3>Ohje: asiakkaiden hallinta<\/h3>",
+        "<p>Tällä sivulla luot uuden asiakkaan tai päivität olemassa olevan asiakkaan tiedot.<\/p>",
+        "<ul><li><strong>Pakolliset tiedot:<\/strong> <em>asiakkaan nimi<\/em> vaaditaan tallennukseen. Muut tiedot ovat vapaaehtoisia, mutta suositeltavia oikean laskutuksen kannalta.<\/li>",
+        "<li><strong>Yrityksen tiedot:<\/strong> <em>CVR<\/em>-numero (yrityksen rekisterinumero) ja <em>yhteyshenkilö<\/em> takaavat asiakirjoille oikean, ammattimaisen ulkoasun.<\/li>",
+        "<li><strong>Maksuehdot:<\/strong> kenttä <em>Maksupäivät<\/em> määrittää tämän asiakkaan oletusmaksuajan (oletuksena 8 päivää). Kun teet asiakkaalle uuden laskun, eräpäivä mukautuu tähän arvoon automaattisesti.<\/li>",
+        "<li><strong>Sisäiset muistiinpanot:<\/strong> kenttä <em>Muistiinpanot<\/em> on vain sisäiseen käyttöön. Mitä tähän kirjoitat, ei koskaan näy asiakkaan tulostetuissa laskuissa.<\/li><\/ul>",
+        "<p>Napsauta <strong>Tallenna muutokset<\/strong> tallentaaksesi. <strong>Takaisin<\/strong> palaa myyntiin muuttamatta mitään.<\/p>",
+        "<p><strong>Asiakkaan poistaminen:<\/strong> asiakasta, johon on liitetty laskuja tai projekteja, ei voi poistaa; poista tai siirrä ne ensin.<\/p>"
     ],
     "bank_import_step1.php": [
-        "<h3>Ohjeet tiliotteen tuontiin<\/h3>",
-        "<p>Tämän moduulin avulla voit tuoda pankkitapahtumat pankistasi tavallisen CSV-tiedoston avulla ilman, että sinun tarvitsee kirjata niitä manuaalisesti kirjanpitoon.<\/p>",
-        "<ul><li><strong>Lataa tallennettu profiili:<\/strong> Jos tuot tietoja usein samasta pankista, voit valita avattavasta valikosta aiemmin tallennetun profiilin, jolloin mukautetut sarakemääritykset palautuvat välittömästi.<\/li><\/ul>",
-        "<li><strong>Tietojen esikatselu ja erottimien automaattinen tunnistus:<\/strong> Kun lataat CSV-tiedoston, näyttöön tulee 6 rivin näyte. Järjestelmä tunnistaa automaattisesti, käytetäänkö tiedostossa erottimina puolipisteitä (;) vai pilkkuja (,), ja nimeää sarakkeet sarakkeeksi <em>1, sarakkeeksi 2<\/em> jne.<\/li>",
-        "<li><strong>Sarakkeiden kohdistuskentät:<\/strong> Ilmoita tarkat sarakkeenumerot, joissa tietosi sijaitsevat. Moottori yrittää täyttää nämä kentät automaattisesti analysoimalla otsikoista sanoja kuten <em>Date\/Dato<\/em>, <em>Text\/Tekst<\/em> tai <em>Amount\/Beløb<\/em>.<\/li>",
-        "<li><strong>Ohita rivit:<\/strong> Useimmissa pankkitiedostoissa on yläreunassa otsikkorivi tai metatietoja. Aseta tämä arvoksi 1 (tai suuremmaksi), jotta tuontimoottori ei tulkitse tekstiotsikoita talouskirjauksiksi.<\/li>",
-        "<li><strong>Tallenna asetteluprofiili:<\/strong> Jotta sarakkeita ei tarvitse määrittää manuaalisesti seuraavalla kerralla, kirjoita pankin nimi kohtaan <em>Tallenna profiilina<\/em> ja tallenna asetukset napsauttamalla levykekuvaketta (💾).<\/li>",
-        "<p>Tarkista asetuksesi huolellisesti esikatselutaulukon avulla ja napsauta sitten <strong>”Viimeistele tuonti”<\/strong> siirtääksesi jäsennellyt tiedot käsittelyympäristöön.<\/p>"
+        "<h3>Tiliotteiden tuonnin ohje<\/h3>",
+        "<p>Tällä moduulilla tuot pankkitapahtumat tavallisesta CSV-tiedostosta ilman käsin kirjaamista.<\/p>",
+        "<ul><li><strong>Lataa tallennettu profiili:<\/strong> jos tuot usein samasta pankista, valitse tallennettu profiili palauttaaksesi sarakemäärityksesi heti.<\/li>",
+        "<li><strong>Esikatselu &amp; erotin:<\/strong> latauksen jälkeen näet 6 rivin näytteen. Järjestelmä tunnistaa erottimeksi puolipisteen (;) tai pilkun (,) ja nimeää sarakkeet <em>Sar. 1, Sar. 2<\/em> jne.<\/li>",
+        "<li><strong>Sarakkeiden määritys:<\/strong> anna tietojasi sisältävien sarakkeiden numerot. Kentät esitäytetään otsikoista kuten <em>Date\/Päivä<\/em>, <em>Text\/Selite<\/em> tai <em>Amount\/Summa<\/em>.<\/li>",
+        "<li><strong>Ohitettavat rivit:<\/strong> useimmissa pankkitiedostoissa on alussa otsikkorivi. Aseta 1 (tai enemmän), jotta otsikoita ei lueta tapahtumiksi.<\/li>",
+        "<li><strong>Tallenna profiili:<\/strong> jotta sinun ei tarvitse määrittää sarakkeita uudelleen, kirjoita pankin nimi kohtaan <em>Tallenna profiilina<\/em> ja napsauta levykekuvaketta (💾).<\/li><\/ul>",
+        "<p>Tarkista asetukset huolella esikatselua vasten ja napsauta sitten <strong>Viimeistele tuonti<\/strong>.<\/p>",
+        "<p><strong>Tuonnin jälkeen:<\/strong> siirryt pankin täsmäytykseen, jossa jokainen rivi kohdistetaan laskuun tai luokitellaan kuluksi.<\/p>"
     ],
     "reconcile_list.php": [
-        "<h3>Ohjeet pankkitilien täsmäytykseen<\/h3>",
-        "<p>Tämän työtilan avulla voit täsmäyttää tuodut tiliotteen rivit maksamattomiin myyntilaskuihin tai kohdistaa toimintakulut nopeasti oikeille kirjanpitotileille.<\/p>",
-        "<ul><li><strong>Vihreät summat (saapuvat maksut):<\/strong> Nämä rivit kuvaavat asiakkaiden maksuja. Järjestelmä etsii automaattisesti järjestelmästäsi maksamattomia laskuja, joiden kokonaissumma on sama. Jos täsmälleen vastaava lasku löytyy, laskun pudotusvalikko korostetaan <span style='color:#2ecc71; font-weight:bold;'>vihreällä<\/span> ja valitaan valmiiksi puolestasi.<\/li><\/ul>",
-        "<li><strong>Palkkioiden laskeminen (⚡ Palkkio):<\/strong> Jos maksu on peräisin maksuportaalista (esim. Stripe, MobilePay), napsauta <em>⚡ Palkkio<\/em> -linkkiä. Tämä laskee käsittelypalkkiot dynaamisesti ja kirjaa ne suoraan valitsemallesi palkkiotilille käyttäen ennalta määritettyjä kiinteitä, suhteellisia tai yhdistettyjä laskentamalleja.<\/li>",
-        "<li><strong>Punaiset summat (menot):<\/strong> Nämä ovat korttimaksuja, toimittajille suoritettuja maksuja tai tilisiirtoja. Valitse avattavasta luettelosta sopiva kulu- tai omaisuustili, jotta voit luokitella kirjauksen.<\/li>",
-        "<li><strong>Tietokantatoiminnot vahvistuksen jälkeen:<\/strong> Kun napsautat <strong>OK<\/strong>, sovellus suorittaa kolmivaiheisen kaksoiskirjausprosessin: päiväkirjaan annetaan yksilöllinen seurantatunnus, vastaavat taseen rivit lisätään pääkirjaan ja väliaikainen rivi merkitään lopullisesti käsitellyksi.<\/li>",
-        "<li><strong>Tietueiden poistaminen:<\/strong> Napsauta roskakorikuvaketta (🗑️) poistaaksesi yksittäisiä väliaikaisia rivejä, jotka eivät kuulu kirjanpitotileihisi.<\/li>",
-        "<p>Tarkista jokainen tapahtumarivi huolellisesti. Kun olet tarkistanut tiedot, paina vihreää toimintopainiketta, jotta tiedot käsitellään turvallisesti ja kirjataan lopullisesti kirjanpitoon.<\/p>"
-    ],
-    "settings_fees.php": [
-        "<h3>Maksusääntöjen määrittämisen ohjeet<\/h3>",
-        "<p>Tämän hallintapaneelin avulla voit automatisoida ulkoisten maksuportaalien tai kauppiaspalveluiden (kuten Stripe, MobilePay tai PayPal) perimien käsittelymaksujen laskennan.<\/p>",
-        "<ul><li><strong>Lähteen nimi:<\/strong> Määritä maksupalveluntarjoajan yksilöllinen tunniste (esim. <em>stripe<\/em>). Tämä arvo vastaa tapahtuman tuontilähteen tunnistetta, kun rivejä käsitellään täsmäytysjärjestelmässä.<\/li><\/ul>",
-        "<li><strong>Laskentamallit:<\/strong> Valitse, miten maksut lasketaan: <ul><li><em>Kiinteä summa:<\/em> Vähennetään kiinteä summa jokaiselta tapahtumariviltä volyymista riippumatta.<\/li><li><em>Prosenttiosuus:<\/em> Vähennetään vaihteleva prosenttiosuus, joka perustuu yksinomaan bruttosummaan.<\/li><li><em>Sekamalli:<\/em> Yhdistää kiinteät osat ja dynaamiset prosenttiosuudet, mikä takaa erittäin tarkan tapahtumien kartoituksen.<\/li><\/ul><\/li>",
-        "<li><strong>Korko- ja kiinteäkorkokentät:<\/strong> Syötä matemaattisissa laskentamalleissa käytettävät dynaamiset muuttujat. Prosenttikorkojen osalta muotoile summa tavallisina desimaalilukuina (esim. syötä <em>0,014<\/em>, jos haluat määrittää 1,4 %:n käsittelymallin). Kiinteiden korotusten osalta määritä tarkka numeerinen hinta-arvo suoraan (esim. 1,00).<\/li>",
-        "<li><strong>Aktiivisten sääntöjen hallinta:<\/strong> Alemmassa paneelissa näkyy täydellinen luettelo nykyisessä moottori-instanssissasi aktiivisista määritetyistä asetuksista. Napsauta roskakorikuvaketta (🗑️), jos haluat poistaa tarpeettomat säännöt pysyvästi järjestelmän pääasetuksista.<\/li>",
-        "<p>Napsauta <strong>Tallenna sääntö,<\/strong> jotta muutokset tallennetaan välittömästi. Kun säännöt on tallennettu, ne ovat heti käytettävissä reaaliaikaisessa täsmäytystyötilassasi salamakuvakkeen kautta.<\/p>"
+        "<h3>Pankin täsmäytyksen ohje<\/h3>",
+        "<p>Tässä kohdistat tuodut pankkirivit avoimiin myyntilaskuihin tai kirjaat kulut nopeasti oikealle tilille.<\/p>",
+        "<ul><li><strong>Vihreät summat (tulot):<\/strong> asiakkaiden maksut. Järjestelmä etsii avoimia laskuja, joiden summa on täsmälleen sama. Osuman löytyessä laskuluettelo korostetaan <span style='color:#2ecc71; font-weight:bold;'>vihreällä<\/span> ja valitaan valmiiksi.<\/li>",
+        "<li><strong>Kulut (⚡ Kulu):<\/strong> jos maksu tulee maksupalvelusta (esim. Stripe, MobilePay), napsauta <em>⚡ Kulu<\/em>. Kulu lasketaan sääntöjesi mukaan (kiinteä, prosentuaalinen tai yhdistelmä) ja kirjataan kulutilillesi.<\/li>",
+        "<li><strong>Punaiset summat (menot):<\/strong> korttiostot, toimittajamaksut tai siirrot. Valitse sopiva kulu- tai omaisuustili.<\/li>",
+        "<li><strong>Vahvistettaessa:<\/strong> <strong>OK<\/strong>-napsautus luo kahdenkertaisen kirjauksen: merkinnän <em>päiväkirjaan<\/em>, täsmäävät rivit <em>pääkirjaan<\/em>, ja pankkirivi merkitään käsitellyksi.<\/li>",
+        "<li><strong>Hylkääminen:<\/strong> roskakorikuvakkeella (🗑️) poistat pankkirivit, jotka eivät kuulu kirjanpitoon.<\/li><\/ul>",
+        "<p>Tarkista jokainen rivi huolella ja vie se kirjanpitoon vihreällä painikkeella.<\/p>",
+        "<p><strong>Kauden lukitus:<\/strong> lukituspäivää (yrityksen asetukset tai tilikauden sulkeminen) edeltäviä tapahtumia ei voi täsmäyttää - suljetut kaudet on suojattu.<\/p>",
+        "<p><strong>Osamaksut:<\/strong> jos pankin summa on pienempi kuin laskun summa, se kirjataan osamaksuksi - lasku pysyy tilassa ”lähetetty” ja sen jäljellä oleva summa (luettelossa) pienenee. Kun maksut kattavat koko summan, lasku muuttuu automaattisesti tilaan ”maksettu”.<\/p>"
     ],
     "inventory_status.php": [
         "<h3>Varastotilanteen ohjeet<\/h3>",
@@ -87,13 +78,10 @@
         "<p>Tarkista tuotetietorivit säännöllisesti varmistaaksesi, että aktiiviset varastosaldot ovat täysin yhdenmukaiset fyysisten varojen seurantaprosessien kanssa.<\/p>"
     ],
     "product_edit.php": [
-        "<h3>Tuote- ja varastonhallinnan ohjeet<\/h3>",
-        "<p>Tämän lomakkeen avulla voit luoda uuden tuotteen tai päivittää olemassa olevan tuotetietueen tietoja, hintoja ja varastorajoja.<\/p>",
-        "<ul><li><strong>Myyntihinta ja nettosumma:<\/strong> Syötä perusmyyntihinta ilman arvonlisäveroa. Järjestelmä tunnistaa automaattisesti sekä pilkulla (,) että pisteellä (.) erotetut merkinnät ja muodostaa niistä siistit tietueet.<\/li><\/ul>",
-        "<li><strong>Tulotilien kohdistus:<\/strong> Valitse tilikartastasi sopiva liikevaihtoluokka. Tämä avattava valikko rajoittaa valinnan koskemaan yksinomaan tulotilejä. Tilin muuttaminen säätää arvonlisäverolaskelmia dynaamisesti tilin voimassa olevan veroluokan perusteella.<\/li>",
-        "<li><strong>Dynaaminen bruttomääräinen hinnoittelu (hinta sis. alv):<\/strong> Alareunassa oleva yhteenvetopaneeli laskee ja näyttää asiakkaan lopullisen vähittäishinnan reaaliajassa. Se laskee syöttämäsi nettomäärän valitun tulotilin integroidun verokannan perusteella.<\/li>",
-        "<li><strong>Varastoseuranta ja varoitusrajat:<\/strong> <ul><li><em>Varastossa:<\/em> Määrittää varastossasi tällä hetkellä käytettävissä olevan fyysisen määrän.<\/li><li><em>Vähimmäistaso:<\/em> Asettaa kriittisen varastorajan. Kun nykyinen varastosi laskee tähän tasoon tai sen alle, automaattiset varoitusilmaisimet aktivoituvat hallintapaneelissasi ilmoittaakseen täydennystarpeesta.<\/li><\/ul><\/li>",
-        "<p>Napsauta <strong>Tallenna muutokset<\/strong> tai <strong>Luo tuote<\/strong>, jotta konfiguraatiotiedot lähetetään keskusprosessointimoduuliin. Peruuta muutokset ja palaa turvallisesti päävarastokäyttöliittymään <strong>Peruuta<\/strong>-painikkeella.<\/p>"
+        "<h3>Tuotteiden &amp; varaston ohje<\/h3>",
+        "<p>Tällä lomakkeella luot uuden tuotteen tai muutat olemassa olevan tuotteen tietoja, hintoja ja varastorajoja.<\/p>",
+        "<ul><li><strong>Myyntihinta veroton:<\/strong> anna myyntihinta ilman ALV:tä. Sekä pilkku (,) että piste (.) tunnistetaan automaattisesti.<\/li><li><strong>Tili:<\/strong> valitse tilikartasta tili, jolle tuotteen myynti kirjataan. ALV-koodillinen tili määrää tuotteen ALV-kannan.<\/li><li><strong>Verollinen hinta:<\/strong> alempi paneeli laskee reaaliajassa asiakkaan lopullisen hinnan verottomasta hinnasta ja valitun tilin ALV-kannasta.<\/li><li><strong>Saldo &amp; varoitusrajat:<\/strong> <ul><li><em>Varastossa:<\/em> tämänhetkinen fyysinen määrä.<\/li><li><em>Vähimmäistaso:<\/em> kriittinen raja - kun saldo saavuttaa sen tai alittaa sen, koontinäyttöön tulee varoituksia.<\/li><\/ul><\/li><\/ul>",
+        "<p>Napsauta <strong>Tallenna muutokset<\/strong> tai <strong>Luo tuote<\/strong>. <strong>Peruuta<\/strong> hylkää muutokset ja palaa varaston yleiskatsaukseen.<\/p>"
     ],
     "expense_list.php": [
         "<h3>Kulujen yleiskatsaus – Ohje<\/h3>",
@@ -104,60 +92,35 @@
         "<li><strong>Toimintorivi:<\/strong> Käytä toimintopainikkeita kohteiden muokkaamiseen tai poistamiseen. Roskakorikuvaketta napsauttamalla avautuu turvallisuustarkistusilmoitus, ennen kuin poistotoimenpide viedään läpi tietokoneen sisällä.<\/li>",
         "<p>Tarkista tämä seurantaruudukko säännöllisesti varmistaaksesi, että kirjanpitotodisteesi ovat täydelliset, tilit on kohdistettu oikein ja menot vastaavat kassamenojasi.<\/p>"
     ],
-    "expense_edit.php": [
-        "<h3>Ohjeet kulujen kirjaamiseen<\/h3>",
-        "<p>Tällä näytöllä voit kirjata tai muokata toimintakuluja. Voit käyttää vasemmalla olevaa jaetun näytön Document Depot -toimintoa tiedostojen katseluun ja liittämiseen kirjoittaessasi.<\/p>",
-        "<ul><li><strong>Kuitin numero (Kuitin nro):<\/strong> Kirjoita laskun tai kuitin viitenumero (bilagsnummer). Tämä yhdistää fyysisen tai digitaalisen asiakirja-arkistosi kirjanpitomerkintään. Jos kenttä jätetään tyhjäksi, se jää tyhjäksi.<\/li><\/ul>",
-        "<li><strong>Document Depot -työnkulku:<\/strong> Napsauta mitä tahansa tiedostoa vasemmassa sarakkeessa avataksesi reaaliaikaisen, vieritettävän esikatselun. Napsauta <em>Tilknyt<\/em> (Liitä)-painiketta liittääksesi kyseisen asiakirjan tähän kulutietueeseen.<\/li>",
-        "<li><strong>Perinteinen tiedostojen lähetys:<\/strong> Jos tiedostoa ei ole tallennettu tallennustilaasi, voit silti käyttää lomakkeen alaosassa olevaa perinteistä tiedostovalitsinta ja ladata asiakirjan suoraan tietokoneeltasi.<\/li>",
-        "<p>Kun olet napsauttanut Tallenna-painiketta, järjestelmä kopioi tiedoston automaattisesti pysyvään latausarkistoosi, tyhjentää lähdekansion ja luo tasoituskirjaukset.<\/p>"
-    ],
     "ledger_view.php": [
-        "<h3>Pääkirjan ohjeet<\/h3>",
-        "<p>Tämä näyttö tarjoaa kirjausketjun koko taloudellisesta toiminnastasi ja esittää raakamuotoiset tapahtumatiedot ryhmiteltynä suoraan operatiivisten lokimerkintöjen mukaan.<\/p>",
-        "<ul><li><strong>Kirjanpitotapahtuman numero (#):<\/strong> Kirjanpitotiedot tallennetaan kaksoiskirjanpidon periaatteiden mukaisesti. Useat rivit, joilla on sama yksilöllinen <em>kirjanpitotapahtuman numero,<\/em> kuuluvat täsmälleen samaan kirjanpitotapahtumasarjaan.<\/li><\/ul>",
-        "<li><strong>Todistusviite (todistusnumero):<\/strong> Kirjoita laskun tai kuitin numero. Tämä yhdistää fyysisen asiakirja-arkistosi järjestelmään. Jos kenttä jätetään tyhjäksi, tapahtuma kirjataan ilman ulkoista todistusviitettä.<\/li>",
-        "<li><strong>Veloitus- ja hyvityssäännöt:<\/strong> <ul><li><em>Veloitus (+):<\/em> Esitetään vihreällä, edustaa saapuvia varojen muutoksia tai toimintakustannuksia.<\/li><li><em>Luotto (-):<\/em> Esitetään <span style='color:red; font-weight:bold;'>punaisella<\/span>, ja se kuvaa varojen vähenemistä, oman pääoman muutoksia tai liikevaihdon vaihtumista.<\/li><\/ul><\/li>",
-        "<li><strong>Ketjumuotoiset poistot:<\/strong> roskakorikuvake (🗑️) sijaitsee yksinomaan päiväkirjapaketin otsikkorivillä. Tätä napsauttamalla käynnistyy suojattu palautusskripti tietokantatapahtumakehyksen sisällä, joka poistaa turvallisesti rakenteellisen päiväkirjamerkinnän ja kaikki siihen liittyvät <em>pääkirjan<\/em> taseen tasausrivit samanaikaisesti.<\/li>",
-        "<p>Tämän taulukon avulla voit jäljittää kirjanpidollisia poikkeamia, tarkistaa kirjauserien taseen ja varmistaa, että koko kaksoiskirjanpitokirjanpitosi on läpinäkyvästi tarkastettu.<\/p>"
+        "<h3>Pääkirjan ohje<\/h3>",
+        "<p>Tämä näkymä antaa kirjanpitosi täydellisen kirjausketjun tositteittain ryhmiteltynä.<\/p>",
+        "<ul><li><strong>Ryhmittely (#):<\/strong> rivit, joilla on sama päiväkirjanumero, kuuluvat samaan kahdenkertaiseen kirjaukseen.<\/li><li><strong>Tositenumero:<\/strong> näkyy, kun kirjaus on tehty (annetaan automaattisesti, katkeamaton numerointi). Kirjattua tositenumerollista kirjausta ei voi enää suoraan muokata eikä poistaa.<\/li><li><strong>Debet ja kredit:<\/strong> debet-summat näkyvät <span style='color:green; font-weight:bold;'>vihreinä<\/span>, kredit-summat <span style='color:red; font-weight:bold;'>punaisina<\/span>.<\/li><li><strong>Kirjauksen mitätöinti:<\/strong> roskakorikuvake tositteen otsikkorivillä mitätöi sen oikealla vastakirjauksella poistamisen sijaan - alkuperäinen ja mitätöinti jäävät näkyviin (yliviivattuina) ja kirjausketju säilyy.<\/li><\/ul>",
+        "<p>Käytä taulukkoa poikkeamien jäljittämiseen, täsmäytysten tarkistamiseen ja kirjanpidon pitämiseen täysin tarkastettavana.<\/p>"
     ],
     "vat_report.php": [
-        "<h3>Arvonlisäveroraportin ohjeet<\/h3>",
-        "<p>Tämä analyysipaneeli kokoaa ja laskee verovelkasi ja palautettavat summat kuluvan tilikauden kirjanpitotapahtumien perusteella.<\/p>",
-        "<ul><li><strong>Vuosisuodatus:<\/strong> Lause käsittelee arvoja dynaamisesti URL-kyselymerkkijonossa annetun vuosimuuttujan perusteella. Jos vuotta ei ole nimenomaisesti määritetty, laskentamoottori poimii tiedot kuluvasta kalenterivuodesta.<\/li><\/ul>",
-        "<li><strong>Tiliin perustuva kartoitus:<\/strong> Sen sijaan, että kysely perustuisi jäykkiin tapahtumakohtaisiin tunnisteisiin, se vertaa arvoja lukemalla <em>vat_code-<\/em> ja <em>vat_rate<\/em>-parametrit, jotka on integroitu suoraan tilikarttasi asetuksiin.<\/li>",
-        "<li><strong>Nettosumma:<\/strong> Järjestelmä laskee <strong>yhteen<\/strong> saman veroryhmän sisällä syntyneen kokonaisnettoliikevaihdon tai raakaperusteiset kulut, jotta saadaan arviointia edeltävä vertailusumma.<\/li>",
-        "<li><strong>Arvonlisäveron laskentamoottori:<\/strong> Verovaikutus lasketaan rivi riviltä käyttämällä vakiomuotoisia aritmeettisia prosenttiparametreja ($Nettosumma \\times \\frac{ALV-kanta}{100}$). Tätä arvoa voi hyödyntää tarkastettaessa tietoja virallisia veroviranomaisten raportteja varten tai laadittaessa julkisia taseita.<\/li>",
-        "<p>Tarkista, että tilit on koodattu oikein, jos luvut eivät näytä olevan kohdallaan. Käytä tätä tietokoostetta, jotta voit hoitaa jatkuvat yritysveroraportointitehtäväsi tarkasti.<\/p>"
+        "<h3>ALV-raportin ohje<\/h3>",
+        "<p>Jakson maksettava tai palautettava ALV luettuna todellisesta kirjanpidostasi - ei laskettu uudelleen tilien kannoista.<\/p>",
+        "<ul><li><strong>Jakso:<\/strong> valitse vuosi ja maasi käyttämä jaksotyyppi (kuukausi, kaksi kuukautta, neljännesvuosi, puolivuotta tai vuosi).<\/li><li><strong>Myynnin ALV \/ Ostojen ALV:<\/strong> ALV-tileillesi (yrityksen asetukset) todella kirjatut summat, joten raportti täsmää aina pääkirjan kanssa.<\/li><li><strong>Ilmoituksen kentät:<\/strong> maasi ALV-ilmoituksen kentät (maapaketista), laskettuna tiliesi ALV-koodeista ja pyöristettynä veroviranomaisen vaatimalla tavalla. Syötä luvut ALV-portaaliin.<\/li><li><strong>Varoitus: poikkeaa pääkirjasta:<\/strong> näytetään, kun ilmoituksen maksettava vero poikkeaa ALV-tileistä vähintään 1 - yleensä tili, jolla on väärä tai puuttuva ALV-koodi.<\/li><li><strong>Erittelytaulukko:<\/strong> nettosummat ALV-koodeittain, vain tarkistusta varten.<\/li><\/ul>",
+        "<p>Jos luku näyttää väärältä, tarkista tiliesi ALV-koodit tilikartasta ja kohdasta ALV-koodit.<\/p>"
     ],
     "report_income.php": [
-        "<h3>Tuloslaskelma ja arvonlisävero-ohjeet<\/h3>",
-        "<p>Tämä analyysipaneeli kokoaa taloudelliset tulosindikaattorisi kahteen toiminnalliseen yhteenvetoon: viralliseen tulosmittareiden rakennekaavioon ja selkeään taseeseen, josta näkyy verotustilanteesi.<\/p>",
-        "<ul><li><strong>Liikevaihdon laskelmat:<\/strong> Järjestelmä hakee vain ne rivit, jotka liittyvät yksinomaan <em>maksettuina<\/em> merkittyihin asiakasasiakirjoihin. Maksamattomat tai luonnosvaiheessa olevat saldot jätetään kokonaan pois näistä liikevaihdon laskelmista tietokannan selkeyden varmistamiseksi.<\/li><\/ul>",
-        "<li><strong>Toimintakustannusten indeksointi:<\/strong> Kustannukset ryhmitellään vertaamalla paikallisia tilikohdistuksia vakiomuotoisen päärekisterin viitenumeroihin (<em>std_ref_id<\/em>). Näin varmistetaan, että paikalliset kustannuspaikat siirtyvät saumattomasti jäsenneltyihin konsernin veroryhmiin.<\/li>",
-        "<li><strong>Vuotuiset tulosmittarit:<\/strong> Nettomarginaalin arvio näkyy taulukon alaosassa ($Liikevaihto – Kokonaiskustannukset$). Jos tulos on positiivinen, teksti näkyy automaattisesti vihreänä; nettotappiot näkyvät <span style='color:#ff7675; font-weight:bold;'>punais<\/span>ina.<\/li>",
-        "<li><strong>Arvonlisäveron tarkka erittely:<\/strong> <ul><li><em>Maksettava myyntiarvonlisävero:<\/em> Verovelvoitteiden kokonaismäärä, joka lasketaan dynaamisesti lopullisten laskutusrivien summien perusteella.<\/li><li><em>Vähennettävä ostojen arvonlisävero:<\/em> Sitoutuneista tapahtumalokeista kerätyt yhteenlasketut vähennettävät ostoverot.<\/li><li><em>Nettosaldon tila:<\/em> Vähennetään seurantapoolit sen määrittämiseksi, onko sinulla aktiivista verovelvoitetta (<span style='color:#e67e22; font-weight:bold;'>maksettava arvonlisävero<\/span>) vai palautettavaa hyvitystä (<span style='color:#27ae60; font-weight:bold;'>saatava arvonlisävero<\/span>).<\/li><\/ul><\/li>",
-        "<p>Käytä näitä lukuja johdon raportoinnissa, säännöllisissä tilintarkastuksissa sekä lukujen järjestelyssä ennen pakollisten verotietojen toimittamista viranomaisille.<\/p>"
+        "<h3>Tuloslaskelman &amp; ALV:n ohje<\/h3>",
+        "<p>Tämä raportti laatii tuloslaskelmasi ja tarkan ALV-laskelman suoraan kirjatusta kirjanpidosta (päiväkirja ja pääkirja) - ei suoraan laskuista tai kuluista.<\/p>",
+        "<ul><li><strong>Tuotot:<\/strong> kaikkien tulotileille tehtyjen kirjausten summa (kahdenkertainen kirjanpito) laskujen tilasta riippumatta - todellinen kirjanpitosi, ei vain maksetut laskut.<\/li><li><strong>Kulut:<\/strong> ryhmiteltynä sen kulutilin mukaan, jolle ne kirjattiin, suoraan pääkirjasta.<\/li><li><strong>Tilikauden tulos:<\/strong> tuotot miinus kulut, vihreänä ylijäämällä ja punaisena alijäämällä.<\/li><li><strong>Tarkka ALV-laskelma:<\/strong> maksettava myynnin ALV ja vähennettävä ostojen ALV luetaan kahdelta ALV-tililtäsi (yrityksen asetukset), ja niistä saadaan maksettava tai palautettava nettovero.<\/li><\/ul>",
+        "<p>Raportti laskee yhteen koko kirjanpidon kaikilta päiviltä. Yksittäiselle tilikaudelle käytä sen sijaan toimintoa <strong>Sulje tilikausi<\/strong>.<\/p>"
     ],
     "chart_of_accounts.php": [
-        "<h3>Tili- ja tilikarttaohjeet<\/h3>",
-        "<p>Tämä pääkirja ohjaa organisaatiosi taloushallinnon rakennetta ja määrittelee, miten kaksoiskirjanpidon kirjanpitotiedot luokitellaan, seurataan ja kootaan raportointimoduulien välillä.<\/p>",
-        "<ul><li><strong>Tilityyppien luokittelu:<\/strong> Jokainen liiketoimintatapahtuma luokitellaan johonkin neljästä perusrahoitusryhmästä: <ul><li><em>Tuotot:<\/em> Liikevaihto ja tulovirrat.<\/li><li><em>Kulut:<\/em> Toiminnalliset menot ja yleiset yleiskustannukset.<\/li><li><em>Omaisuus:<\/em> Yrityksen resurssit, kassataseet ja saamiset.<\/li><li><em>Velat:<\/em> Yrityksen velvoitteet, velat ja pääomapoolit.<\/li><\/ul><\/li><\/ul>",
-        "<li><strong>Verotiedot (ALV-koodi ja -kanta):<\/strong> Näyttää voimassa olevat veroparametrit, jotka on peritty suoraan linkitetystä <em>vat_codes<\/em>-rekisteristä. Jos tili on vapautettu verolaskelmista, sen kohdalla näkyy teksti <em>”Ei mitään<\/em>” ja tyhjä viiva (-).<\/li>",
-        "<li><strong>Vakioviiteasetus (Std Ref):<\/strong> Liittää mukautetut paikalliset taloushallinnon asetukset suoraan pääasetteluun (<em>std_accounts<\/em>). Tämä jäsennelty vastaavuus varmistaa, että lokalisoidut liiketoimintatilit siirtyvät tarkasti yhtenäisiin konsernin tulo- ja veroyhteenvetoihin.<\/li>",
-        "<li><strong>Dynaamiset työkaluasetukset:<\/strong> Lisää uusi taloushallinnon solmu napsauttamalla <strong>Lisää uusi tili<\/strong> -painiketta (➕). Voit muokata keskeisiä parametrejä tai poistaa tarpeettomat tilit turvallisesti tietokantarakenteesta käyttämällä lokalisoituja toimintorivin laukaisimia.<\/li>",
-        "<p>Muokkaa tilejäsi huolellisesti. Rakenteelliset muutokset vaikuttavat suoraan siihen, miten tapahtumamerkinnät näkyvät pääkirjan saldotiedoissa ja aiemmissa kirjanpitotiedoissa.<\/p>"
+        "<h3>Tilikartan ohje<\/h3>",
+        "<p>Tämä rekisteri määrää organisaatiosi taloudellisen rakenteen. Jokainen päiväkirjan ja pääkirjan kirjaus liittyy johonkin näistä tileistä.<\/p>",
+        "<ul><li><strong>ALV-koodi &amp; kanta:<\/strong> linkitetyn ALV-koodin koodi ja kanta. Tilit ilman ALV-koodia näyttävät ”-”.<\/li><li><strong>Erikoistilit:<\/strong> yrityksen asetuksissa automaattisiin kirjauksiin määritetyillä tileillä (pankki, myyntisaamiset, myynti, myynnin ALV, ostojen ALV) on värillinen merkki. Nimeä ne uudelleen tai poista varoen - vaihda ensin rooli yrityksen asetuksissa.<\/li><li><strong>Luonti &amp; muokkaus:<\/strong> luo tili napsauttamalla <strong>Uusi tili<\/strong>. Rivitoiminnoilla muokkaat tai poistat olemassa olevan.<\/li><\/ul>",
+        "<p>Muuta tilejä harkiten - rakennemuutokset vaikuttavat päiväkirjaan, pääkirjaan ja raportteihin.<\/p>"
     ],
     "about.php": [
-        "<h3>Tietoja TinyCashista Ohje ja tietoturva Auditointi Ohje<\/h3>",
-        "<p>Tässä yhteenvedossa seurataan metatietojen mittareita, aktiivisen arkkitehtuurin ajonaikaisia vertailuarvoja sekä infrastruktuurin rajapintojen pääsyoikeuksien tarkistuksia koko sovellusekosysteemissä.<\/p>",
-        "<ul><li><strong>Ydinversion parametrit:<\/strong> Paneeli hakee tiedot dynaamisesti järjestelmän kokoonpanomäärittelyistä ja tallentaa käynnissä olevan sovelluksen version (<em>APP_VERSION<\/em>) sekä sen viimeisimmän rakenteellisen julkaisun aikaleiman (<em>APP_DATE<\/em>).<\/li><\/ul>",
-        "<li><strong>Ympäristön ajonaikainen telemetria:<\/strong> Esityskenttä kokoaa yhteen suoria konfiguraatiometatietomääritelmiä ydinasetusten matriiseista ja näyttää aktiiviset moottoriversiot (<em>APP_VERSION<\/em>), lokalisointikielen valinnat sekä dynaamiset moottoritilastot (<em>phpversion<\/em>) selkeästi aktiivisessa näkymässä.<\/li>",
-        "<li><strong>Automaattiset hakemistojen sieppauskatselmukset:<\/strong> Sivun skripti käynnistää tietoturvakatselmusmoduulin (<em>check_security_lock<\/em>) suorittamaan paikallisen verkkopyynnön kohteen haun suojatuista riippuvuuskomentosarjoista (<em>db_connect.inc.php<\/em>). Tämä diagnoosisilmukka tarkastaa palautetun HTTP-otsikkopaketin palvelinpoikkeamien varalta.<\/li>",
-        "<li><strong>Rajojen lukituksen tarkistus (403\/404-tilat):<\/strong> Jos suojauspolkusäännöt (<em>.htaccess<\/em>) ovat voimassa, palvelinkontti estää kohdepyynnön, mikä aiheuttaa poikkeuksen, jossa pääsy evätään kokonaan tai resurssi puuttuu. Moduuli tulkitsee tämän poikkeustilan varmistaakseen, että hakemistojen lukitusrajat ovat voimassa.<\/li>",
-        "<li><strong>Paljastumispoikkeusvaroitukset:<\/strong> Kun sieppaussilmukka havaitsee esteen poikkeuksen sijaan tavallisen kelvollisen vastauksen, moottori poistaa tietoturvatilan ilmaisimen ja tulostaa lokalisoidun paljastumisvaroituksen, jolla ilmoitetaan järjestelmänvalvojille, että ydinkoodin resurssit ovat tällä hetkellä suojaamattomia.<\/li>",
-        "<li><strong>Ekosysteemin tavoitemääritykset:<\/strong> Järjestelmän tietueet seuraavat ympäristöprofiileja yhtenäisvaluuttaisina kirjanpitokonteksteina, jotka on suunniteltu säilyttämään rakenteellisen seurannan nopeus ja samalla varmistamaan, että paikallisten rakenteellisten tietojen eristäminen pysyy täysin järjestelmänvalvojan hallinnassa.<\/li>",
-        "<p>Jos tuotantoympäristön solmuissa ilmenee tietojen paljastumista koskeva varoitus, tarkista välittömästi palvelimen sääntöjen ohitukset estääksesi kolmansien osapuolten pääsyn kriittisiin asetustiedostoihin.<\/p>"
+        "<h3>Tietoja &amp; järjestelmän tila -ohje<\/h3>",
+        "<p>Tämä sivu näyttää TinyCash-asennuksesi perustiedot ja nopean järjestelmän kuntotarkistuksen.<\/p>",
+        "<ul><li><strong>Versio &amp; järjestelmän tila:<\/strong> sovelluksen versio, PHP-versio, verkkopalvelin, tietokantamoottori ja nykyinen kieli.<\/li><li><strong>Tietoturvatarkistus:<\/strong> varmistaa, että keskeiset tiedostot (kuten tietokanta-asetukset) on suojattu suoralta verkkokäytöltä .htaccessilla. Punainen varoitus tarkoittaa, että palvelimesi ei ehkä pane suojausta täytäntöön - tarkista palvelimen asetukset.<\/li><li><strong>Viimeisin virhe (vain ylläpitäjät):<\/strong> jos viimeisen 24 tunnin aikana on kirjattu virhe, tässä näkyy lyhyt yhteenveto ja koko viesti hiiren ollessa päällä - kätevä ongelmien huomaamiseen nopeasti lokeja kaivelematta.<\/li><\/ul>",
+        "<p>Jos tietoturvatarkistus näyttää varoituksen tuotantopalvelimella, asia on kiireellinen - tarkista, että .htaccess-tiedostot ovat käytössä.<\/p>"
     ],
     "login.php": [
         "<h3>Ohjeet tunnistautumiseen ja pääsynvalvontaan<\/h3>",
@@ -171,11 +134,573 @@
         "<p>Käsittele tunnistetietojen hallintaa huolellisesti. Varmista, että varajärjestelmän asennustiedostot poistetaan tai lukitaan tuotantoympäristössä automaattisesti käyttöönoton jälkeen, jotta estetään ulkopuolisten luvaton pääsy.<\/p>"
     ],
     "user_list.php": [
-        "<h3>Käyttäjähallinta ja käyttöoikeuksien hallinta – Ohjeet<\/h3>",
-        "<p>Tämän työympäristön avulla järjestelmänvalvojat voivat tarkastaa, muokata ja hallita järjestelmäprofiileja sekä käyttöoikeuksia koko sovellusympäristössä.<\/p>",
-        "<ul><li><strong>Vain järjestelmänvalvojille tarkoitettu yhdyskäytävän suojaus:<\/strong> Suoritusmoottori suorittaa paikallisen turvallisuusarvioinnin (<em>_SESSION[&#x27;user_role&#x27;]<\/em>) ennen elementtien piirtämistä. Jos aktiivisella profiililla ei ole järjestelmänvalvojan oikeuksia, suoritus keskeytyy välittömästi päätelaitteen käyttöoikeuspoikkeuksen vuoksi.<\/li><\/ul>",
-        "<li><strong>Dynaaminen roolien tunnistus:<\/strong> Käyttäjäroolit määritetään suoraan tietokannan taulukoista. <em>Järjestelmänvalvoj<\/em>iksi tunnistetut profiilit saavat erottuvan, selvästi näkyvän tunnuskuvion, kun taas muut profiilit merkitään tavallisiksi käyttäjiksi.<\/li>",
-        "<li><strong>Itsesuuntautuvat loogiset suojaukset:<\/strong> Aktiivista käyttäjäprofiilia suojataan loogisilla ehdoilla. Järjestelmänvalvojat eivät voi poistaa tai alentaa omia aktiivisia tilejään, mikä estää hallintaoikeuksien tahattoman menettämisen kokonaan.<\/li>",
-        "<p>Tarkista käyttäjätietokannat järjestelmällisesti, jotta paikallisen toimintaverkostosi kirjanpitotiedot pysyvät tarkkoina.<\/p>"
+        "<h3>Käyttäjähallinnan ohje<\/h3>",
+        "<p>Tämä sivu luettelee kaikki käyttäjätilit ja antaa ylläpitäjien hallita, kenellä on pääsy TinyCashiin.<\/p>",
+        "<ul><li><strong>Roolit:<\/strong> ylläpitäjillä on oma merkkinsä. Roolit ovat <em>Ylläpitäjä<\/em> (täydet oikeudet), <em>Käyttäjä<\/em> (päivittäinen työ) ja <em>Kirjanpitäjä<\/em> (valittavissa olemassa olevaa käyttäjää muokattaessa).<\/li><li><strong>Muokkaa \/ poista:<\/strong> rivitoiminnoilla muutat käyttäjän tietoja tai poistat tilin. Omaa tiliäsi et voi poistaa etkä alentaa, jotta et lukitse itseäsi ulos.<\/li><li><strong>Uusi käyttäjä:<\/strong> luo uusi tili napsauttamalla <strong>Uusi käyttäjä<\/strong>.<\/li><\/ul>",
+        "<p>Vain ylläpitäjät näkevät ja käyttävät tätä sivua.<\/p>"
+    ],
+    "recurring_invoices.php": [
+        "<p><strong>Toistuvat laskut:<\/strong> mallit laskuille, jotka toistuvat automaattisesti - esimerkiksi kuukausivuokra, tilaus tai kiinteä palkkio. Jokaisella mallilla on asiakas, toistoväli (kuukausittain\/neljännesvuosittain\/vuosittain) ja omat rivit.<\/p>",
+        "<p>Uusi <strong>luonnoslasku<\/strong> syntyy automaattisesti, kun ajastettu päivä koittaa - se tarkistetaan jokaisella sivulla, jolla käyt kirjautuneena (tavallisessa webhotellissa ei ole oikeaa ajastinta). Luonnosta ei koskaan kirjata automaattisesti; tarkistat ja kirjaat sen itse kuten minkä tahansa käsin tehdyn laskun.<\/p>",
+        "<p>Luo seuraava lasku heti odottamatta painikkeella <strong>Luo nyt<\/strong>. <strong>Keskeytä<\/strong> pysäyttää mallin tilapäisesti poistamatta sitä.<\/p>"
+    ],
+    "mail_inbox.php": [
+        "<h3>Saapuneiden ohje<\/h3>",
+        "<p>Tämä sivu lukee saapuvat viestit suoraan määritetyistä postilaatikoista, joten voit käsitellä liitteet poistumatta TinyCashista.<\/p>",
+        "<ul><li><strong>Kolme postilaatikkoa:<\/strong> vaihda välillä <em>Tositteet &amp; kuitit<\/em>, <em>Ostolaskut<\/em> ja <em>Laskukopiot (myynti)<\/em> - kukin lukee omaa postilaatikkoaan.<\/li><li><strong>Liitteet:<\/strong> napsauta liitettä esikatsellaksesi tai ladataksesi sen.<\/li><li><strong>Pikakirjaus:<\/strong> tositteiden ja toimittajien laatikoissa <em>Kirjaa<\/em> vie suoraan uuteen kuluun, jonka liitteenä asiakirja on.<\/li><\/ul>",
+        "<p>Postilaatikoiden tunnukset ovat palvelimen env.ini-tiedostossa - ota yhteyttä ylläpitäjään, jos laatikko ei lataudu.<\/p>"
+    ],
+    "quote_list.php": [
+        "<h3>Tarjoukset<\/h3>",
+        "<p>Kaikki tarjoukset tiloineen: luonnos, lähetetty, hyväksytty, hylätty, muunnettu.<\/p>",
+        "<ul><li><strong>Vanhentunut:<\/strong> voimassaoloajan ylittänyt lähetetty tarjous merkitään - jatka sitä ennen kuin sen voi hyväksyä.<\/li><li><strong>Muunna:<\/strong> hyväksytystä tarjouksesta tulee luonnoslasku samoilla riveillä.<\/li><\/ul>"
+    ],
+    "quote_edit.php": [
+        "<h3>Muokkaa tarjousta<\/h3>",
+        "<p>Tarjouksen rivit, hinnat ja voimassaolo - vain luonnosta voi muokata.<\/p>",
+        "<ul><li><strong>Rivit:<\/strong> sama tuotevalitsin ja ALV-käsittely kuin laskuissa.<\/li><li><strong>Voimassaolo:<\/strong> päivä, johon asti tarjous sitoo.<\/li><\/ul>"
+    ],
+    "quote_followup.php": [
+        "<h3>Tarjousten seuranta<\/h3>",
+        "<p>Lähetetyt tarjoukset, jotka ovat vanhentuneet tai vanhenevat pian ilman vastausta.<\/p>",
+        "<ul><li><strong>Lähetä:<\/strong> seurantaviesti yhdelle tai useammalle asiakkaalle - enintään yksi tarjousta kohden päivässä.<\/li><\/ul>"
+    ],
+    "reminders.php": [
+        "<h3>Maksumuistutusten ohje<\/h3>",
+        "<p>Tällä sivulla ovat kirjatut laskut (tila ”lähetetty”), joiden eräpäivä on mennyt ja joita ei ole vielä merkitty maksetuiksi.<\/p>",
+        "<ul><li><strong>Myöhässä päiviä:<\/strong> oranssina 7 päivän jälkeen ja punaisena 14 päivän jälkeen - nopea käsitys kiireellisyydestä.<\/li><li><strong>Lähetä muistutus:<\/strong> lähettää asiakkaalle sähköpostin laskutusosoitteeseen, summa, eräpäivä ja myöhästymispäivät valmiiksi täytettyinä.<\/li><li><strong>Viimeisin muistutus:<\/strong> näyttää, milloin laskusta lähetettiin viimeksi muistutus ja kuinka monta kertaa - näet heti, keitä on jo muistutettu.<\/li><\/ul>",
+        "<p>Tässä näkyvät vain laskut, joilla on todellinen eräpäivä ja tila ”lähetetty” - luonnokset ja maksetut laskut jätetään automaattisesti pois.<\/p>"
+    ],
+    "customer_statements.php": [
+        "<h3>Asiakkaiden tiliotteet<\/h3>",
+        "<p>Lähetä tiliote kerralla kaikille asiakkaille, joilla on avointa saldoa.<\/p>",
+        "<ul><li><strong>Valitse:<\/strong> rastita asiakkaat - asiakas ilman sähköpostiosoitetta näkyy, mutta hänelle ei voi lähettää.<\/li><li><strong>Loki:<\/strong> jokainen viesti tallentuu viestilokiin.<\/li><\/ul>"
+    ],
+    "customer_data_export.php": [
+        "<h3>Asiakastietojen vienti (GDPR)<\/h3>",
+        "<p>Kaikki yhdestä asiakkaasta tallennettu yhdessä tiedostossa - tietopyyntöä varten.<\/p>",
+        "<ul><li><strong>Sisältö:<\/strong> perustiedot, yhteyshenkilöt, laskut, tarjoukset, toistuvat laskut, verkkotilaukset ja sähköpostit.<\/li><li><strong>Ei poistoa:<\/strong> kirjatut tositteet on säilytettävä 5 vuotta - tämä sivu vain vie tiedot.<\/li><\/ul>"
+    ],
+    "expense_edit.php": [
+        "<h3>Kulujen kirjauksen ohje<\/h3>",
+        "<p>Tässä kirjaat tai muokkaat kulua. Vasemmalla olevasta asiakirjavarastosta näet ja liität tiedostoja kirjoittaessasi, tai lataat tiedoston suoraan.<\/p>",
+        "<ul><li><strong>Tositenumero:<\/strong> annetaan automaattisesti, kun kirjattu kulu tallennetaan - osa lain vaatimaa katkeamatonta numerointia. Sitä ei tarvitse syöttää.<\/li><li><strong>Liite rajan ylittyessä:<\/strong> jos summa on liiterajan suuruinen tai suurempi (yrityksen asetuksissa, oletus 500 kr), tosite on pakollinen. Rajan alle voi tallentaa ilman, kun antaa lyhyen syyn.<\/li><li><strong>Asiakirjavarasto:<\/strong> napsauta vasemmalla tiedostoa esikatsellaksesi ja sitten <em>Liitä<\/em> yhdistääksesi sen kuluun. Tiedostot tulevat skannereista, sähköpostista tai puhelimen kuvista asetuksista riippuen.<\/li><li><strong>Tositteiden tekoälyluku:<\/strong> jos käytössä, ladattu kuittikuva tai PDF (myös skannattu kuva-PDF) voi täyttää toimittajan, päivämäärän ja summan.<\/li><li><strong>Kirjatut kulut on lukittu:<\/strong> kun kulu on kirjattu (tositenumero ja kirjaukset), sen pääkenttiä ei kirjanpitolain mukaan voi enää muuttaa eikä poistaa - sen voi vain mitätöidä vastakirjauksella.<\/li><\/ul>",
+        "<p>Tallennus luo automaattisesti kahdenkertaiset kirjaukset ja tallentaa liitetiedoston pysyvästi.<\/p>",
+        "<p><strong>Jako usealle tilille ja projektille:<\/strong> rastita ”Jaa tämä kulu usealle tilille” ennen kirjausta. Jokaisella rivillä on oma tili ja summa (rivien on oltava yhteensä kokonaissumma) ja - projektimoduulin kanssa - oma projekti; rivi ilman projektia seuraa kulun projektia.<\/p>"
+    ],
+    "recurring_expenses.php": [
+        "<h3>Toistuvat kulut<\/h3>",
+        "<p>Mallit toistuville kuluille - vuokra, tilaukset, vakuutukset.<\/p>",
+        "<ul><li><strong>Luonti:<\/strong> kun malli erääntyy, TinyCash luo KIRJAAMATTOMAN kulun (luonnos) - tarkistat sen, lisäät tositteen ja tallennat kirjataksesi.<\/li><li><strong>Toiminnot:<\/strong> keskeytä \/ jatka, ohita yksi jakso, luo nyt, muokkaa tai poista malli.<\/li><\/ul>"
+    ],
+    "supplier_list.php": [
+        "<h3>Toimittajat<\/h3>",
+        "<p>Toimittajarekisteri ja kullekin velkaa oleva summa.<\/p>",
+        "<ul><li><strong>Velkaa:<\/strong> kirjatut, mitätöimättömät kulut, joita ei ole merkitty maksetuiksi.<\/li><li><strong>Tiliote:<\/strong> avaa toimittajan tiliote luettelosta.<\/li><\/ul>"
+    ],
+    "supplier_payment_export.php": [
+        "<h3>Maksujen vienti toimittajille<\/h3>",
+        "<p>Kokoa maksamattomat toimittajakulut yhteen CSV-tiedostoon yhteistä siirtoa varten verkkopankissa.<\/p>",
+        "<ul><li><strong>Valitse:<\/strong> rastita maksettavat kulut.<\/li><li><strong>Ei pankkimuoto:<\/strong> tavallinen CSV, jossa on pankkikoodi, tilinumero, summa ja viesti - tarkista se verkkopankissa.<\/li><\/ul>"
+    ],
+    "picking_list.php": [
+        "<h3>Keräily- ja pakkauslista<\/h3>",
+        "<p>Sisäinen varastoasiakirja. Valitse tilaukset - luonnoslaskut, hyväksytyt tarjoukset ja viimeisten 14 päivän aikana lähetetyt laskut.<\/p>",
+        "<ul><li><strong>Keräilylista:<\/strong> kaikki valittujen tilausten tuotteet yhdessä listassa luokan ja tuotenumeron mukaan järjestettynä, jotta varasto kierretään kerran - saldon ja puutteiden kanssa.<\/li><li><strong>Puuttuu:<\/strong> mitä kirjaamattomat tilaukset tarvitsevat saldon lisäksi. Kirjatut laskut on jo vähennetty varastosta.<\/li><li><strong>Pakkauslistat:<\/strong> yksi tilausta kohden, kukin omalla sivullaan tulostettaessa.<\/li><\/ul>"
+    ],
+    "stock_receipt.php": [
+        "<h3>Tavaran vastaanotto<\/h3>",
+        "<p>Varastoon saapuvat tavarat: saldoa kasvatetaan ja omakustannushinta päivitetään. Jokainen rivi kirjataan varastotapahtumaksi.<\/p>",
+        "<ul><li><strong>Omakustannushinta:<\/strong> painotettu keskiarvo, viimeisin hinta tai ennallaan. Rivi ilman ostohintaa jättää omakustannushinnan ennalleen.<\/li><li><strong>Ostolasku:<\/strong> kirjaa toimittajan lasku kuluksi tavalliseen tapaan - vastaanotto siirtää vain määriä ja omakustannushintoja.<\/li><li><strong>Toimittaja ja viite:<\/strong> valinnaisia - näkyvät tuotteen varastohistoriassa.<\/li><\/ul>"
+    ],
+    "stock_count.php": [
+        "<h3>Inventaario<\/h3>",
+        "<p>Syötä laskettu määrä niille tuotteille, jotka olet laskenut. Tyhjä kenttä jää ennalleen - vain erot oikaistaan ja kirjataan varastotapahtumiksi.<\/p>",
+        "<ul><li><strong>Inventaariopäivä:<\/strong> laskennan voi päivätä taaksepäin; sitä verrataan sen päivän saldoon (sen jälkeiset myynnit ja vastaanotot otetaan huomioon).<\/li><li><strong>Kirjaa varaston arvo:<\/strong> valinnainen (ylläpitäjä): varastotili asetetaan inventaariopäivänä arvoon saldo x omakustannushinta varaston muutostiliä vastaan - yleensä tilikauden lopussa, jotta varasto näkyy taseessa.<\/li><li><strong>Myöhempi arvo jo kirjattu:<\/strong> arvoa ei voi kirjata ennen myöhemmälle päivälle jo kirjattua varaston arvoa - kirjaa se sen sijaan myöhemmälle päivälle.<\/li><\/ul>"
+    ],
+    "payslip_list.php": [
+        "<h3>Palkkalaskelmat<\/h3>",
+        "<p>Kuukauden palkkalaskelmat ja mitä on maksettava.<\/p>",
+        "<ul><li><strong>Maksettavana:<\/strong> A-vero ja AM-maksu (verotilille), ATP, eläke, lomaraha ja vielä maksamaton nettopalkka - maksamattomien palkkojen tilien nykyinen saldo kaikilta kuukausilta. Maksa tavalliseen tapaan ja kohdista maksut velkatileihin pankin täsmäytyksessä.<\/li><li><strong>Mitätöi:<\/strong> kirjattu palkkalaskelma korjataan mitätöimällä se - vastakirjaus tämän päivän päivämäärällä - ja kirjaamalla se uudelleen.<\/li><li><strong>Palkkatilit:<\/strong> kirjauksessa käytettävät tilit; oletukset tulevat vakiotilikartasta. Kulurooli vaatii kulutilin, velkarooli vastattavaa-tilin.<\/li><\/ul>"
+    ],
+    "payslip_edit.php": [
+        "<h3>Kirjaa palkkalaskelma<\/h3>",
+        "<p>Kirjaa palkka palkkajärjestelmässäsi (Danløn, DataLøn ...) tai kirjanpitäjäsi tekemästä palkkalaskelmasta. TinyCash ei laske veroja eikä ilmoita eIndkomstiin.<\/p>",
+        "<ul><li><strong>Luvut:<\/strong> bruttopalkka, AM-maksu, A-vero, ATP ja eläke (työntekijän ja työnantajan osuus) sekä lomaraha kuten palkkalaskelmassa. Nettopalkka on brutto miinus AM-maksu, A-vero, ATP ja eläke (työntekijän osuus).<\/li><li><strong>Tarkistus:<\/strong> kirjoita palkkalaskelman nettopalkka - kirjaus tehdään vain, jos luvut täsmäävät.<\/li><li><strong>Maksettu nyt:<\/strong> nettopalkka otetaan pankkitililtä; muuten se kirjataan maksamattomiin palkkoihin ja maksetaan myöhemmin pankin täsmäytyksessä.<\/li><li><strong>Kirjaus:<\/strong> yksi tosite - kustannukset kulutileille, velkana olevat summat (A-vero, AM-maksu, ATP, eläke, lomaraha) velkatileille. Projektikoodi: palkka lasketaan projektin yleiskatsaukseen.<\/li><li><strong>Tarkistukset:<\/strong> kirjauspäivän on oltava palkkakautta edeltävän kuukauden ja kahden sitä seuraavan kuukauden välillä (vuoden kirjoitusvirhe huomataan), ja toinen palkkalaskelma samalle työntekijälle ja kuukaudelle vaatii rastin ”Ylimääräinen palkkalaskelma”.<\/li><\/ul>"
+    ],
+    "employee_list.php": [
+        "<h3>Työntekijät<\/h3>",
+        "<p>Työntekijät, joille kirjaat palkkalaskelmia. Palkat ovat moduuli: ota se käyttöön kohdassa Yrityksen asetukset -> Moduulien asetukset.<\/p>",
+        "<ul><li><strong>CPR-numero:<\/strong> tallennetaan salattuna ja näytetään vain peitettynä (syntymäaika + XXXX).<\/li><li><strong>Ei aktiivinen:<\/strong> lähtenyt työntekijä merkitään ei-aktiiviseksi poistamisen sijaan - palkkalaskelmat säilyvät.<\/li><li><strong>Palkkalaskelmapainike:<\/strong> kirjaa uuden palkkalaskelman työntekijän viimeisimmillä luvuilla täytettynä.<\/li><\/ul>"
+    ],
+    "sequence_check.php": [
+        "<h3>Numerosarjan tarkistus<\/h3>",
+        "<p>Tarkistaa, että tosite- ja laskunumerot muodostavat katkeamattomat sarjat.<\/p>",
+        "<ul><li><strong>Aukot:<\/strong> puuttuva numero luetellaan - ensimmäinen asia, jota tilintarkastaja etsii.<\/li><li><strong>Vain luku:<\/strong> mitään ei muuteta.<\/li><\/ul>"
+    ],
+    "entry_balance_check.php": [
+        "<h3>Tositteiden täsmäytys<\/h3>",
+        "<p>Tarkistaa, että jokainen yksittäinen tosite menee nollaan.<\/p>",
+        "<ul><li><strong>Epätasapainoiset tositteet:<\/strong> luetellaan erotuksineen - kaksi virhettä voi muuten piiloutua toistensa taakse summissa.<\/li><li><strong>Puuttuvat tilit:<\/strong> myös kirjaukset tileille, joita ei ole tilikartassa, näytetään.<\/li><\/ul>"
+    ],
+    "subledger_reconciliation.php": [
+        "<h3>Reskontran täsmäytys<\/h3>",
+        "<p>Tarkistaa, että avoimet laskut vastaavat myyntisaamisten tiliä ja maksamattomat kulut ostovelkojen tiliä.<\/p>",
+        "<ul><li><strong>Täsmää:<\/strong> vihreä, kun reskontra ja valvontatili vastaavat toisiaan.<\/li><li><strong>Ero:<\/strong> yleensä suoraan valvontatilille tehty kirjaus - katso tilikortti.<\/li><\/ul>"
+    ],
+    "bank_balance_check.php": [
+        "<h3>Pankkisaldon tarkistus<\/h3>",
+        "<p>Vertaa kirjanpidon pankkitiliä tiliotteen saldoon tiettynä päivänä.<\/p>",
+        "<ul><li><strong>Syötä:<\/strong> tiliotteen saldo ja päivämäärä.<\/li><li><strong>Ero:<\/strong> täsmäyttämättömät pankkirivit tai pankkivirtojen ulkopuoliset kirjaukset.<\/li><\/ul>",
+        "<p><strong>Tallenna täsmäytys:<\/strong> kirjaa, että tili täsmäytettiin sinä päivänä, kirjanpidon saldon, tiliotteen saldon, eron ja muistiinpanosi kanssa. Tallennettu täsmäytys on pysyvä - sitä ei voi muokata eikä poistaa - ja viimeisimmät näkyvät alla olevassa historiassa.<\/p>"
+    ],
+    "vat_reconciliation.php": [
+        "<h3>ALV-täsmäytys<\/h3>",
+        "<p>Vertaa laskuista ja kuluista laskettua ALV:tä ALV-tileille todellisuudessa kirjattuun ALV:hen.<\/p>",
+        "<ul><li><strong>Ero:<\/strong> ero viittaa normaalien virtojen ulkopuolella tehtyyn kirjaukseen - etsi se tilikortilta.<\/li><li><strong>Jakso:<\/strong> samat jaksot kuin ALV-raportissa.<\/li><\/ul>"
+    ],
+    "segregation_audit.php": [
+        "<h3>Tehtävien eriyttäminen<\/h3>",
+        "<p>Näyttää, kuka loi ja kuka kirjasi kunkin kulun ja laskun - ja missä se oli sama henkilö.<\/p>",
+        "<ul><li><strong>Vain luku:<\/strong> valvontaraportti; se ei estä mitään.<\/li><li><strong>Sama käyttäjä:<\/strong> punainen merkki, kun yksi henkilö teki molemmat - neljän silmän periaatetta ei käytetty.<\/li><\/ul>"
+    ],
+    "voucher_archive_export.php": [
+        "<h3>Tositearkisto<\/h3>",
+        "<p>Vuoden kaikki tositetiedostot yhdessä ZIP-tiedostossa - tilintarkastajalle tai 5 vuoden säilytystä varten.<\/p>",
+        "<ul><li><strong>Sisältö:<\/strong> kulujen liitetiedostot tositenumeron mukaan nimettyinä.<\/li><\/ul>"
+    ],
+    "account_card.php": [
+        "<h3>Tilikortti<\/h3>",
+        "<p>Kaikki yhden tilin kirjaukset päivämääräjärjestyksessä juoksevan saldon kanssa.<\/p>",
+        "<ul><li><strong>Jakso:<\/strong> jaksoa edeltävät kirjaukset lasketaan yhteen alkusaldoriville.<\/li><li><strong>Tositteet:<\/strong> jokainen rivi linkittää tositteeseen, josta se on peräisin.<\/li><\/ul>"
+    ],
+    "trial_balance.php": [
+        "<h3>Saldoluettelo<\/h3>",
+        "<p>Yksi rivi tiliä kohden: alkusaldo, jakson debet ja kredit sekä loppusaldo.<\/p>",
+        "<ul><li><strong>Kaikki tilit:<\/strong> kaikki tilityypit yhdellä sivulla - ensimmäinen raportti, jota tilintarkastaja pyytää.<\/li><li><strong>Tarkennus:<\/strong> napsauta tiliä avataksesi sen tilikortin.<\/li><li><strong>Tilinpäätös:<\/strong> sen tilikauden tilinpäätöskirjaus, jolla jakso päättyy, jätetään pois tapahtumista ja loppusaldosta, joten jokaisella rivillä alku + debet - kredit = loppu.<\/li><\/ul>"
+    ],
+    "eu_sales_list.php": [
+        "<h3>Yhteenvetoilmoitus (EU)<\/h3>",
+        "<p>Arvonlisäverottomat myynnit muiden EU-maiden yrityksille ostajan ALV-numeron mukaan, jaettuna tavaroihin ja palveluihin, kuukaudelta tai neljännesvuodelta. Listan nimi seuraa maapakettiasi (Tanska: ”EU-salg uden moms”, Ruotsi: periodisk sammanställning, Suomi: yhteenvetoilmoitus).<\/p>",
+        "<ul><li><strong>Puuttuva ALV-numero:<\/strong> laskut EU-asiakkaille ilman ALV-numeroa luetellaan erikseen - lisää numero asiakaskorttiin.<\/li><li><strong>Vertailu ALV-ilmoitukseen:<\/strong> listaa verrataan ALV-ilmoituksen vastaaviin kenttiin, jolloin EU-tilille ilman laskua tehty kirjaus löytyy.<\/li><li><strong>CSV:<\/strong> CSV-tiedosto on työpaperi sinulle - ei veroviranomaisen latausmuoto.<\/li><\/ul>"
+    ],
+    "oss_report.php": [
+        "<h3>EU-OSS-ilmoitus<\/h3>",
+        "<p>Neljännesvuosittainen EU-OSS-ilmoitus (unionin erityisjärjestelmä): myynnit kuluttajille muissa EU-maissa maittain ja ALV-kannoittain, veron peruste ja ALV omassa valuutassasi ja euroina (EKP:n kurssi neljänneksen viimeisenä päivänä, kuten OSS-säännöt vaativat).<\/p>",
+        "<ul><li><strong>Oletusjakso:<\/strong> viimeisin päättynyt neljännes - se, joka on ilmoitettava nyt.<\/li><li><strong>Raja (10 000 EUR):<\/strong> näyttää tämän vuoden EU-etämyyntisi suhteessa rajaan. Asiakkaat ilman maata lasketaan kotimaisiksi.<\/li><li><strong>Tarkistus:<\/strong> vertaa ALV:tä yhteensä OSS-ALV-tilin saldoon. Aiempien neljännesten korjaukset näytetään erikseen.<\/li><\/ul>"
+    ],
+    "ioss_report.php": [
+        "<h3>IOSS-ilmoitus<\/h3>",
+        "<p>Kuukausittainen IOSS-ilmoitus (tuonnin erityisjärjestelmä): EU:n ulkopuolelta EU:n kuluttajille lähetettyjen tavaroiden etämyynnit määrämaittain ja ALV-kannoittain, omassa valuutassasi ja euroina (EKP:n kurssi kuukauden viimeisenä päivänä).<\/p>",
+        "<ul><li><strong>Määräaika:<\/strong> annetaan ja maksetaan IOSS-portaalissa seuraavan kuukauden loppuun mennessä. Myös kuukausi ilman myyntiä on ilmoitettava (nollailmoitus).<\/li><li><strong>Tarkistus:<\/strong> ALV lasketaan laskukohtaisesti nettosummasta ja kannasta. Vertaa summaa IOSS-ALV-tilin saldoon.<\/li><li><strong>Korjaukset:<\/strong> aiemman kuukauden laskujen hyvityslaskut näytetään sen kuukauden korjauksina.<\/li><\/ul>"
+    ],
+    "aging_report.php": [
+        "<h3>Ikäjakauma<\/h3>",
+        "<p>Avoimet saamiset ja velat sen mukaan, kuinka monta päivää ne ovat myöhässä.<\/p>",
+        "<ul><li><strong>Myyntisaamiset:<\/strong> maksamattomat kirjatut laskut.<\/li><li><strong>Ostovelat:<\/strong> maksamattomat kirjatut kulut, joilla on eräpäivä.<\/li><\/ul>"
+    ],
+    "budget_edit.php": [
+        "<h3>Tilien budjetit<\/h3>",
+        "<p>Yksi vuosibudjetti kutakin tulo- ja kulutiliä kohden.<\/p>",
+        "<ul><li><strong>Vertailu:<\/strong> tuloslaskelma näyttää saman vuoden budjetin ja poikkeaman.<\/li><li><strong>Tyhjä kenttä:<\/strong> tilillä ei ole budjettia (eri asia kuin 0).<\/li><\/ul>"
+    ],
+    "balance_sheet.php": [
+        "<h3>Taseen ohje<\/h3>",
+        "<p>Näyttää tilannekuvan vastaavista, vastattavista ja omasta pääomasta valittuna päivänä suoraan kirjanpidosta laskettuna.<\/p>",
+        "<ul><li><strong>Tilanne päivänä:<\/strong> valitse päivä - tase lasketaan uudelleen juuri sille hetkelle.<\/li><li><strong>Tasetarkistus:<\/strong> vihreä viesti vahvistaa, että vastaavaa on yhtä suuri kuin vieras pääoma + oma pääoma. Punainen varoitus tarkoittaa, että jotain on kirjattu normaalien virtojen ulkopuolella ja se on tutkittava.<\/li><li><strong>Vain luonnos:<\/strong> kuten tilinpäätös, tämä on luonnos sisäiseen tarkasteluun tai kirjanpitäjällesi - ei sovellu suoraan jätettäväksi.<\/li><\/ul>",
+        "<p>Käytä sitä kirjanpidon kunnon pistokokeisiin milloin tahansa vuoden aikana, ei vain tilikauden lopussa.<\/p>",
+        "<p><strong>Tunnusluvut:<\/strong> omavaraisuusaste (oma pääoma \/ taseen loppusumma) ja yksinkertaistettu maksuvalmius ((pankki + saamiset) \/ velat). Maksuvalmius käyttää vain määritettyjä pankki-, myyntisaamis- ja ostovelkatilejä - tilikartta ei erottele lyhyt- ja pitkäaikaisia eriä.<\/p>"
+    ],
+    "annual_report.php": [
+        "<h3>Tilinpäätöksen ohje<\/h3>",
+        "<p>Tämä sivu laatii tilinpäätösluonnoksen (tase, tuloslaskelma ja liitetiedot) valitulle tilikaudelle yhdessä tulostettavassa A4-asettelussa PDF-latauksen kanssa.<\/p>",
+        "<ul><li><strong>Vain luonnos:<\/strong> asiakirja on luonnos, ei jätettävä ilmoitus. Tanskalaisten yhtiöiden viralliset tilinpäätökset jätetään sähköisesti XBRL-muodossa virk.dk:n kautta, ei PDF:nä - käytä tätä lähtökohtana tai kirjanpitäjällesi.<\/li><li><strong>Tilinpäätösperiaatteet:<\/strong> vapaa teksti kirjanpitoperiaatteistasi, muokattavissa ja tallennettu asennuskohtaisesti.<\/li><li><strong>Tilikauden valinta:<\/strong> valitse tilikausi luettelosta - saatavilla ovat vain toiminnossa Sulje tilikausi rekisteröidyt vuodet.<\/li><\/ul>",
+        "<p>Tarkoitettu tanskalaiseen tilinpäätösluokkaan B (pienet yritykset) - toimintakertomus on jätetty pois tarkoituksella, koska tämä luokka on siitä vapautettu.<\/p>"
+    ],
+    "export_saft.php": [
+        "<h3>SAF-T-vienti<\/h3>",
+        "<p>SAF-T-tiedosto (Standard Audit File for Tax), jossa on jakson tilikartta, asiakkaat, toimittajat ja kaikki kirjaukset.<\/p>",
+        "<ul><li><strong>Vakiotilit:<\/strong> jokainen tili viedään vakiotilinsä kanssa - kohdista ne tilikartassa.<\/li><li><strong>Arkisto:<\/strong> tiedosto tallennetaan myös tallennuskansioon.<\/li><\/ul>"
+    ],
+    "journal_entry.php": [
+        "<h3>Muistiotosite<\/h3>",
+        "<p>Vapaa kahdenkertainen kirjaus - jaksotukset, korjaukset ja avaava tase, kun aloitat kesken vuoden.<\/p>",
+        "<ul><li><strong>Täsmäys:<\/strong> rivien on oltava yhteensä nolla ennen kirjausta.<\/li><li><strong>Tosite:<\/strong> kirjaus saa oman tositenumeron; päivä ei saa olla lukitulla kaudella.<\/li><li><strong>Projektikoodi:<\/strong> kun projektimoduuli on käytössä, kirjaukselle voi antaa projektin. Sen tulo- ja kulutilien summat lasketaan silloin projektin yleiskatsaukseen - ja pääkirjasta tehty mitätöinti saa saman projektin ja poistaa ne siitä taas.<\/li><\/ul>"
+    ],
+    "year_end_close.php": [
+        "<h3>Tilikauden sulkemisen ohje<\/h3>",
+        "<p>Sulkee tilikauden: nollaa tulo- ja kulutilit ja siirtää nettotuloksen valitulle oman pääoman tilille yhdellä täsmäävällä kirjauksella.<\/p>",
+        "<ul><li><strong>Ensin esikatselu:<\/strong> sivu näyttää vuoden tuloksen ennen kuin mitään kirjataan - tarkista se huolella.<\/li><li><strong>Oman pääoman tili:<\/strong> valitse tili, joka saa tuloksen. Vain tyypin ”Oma pääoma” tilit näytetään.<\/li><li><strong>Lukitsee kauden:<\/strong> sulkeminen siirtää lukituspäivää eteenpäin ja estää kirjaukset ennen sitä - Tanskan kirjanpitolain mukaisesti. Sitä ei voi siirtää taaksepäin.<\/li><li><strong>Numerointi ennallaan:<\/strong> lasku- ja tositenumerot jatkuvat katkeamatta vuodenvaihteen yli, kuten laki vaatii.<\/li><\/ul>",
+        "<p>Tätä ei voi perua. Vain ylläpitäjät voivat sulkea tilikauden - varmista ensin, että kaikki kauden tapahtumat on kirjattu.<\/p>"
+    ],
+    "bank_integration.php": [
+        "<p><strong>Pankkiyhteys (PSD2):<\/strong> yhdistää TinyCashin suoraan pankkiisi Enable Bankingin (Open Banking) kautta - vaihtoehto CSV-tiedoston käsin viennille ja tuonnille. Vaatii Enable Banking -tilin ja inc\/data\/env.ini-tiedostoon määritetyt API-avaimet. (Aiemmin käytetty GoCardless lopetti uusien rekisteröitymisten vastaanoton heinäkuussa 2025.)<\/p>",
+        "<p>Pankkia yhdistäessäsi siirryt oman pankkisi kirjautumissivulle antamaan suostumuksen - TinyCash ei koskaan näe verkkopankin salasanaasi, vain vain luku -muotoiset tili- ja tapahtumatiedot hyväksyttyäsi.<\/p>",
+        "<p><strong>Synkronoi nyt<\/strong> hakee viimeisimmät tapahtumat samaan jonoon kuin CSV-tuonti - avaa sen jälkeen <strong>Pankin täsmäytys<\/strong> kohdistaaksesi ja kirjataksesi ne, kuten käsin tehdyssä tuonnissa.<\/p>",
+        "<p>Pankki myöntää pääsyn rajatuksi ajaksi - kun se vanhenee, yhteys näkyy tilassa ”Vanhentunut” ja se on yhdistettävä uudelleen.<\/p>",
+        "<p><strong>Huom:<\/strong> Enable Bankingin tuotantokäytön hintoja ei julkaista, vaan niistä on kysyttävä myyntitiimiltä - sovelluksen ja testiympäristön voi luoda ilman myyntikeskustelua, joten yhteyden voi testata ennen sitoutumista.<\/p>"
+    ],
+    "bank_rules.php": [
+        "<h3>Pankkisäännöt<\/h3>",
+        "<p>”Jos teksti sisältää X:n, kirjaa tilille Y” - ehdotetaan automaattisesti pankin täsmäytyksessä.<\/p>",
+        "<ul><li><strong>Luo:<\/strong> tässä tai valinnalla ”Muista tämä sääntö” pankkiriviä täsmäytettäessä.<\/li><li><strong>Siivoa:<\/strong> poista säännöt, joita et enää tarvitse.<\/li><\/ul>"
+    ],
+    "settings_fees.php": [
+        "<h3>Pankkikulujen säännöt<\/h3>",
+        "<p>Säännöt kuluille, jotka maksupalvelu tai pankki vähentää ennen kuin rahat tulevat tilillesi (esim. Stripe, MobilePay tai PayPal). Niitä käytetään pankin täsmäytyksessä, jotta kulu kirjataan kuluksi eikä eroksi. Nämä eivät ole muistutusmaksuja - ne asetetaan yrityksen asetuksissa.<\/p>",
+        "<ul><li><strong>Lähteen nimi:<\/strong> palveluntarjoajan tunniste (esim. <em>stripe<\/em>) - sen on vastattava pankkirivien tuontilähdettä.<\/li><li><strong>Laskenta:<\/strong> kiinteä summa riviä kohden, prosentti bruttosummasta tai molemmat. Anna prosentti desimaalilukuna (0.014 = 1,4 %).<\/li><li><strong>Nykyiset säännöt:<\/strong> lueteltu lomakkeen alla; roskakorikuvake poistaa säännön.<\/li><\/ul>"
+    ],
+    "fixed_asset_list.php": [
+        "<h3>Käyttöomaisuus<\/h3>",
+        "<p>Käyttöomaisuusrekisteri: hankintameno, kertyneet poistot ja kirjanpitoarvo.<\/p>",
+        "<ul><li><strong>Tee poistot:<\/strong> kirjaa kerralla kaikkien aktiivisten hyödykkeiden erääntyneet poistot tähän päivään asti.<\/li><\/ul>"
+    ],
+    "vat_codes.php": [
+        "<h3>ALV-koodien &amp; -kantojen ohje<\/h3>",
+        "<p>Tällä sivulla hallitaan tilikartan tileille käytettävissä olevia ALV-koodeja.<\/p>",
+        "<ul><li><strong>ID:<\/strong> lyhyt koodi (esim. S25 myynnin 25 % ALV:lle), joka tunnistaa kannan järjestelmässä.<\/li><li><strong>Kanta:<\/strong> koodin ALV-prosentti.<\/li><li><strong>Tili:<\/strong> linkitä koodi halutessasi tiettyyn tiliin viitteeksi.<\/li><\/ul>",
+        "<p>Roskakorikuvake poistaa tarpeettoman koodin. Ilmoituksessa todella käytettävät ALV-tilit asetetaan erikseen yrityksen asetuksissa.<\/p>"
+    ],
+    "backup.php": [
+        "<h3>Varmuuskopio - kaksi tarkoitusta<\/h3>",
+        "<p>Varmuuskopioilla on kaksi eri tarkoitusta. Pidä ne erillään, jotta tiedät aina, mikä suojaa mitäkin:<\/p>",
+        "<ul>",
+        "<li><strong>Ohjelman varmuuskopio<\/strong> - järjestelmänvalvoja ottaa sen ennen ohjelmapäivitystä ja sen jälkeen (uudet PHP-tiedostot tai muuttunut tietokantarakenne).<\/li>",
+        "<li><strong>Kirjanpidon varmuuskopio<\/strong> - otetaan, kun kirjanpitäjä on tehnyt paljon työtä. Muista: voit menettää kaiken uusimman varmuuskopion jälkeen tehdyn.<\/li>",
+        "<\/ul>",
+        "<h3>Minne varmuuskopiot päätyvät<\/h3>",
+        "<p>Varmuuskopio tallennetaan palvelimelle kansioon <code>\/backups\/<\/code>. Se ei ole turvallinen paikka. Lataa se tietokoneellesi ja kopioi eteenpäin - ulkoiselle USB-levylle tai pilvipalveluun - ja säilytä vähintään 5 vuotta.<\/p>",
+        "<h3>Vain aktiivinen tietokanta varmuuskopioidaan<\/h3>",
+        "<p>Varmuuskopio kattaa vain sen tietokantamoottorin, johon olet kirjautunut. Jos käytät sekä MySQL:ää että SQLitea, kirjaudu ulos, kirjaudu toiseen moottoriin ja toista varmuuskopiointi.<\/p>",
+        "<h3>Testaa varmuuskopiosi<\/h3>",
+        "<p>Varmuuskopio on arvokas vain, jos sen voi palauttaa. Kokeile ladata se uuteen asennukseen toisella palvelimella - hyvä harjoitus tulipalon, varkauden, kaatumisen tai pahemman varalle.<\/p>",
+        "<h3>Dokumentaatio: säilytys palvelimen ulkopuolella<\/h3>",
+        "<p>Kirjanpitosääntöjen mukaan taloustiedot ja digitaaliset tositteet on suojattava pääpalvelimen ulkopuolelle. Tee tämä käsin tehtävä tarkistus vähintään kerran kuukaudessa:<\/p>",
+        "<ol style='padding-left: 20px; margin-bottom: 15px;'>",
+        "<li>Lataa koko arkiston ZIP-tiedosto tietokoneellesi yllä olevasta käyttöliittymästä.<\/li>",
+        "<li>Lataa ZIP-tiedosto yrityksen ulkoiseen tallennustilaan (esim. OneDrive, Jottacloud tai pCloud).<\/li>",
+        "<\/ol>",
+        "<p style='font-weight: bold; color: #1e3a8a; margin-bottom: 5px;'>Näin tarkistat tiedoston pilvessä (OneDrive \/ Jottacloud):<\/p>",
+        "<ul style='padding-left: 20px;'>",
+        "<li><strong>Vertaa kokoa:<\/strong> avaa pilvitallennus ja etsi ladattu tiedosto. Koon tavuina OneDrivessa\/Jottacloudissa on oltava sama kuin järjestelmän yllä näyttämä.<\/li>",
+        "<li><strong>Tarkista siirto:<\/strong> jos pilvipalvelu tai käyttöjärjestelmä näyttää tiedoston ominaisuudet, varmista, että tarkistussumma vastaa yllä näkyvää <strong>paikallista MD5<\/strong>-arvoa. Se takaa, ettei latauksessa kadonnut mitään.<\/li>",
+        "<li><strong>Tarkista tila:<\/strong> varmista, että tiedosto on synkronoitu kokonaan ja siinä näkyy pysyvä pilven vahvistusmerkki.<\/li>",
+        "<\/ul>",
+        "<h3>Automaattinen salattu varmuuskopio<\/h3>",
+        "<p>Kun muutoksia on tehty ja edellisestä varmuuskopiosta on kulunut vähintään 7 päivää, TinyCash tekee varmuuskopion itse. Se salataan pääsalasanalla tiedostosta <code>inc\/data\/env.ini<\/code> (ei koskaan tallenneta tietokantaan eikä lähetetä sähköpostilla), säilytetään kansiossa <code>\/backups\/<\/code> (8 uusinta) ja - jos olet antanut varmuuskopioiden sähköpostiosoitteen - lähetetään sinne ulkoisena kopiona.<\/p>",
+        "<p><strong>Salatun varmuuskopion avaaminen:<\/strong> käytä tämän sivun offline-purkutyökalua (tai varmuuskopioviestin openssl-komentoa) pääsalasanan kanssa. Ilman pääsalasanaa varmuuskopiota ei voi avata - säilytä se turvallisesti palvelimen ulkopuolella.<\/p>"
+    ],
+    "backup_restore.php": [
+        "<h3>Palautus varmuuskopiosta<\/h3>",
+        "<p>Tämän sivun lomake käsittelee vain <strong>tietovarmuuskopioita<\/strong>: se korvaa tietokannan ja palauttaa asetukset ja ladatut liitteet TinyCash-ZIP-tiedostosta, joka on tehty toiminnolla ”Täysi tietoarkisto” tai ”Järjestelmän asetukset”.<\/p>",
+        "<p><strong>Palautus korvaa kaikki nykyiset tiedot eikä sitä voi perua.<\/strong> Ota ensin tuore varmuuskopio nykytilasta.<\/p>",
+        "<p><strong>Automaattinen turvakopio:<\/strong> ennen palautusta järjestelmä tallentaa automaattisesti kopion nykyisestä tietokannasta kansioon backups\/ (pre_restore_safety_*.sql), jotta voit palata, jos palautus oli virhe.<\/p>",
+        "<h3>Varmuuskopion on vastattava tietokantamoottoria<\/h3>",
+        "<p>SQLitessa tehtyä varmuuskopiota ei voi palauttaa MySQL:ään eikä päinvastoin - SQL-murteet eivät ole yhteensopivia. Jos moottorit eroavat, palautus keskeytetään ennen kuin mitään muutetaan. Vaihda vastaavaan moottoriin ja yritä uudelleen.<\/p>",
+        "<h3>Ohjelman varmuuskopion palautus (käsin)<\/h3>",
+        "<p>Ohjelman varmuuskopio (sovelluksen koodi) - ja yhdistetyn viikoittaisen automaattikopion kansio <code>program\/<\/code> - palautetaan käsin, koska käynnissä olevien PHP-tiedostojen korvaaminen selaimella ei ole turvallista:<\/p>",
+        "<ol><li>Lataa ja pura tiedosto omalle tietokoneellesi.<\/li><li>Kopioi ohjelmatiedostot palvelimen projektikansion päälle (SFTP:llä tai palveluntarjoajan tiedostonhallinnalla) ja korvaa vanha koodi.<\/li><li><strong>Älä korvaa tiedostoa <code>inc\/data\/env.ini<\/code><\/strong> - se on tarkoituksella jätetty pois varmuuskopiosta. Säilytä palvelimen oma env.ini, jotta tietokanta- ja sähköpostiasetukset säilyvät.<\/li><li>Jos tietokantarakenne on muuttunut, tuo <code>program\/schema.sql<\/code> - mutta vain tyhjään tai uuteen tietokantaan, koska se sisältää rakenteen ilman kirjanpitotietojasi.<\/li><li>Älä koskaan kopioi ohjelmatiedostoja tietokansioihisi (<code>uploads\/<\/code>, <code>data\/<\/code>, <code>backups\/<\/code>); ne eivät kuulu ohjelman varmuuskopioon.<\/li><\/ol>",
+        "<p>Vinkki: testaa ohjelman palautus aiempaan versioon ensin erillisellä palvelimella, kuten minkä tahansa varmuuskopion.<\/p>"
+    ],
+    "backup_test_restore.php": [
+        "<h3>Testipalautus<\/h3>",
+        "<p>Tarkista, että varmuuskopion voi todella palauttaa - koskematta tietokantaasi.<\/p>",
+        "<ul><li><strong>Miten:<\/strong> varmuuskopio tuodaan väliaikaiseen tietokantaan ja tarkistetaan; oikeita tietojasi ei koskaan muuteta.<\/li><li><strong>Vain SQLite:<\/strong> MySQL-varmuuskopiota ei voi testata tässä.<\/li><\/ul>"
+    ],
+    "run_migrate.php": [
+        "<p><strong>Tietokannan päivitys:<\/strong> luettelee kaikki tunnetut päivitysskriptit ja tarkistaa reaaliajassa, onko kukin jo ajettu tähän asennukseen - ”Ajettu” tai ”Odottaa”.<\/p>",
+        "<p>Kaikki päivitykset ovat idempotentteja (ne voi ajaa turvallisesti useammin - jo ajettu päivitys ilmoittaa vain ”on jo olemassa” eikä tee mitään). ”Aja nyt” \/ ”Aja uudelleen” avaa skriptin uuteen välilehteen; lataa sitten tämä sivu uudelleen nähdäksesi päivittyneen tilan.<\/p>",
+        "<p>Sivu ei tarkoituksella aja kaikkea yhdellä napsautuksella - jokaisella skriptillä on oma tulossivunsa, joten näet tarkasti, mitä kussakin tapahtui, yhden vaikealukuisemman yhteislokin sijaan.<\/p>"
+    ],
+    "translation_manager.php": [
+        "<h3>Kielieditori<\/h3>",
+        "<p>Käännä ohjelman tekstit valmistelluille kielille.<\/p>",
+        "<ul><li><strong>Puuttuvat:<\/strong> suodata tekstit, joilla ei ole käännöstä.<\/li><li><strong>Ehdotukset:<\/strong> OpenAI tai DeepL voi ehdottaa käännöstä, jos env.ini-tiedostossa on avain.<\/li><\/ul>"
+    ],
+    "menu_visibility.php": [
+        "<p><strong>Valikon näkyvyys:<\/strong> täydellinen luettelo kaikista valikon kohdista, ja jokaiselle käyttäjätasolle (1 Aloittelija, 2 Kokenut, 3 Kehittäjä) valintaruutu, joka määrää, näkyykö kohta sen tason valikossa.<\/p>",
+        "<p><strong>Tämä on valikon karsintatyökalu, ei käyttöoikeuksien hallinta.<\/strong> Kohdan piilottaminen poistaa sen vain valikosta - se ei estä ketään kirjoittamasta sivun osoitetta, ellei sivulla itsellään ole rajoitusta kyseiselle tasolle. Käytä sitä pitääksesi valikon yksinkertaisena aloittelijoille, älä arkaluonteisten sivujen suojaamiseen.<\/p>",
+        "<p>Kohdat ilman tallennettua riviä käyttävät alkuperäisiä oletuksia (näytetään valmiiksi täytettyinä). <strong>Palauta kaikki oletuksiin<\/strong> poistaa kaikki tallennetut asetukset ja palaa oletuksiin.<\/p>"
+    ],
+    "audit_log.php": [
+        "<h3>Tarkastuslokin ohje<\/h3>",
+        "<p>Tämä sivu näyttää vain luku -muotoisen jäljen arkaluonteisista toimista - mitätöinneistä, poistoista ja kirjauksista - koko järjestelmässä: kuka teki, milloin ja mitä tarkalleen muuttui.<\/p>",
+        "<ul><li><strong>Suodattimet:<\/strong> rajaa luetteloa toiminnon, taulun, käyttäjän tai ajanjakson mukaan - yhdistele tarpeen mukaan.<\/li><li><strong>Tiedot:<\/strong> vie hiiri Tiedot-sarakkeen alleviivatun tekstin päälle nähdäksesi täydet ennen\/jälkeen-arvot sellaisina kuin ne tallennettiin.<\/li><li><strong>Kaikkea ei kirjata:<\/strong> vain tietyt arkaluonteiset toimet kirjoittavat tähän lokiin (esim. kulun mitätöinti, laskun kirjaus, kirjauksen poisto) - se ei ole täydellinen loki jokaisesta napsautuksesta.<\/li><\/ul>",
+        "<p>Vain ylläpitäjät näkevät tämän sivun, koska merkinnät voivat sisältää tietoja muiden käyttäjien tietueista.<\/p>"
+    ],
+    "login_history.php": [
+        "<h3>Kirjautumishistoria<\/h3>",
+        "<p>Kaikki kirjautumisyritykset - onnistuneet ja epäonnistuneet.<\/p>",
+        "<ul><li><strong>Epäonnistuneet yritykset:<\/strong> monta epäonnistumista peräkkäin voi tarkoittaa, että joku yrittää arvata salasanaa.<\/li><\/ul>"
+    ],
+    "mail_log.php": [
+        "<h3>Viestiloki<\/h3>",
+        "<p>Jokainen TinyCashin lähettämä viesti - laskut, muistutukset, tiliotteet, seurannat.<\/p>",
+        "<ul><li><strong>Suodatin:<\/strong> tyypin, vastaanottajan ja ajanjakson mukaan.<\/li><\/ul>"
+    ],
+    "error_log.php": [
+        "<h3>Dokumentaatio: järjestelmälokit &amp; HTTP-tilakoodit<\/h3>",
+        "<p>Kun järjestelmä käyttäytyy odottamattomasti, ohjaimet ovat lukittuina tai painikkeita puuttuu, syy on kirjattu palvelimen lokeihin. Vianetsintä vaatii näiden kolmen lähteen vertailua:<\/p>",
+        "<ol style='padding-left: 20px; margin-bottom: 15px;'>",
+        "<li><strong>Järjestelmän virheloki (PHP-virheloki):<\/strong> tallentaa kriittiset palvelinvirheet (esim. <em>Fatal Error: Call to undefined function lang()<\/em>). Jos sivu katkeaa, kaatuu tai jää valkoiseksi, tässä näkyvät tiedostonimi ja PHP-rivinumero. <span style='color: #2b6cb0; font-weight: bold;'>Katselu: katsot tätä lokia suoraan tällä sivulla (error_log.php).<\/span><\/li>",
+        "<li><strong>Apachen käyttöloki:<\/strong> kirjaa kaikki saapuvat HTTP-pyynnöt reaaliajassa. Sillä tarkistat, tavoittavatko selaimen AJAX-kutsut palvelimen ja mikä tilakoodi palautui. <span style='color: #2b6cb0; font-weight: bold;'>Katselu: webhotellin hallintapaneelista (esim. cPanel\/Plesk kohdassa ”Logs”) tai FTP:llä\/SSH:lla polusta \/var\/log\/apache2\/access.log.<\/span><\/li>",
+        "<li><strong>Selaimen konsoli (F12):<\/strong> tallentaa käyttäjän selaimessa tapahtuvat virheet (esim. JavaScript <em>ReferenceError: isNotepadMaximized is not defined<\/em>). Jos ikkunaa ei voi vetää tai painike ei reagoi, katso tästä. <span style='color: #2b6cb0; font-weight: bold;'>Katselu: napsauta sivua hiiren oikealla, valitse ”Tarkista” ja avaa välilehti ”Konsoli”.<\/span><\/li>",
+        "<\/ol>",
+        "<p style='font-weight: bold; color: #1e3a8a; margin-bottom: 5px;'>Näin tulkitset tilakoodit käyttölokissa \/ Verkko-välilehdellä:<\/p>",
+        "<ul style='padding-left: 20px;'>",
+        "<li><strong>Tila 200 (OK):<\/strong> pyyntö onnistui ja tiedot vaihdettiin oikein (esim. kun muistiokoodi palauttaa ”saved”).<\/li>",
+        "<li><strong>Tila 403 (Forbidden):<\/strong> pääsy estetty. Yleensä .htaccess-tiedoston tiukkojen sääntöjen takia tai koska PHP-istunto (auth.inc.php) hylkäsi pyynnön aikakatkaisun vuoksi.<\/li>",
+        "<li><strong>Tila 404 (Not Found):<\/strong> tiedostopolku on väärä. Näin käy, kun skripti yrittää ladata tiedoston kansiosta, jota ei ole, tai väärällä nimellä.<\/li>",
+        "<li><strong>Tila 500\/503 (Internal Error):<\/strong> palvelin kaatui suorituksen aikana. Se tarkoittaa aina vakavaa PHP-virhettä; tarkka kuvaus löytyy palvelimen PHP-virhelokista.<\/li>",
+        "<\/ul>",
+        "<p style='margin-top: 10px; font-style: italic; color: #4b5563;'>Huom: lataa sivu lähdetiedostojen muuttamisen jälkeen aina täysin uudelleen (<strong>Ctrl + F5<\/strong> tai <strong>Cmd + Shift + R<\/strong>), jotta vanha JavaScript poistuu selaimen välimuistista.<\/p>"
+    ],
+    "account_manage.php": [
+        "<h3>Kirjanpidot<\/h3>",
+        "<p>Useita kirjanpitoja yhdessä asennuksessa - kullakin oma tietokantansa.<\/p>",
+        "<ul><li><strong>Luo:<\/strong> uusi esittelykirjanpito, tai rekisteröi olemassa oleva tietokanta.<\/li><li><strong>Muunna:<\/strong> esittelykirjanpidosta tyhjennetään esittelytiedot ja siitä tulee oikea kirjanpito.<\/li><li><strong>Poista käytöstä:<\/strong> piilottaa kirjanpidon kirjautumisluettelosta; sen tietokanta säilyy.<\/li><\/ul>"
+    ],
+    "company_settings.php": [
+        "<h3>Yrityksen asetusten ohje<\/h3>",
+        "<p>Yrityksesi profiili, pankkitiedot, kirjaustilit ja yleiset valinnat. Vain ylläpitäjä voi muuttaa niitä.<\/p>",
+        "<ul><li><strong>Yrityksen tiedot:<\/strong> nimi, osoite, Y-tunnus ja yhteystiedot - käytetään laskuissa, tarjouksissa ja tilinpäätöksessä. Kun kaupparekisterilukitus on käytössä (Tanska), nimen ja osoitteen voi päivittää vain virallisen haun kautta.<\/li><li><strong>Logo:<\/strong> näkyy laskujen ja tarjousten ylälaidassa.<\/li><li><strong>Pankkitiedot:<\/strong> tilinumero \/ IBAN ja maksuviite laskuissa, jotta asiakkaat voivat maksaa sinulle.<\/li><li><strong>Maa ja valuutta:<\/strong> maapaketti määrää ALV-kannat, ALV-ilmoituksen, päivämäärä- ja numeromuodon sekä verkkolaskutuksen. Perusvaluuttaa ei voi muuttaa, kun kirjauksia on.<\/li><li><strong>Automaattinen kirjaus:<\/strong> tilit, joille TinyCash kirjaa itse. Pankin, myyntisaamisten, ostovelkojen, myynnin, myynnin ALV:n ja ostojen ALV:n on oltava kuusi eri tiliä - esimerkiksi yksi tili sekä myynnin että ostojen ALV:lle kaksinkertaistaisi maksettavan veron.<\/li><li><strong>Lukituspäivä:<\/strong> mitään ei voi kirjata sinä päivänä tai sitä ennen. Sitä ei voi siirtää taaksepäin suljetun tilikauden lopun ohi.<\/li><li><strong>Ohjelma - moduulien asetukset:<\/strong> ota ulkomaisen valuutan moduuli ja projektimoduuli käyttöön tai pois.<\/li><li><strong>SAF-T:<\/strong> vie kirjanpito SAF-T-tiedostona tai lataa toisen järjestelmän SAF-T-tiedosto vain luku -yleiskatsaukseksi.<\/li><\/ul>",
+        "<p>Tarkista muutokset ennen tallennusta - ne vaikuttavat laskuihin, raportteihin ja kaikkiin automaattisiin kirjauksiin.<\/p>"
+    ],
+    "storage_browser.php": [
+        "<h3>Tiedostoselaimen ohje<\/h3>",
+        "<p>Tällä sivulla selaat, esikatselet, lataat ja poistat tiedostoja järjestelmän tallennuskansioissa (laskut, verkkolaskut, lataukset, varmuuskopiot ja muuta).<\/p>",
+        "<ul><li><strong>Kansion valinta:<\/strong> vaihda tallennusalueiden välillä sivupalkista.<\/li><li><strong>Esikatselu:<\/strong> napsauta tiedostoa nähdäksesi PDF:t, kuvat ja tekstitiedostot suoraan selaimessa.<\/li><li><strong>Poistoa rajoitettu kirjanpitosyistä:<\/strong> kirjatun kulun liitteenä olevaa tiedostoa ei voi poistaa tässä lakisääteisen säilytysvelvollisuuden vuoksi - ei edes tältä sivulta kulun sijaan.<\/li><\/ul>",
+        "<p>Käytä tätä yleiseen tiedostojen hallintaan ja siivoukseen - ei kirjanpidon liitteisiin, jotka on tarkoituksella suojattu.<\/p>"
+    ],
+    "webhook_keys.php": [
+        "<h3>Webhook-avaimet<\/h3>",
+        "<p>API-avaimet järjestelmille, jotka lähettävät laskuja TinyCashiin TinyCash-muodossa (webhook_invoice.php).<\/p>",
+        "<ul><li><strong>Luo:<\/strong> avain näytetään kerran - kopioi se heti; vain sormenjälki tallennetaan.<\/li><li><strong>Peruuta:<\/strong> peruutettu avain lakkaa toimimasta heti.<\/li><li><strong>Verkkokaupat:<\/strong> verkkokauppaan kuuluvaa avainta hallitaan sivulla Verkkokaupat.<\/li><\/ul>"
+    ],
+    "shop_connections.php": [
+        "<h3>Verkkokaupat<\/h3>",
+        "<p>Yhdistä verkkokauppa ja valitse, miksi sen tilaukset muuttuvat TinyCashissa.<\/p>",
+        "<ul><li><strong>Alustat:<\/strong> TinyCash JSON (API-avain), WooCommerce ja Shopify (niiden omat allekirjoitetut webhookit), PrestaShop (TinyCash hakee tilaukset - painike tai cron-osoite).<\/li><li><strong>Kirjausmalli:<\/strong> A: lasku tilausta kohden (luonnos, tai kirjattu ja maksettu). B: päivän myynnit yhtenä kirjauksena - kaupan kuitit ovat tositteet.<\/li><li><strong>Välitili:<\/strong> maksetut tilaukset kirjataan tänne; maksupalvelun tilitys täsmäytetään sitä vastaan pankin täsmäytyksessä kulun kanssa.<\/li><li><strong>Asetukset:<\/strong> Asetukset-painike näyttää osoitteen ja salaisuuden, jotka syötetään kauppaan.<\/li><\/ul>",
+        "<p>Vain maksetut tilaukset kirjataan. Shopifyn palautuksesta tulee hyvityslasku; muilla alustoilla tee hyvityslasku TinyCashissa.<\/p>"
+    ],
+    "trash_bin.php": [
+        "<h3>Roskakori<\/h3>",
+        "<p>Poistetut asiakkaat ja toimittajat.<\/p>",
+        "<ul><li><strong>Palauta:<\/strong> tuo tietueen takaisin.<\/li><li><strong>Poista pysyvästi:<\/strong> mahdollista vain, jos mikään lasku tai kulu ei käytä sitä.<\/li><\/ul>"
+    ],
+    "ai_help.php": [
+        "<h3>Työskentely tekoälyavustajan kanssa<\/h3>",
+        "<p>Näin saat hyvää apua tekoälyavustajalta TinyCashiin.<\/p>",
+        "<ul><li><strong>Tekoälyvienti:<\/strong> lataa tietokannan rakenne (ja tarvittaessa ohjelmakoodi) yhtenä tekstitiedostona ja anna se avustajalle. Salasanat ja avaimet eivät ole koskaan mukana, eikä tiedosto sisällä kirjanpitotietoja (vain ylläpitäjät).<\/li><li><strong>Tarkka virhe:<\/strong> kuvaile sivu, tietue ja virheen tarkka teksti.<\/li><li><strong>Vianetsintä:<\/strong> lisää osoitteeseen ?Debug=true nähdäksesi PHP-virheet.<\/li><\/ul>"
+    ],
+    "project_view.php": [
+        "<h3>Projektien yleiskatsauksen ohje<\/h3>",
+        "<p>Tämä sivu luettelee kaikki projektisi ja näyttää projektin talousyksityiskohdat, kun avaat sen.<\/p>",
+        "<ul><li><strong>Projektiluettelo:<\/strong> koodi, asiakas, tila, alku- ja loppupäivä, kulut, tulot ja saldo (tulot miinus kulut) kullekin projektille.<\/li><li><strong>Mikä lasketaan:<\/strong> kirjatut laskut ja laskurivit projektilla, kirjatut kulut ja muut tulot - usealle riville jaetusta kulusta vain rivit tällä projektilla - sekä muistiotositteet ja poistot projektikoodilla (summat ilman ALV:tä, omassa osiossaan).<\/li><li><strong>Projektimoduuli:<\/strong> otetaan käyttöön yrityksen asetuksissa tai sivulla Uusi\/Muokkaa projektia; se näyttää projektikoodikentän laskuissa, tarjouksissa, kuluissa ja muistiotositteissa.<\/li><\/ul>",
+        "<p>Projektin tilikortti näyttää muuta: mitä asiakas on velkaa projektista (laskut, maksut ja asiakkaan puolesta maksetut kulut) - sisäiset kirjaukset, kuten poistot, eivät kuulu siihen.<\/p>"
+    ],
+    "project_edit.php": [
+        "<h3>Projektin luonnin\/muokkauksen ohje<\/h3>",
+        "<p>Tällä lomakkeella luot uuden projektin tai muokkaat olemassa olevaa.<\/p>",
+        "<ul><li><strong>Projektikoodi:<\/strong> pakollinen, yksilöllinen projektin tunniste - käytetään kulujen ja laskujen merkitsemiseen.<\/li><li><strong>Asiakas:<\/strong> liitä projekti halutessasi tiettyyn asiakkaaseen.<\/li><li><strong>Alku-\/loppupäivä:<\/strong> valinnaiset päivämäärät, jotka näkyvät raporteissa ja projektien yleiskatsauksessa.<\/li><li><strong>Laskutusteksti:<\/strong> ehdotettu laskuteksti, jota voit käyttää uudelleen projektia laskuttaessasi.<\/li><li><strong>Projektimoduulin kytkin:<\/strong> erillinen kortti ylhäällä ottaa koko projektimoduulin käyttöön tai pois; se määrää, näkyykö projektikoodikenttä kulu- ja laskulomakkeilla.<\/li><\/ul>",
+        "<p>Projektin poistoa ei voi perua - se ei poista siihen liitettyjä kuluja tai laskuja, vain itse projektin.<\/p>"
+    ],
+    "time_list.php": [
+        "<h3>Ajanseuranta<\/h3>",
+        "<p>Tunnit projekteittain - laskutettavat tai eivät - ja laskuttamattomien tuntien laskutus.<\/p>",
+        "<ul><li><strong>Laskuta tunnit:<\/strong> luo luonnoslaskun, jossa on yksi rivi kutakin projektin laskuttamatonta kirjausta kohden.<\/li><li><strong>Lukittu:<\/strong> laskutettua kirjausta ei voi muuttaa - korjaa sen sijaan lasku.<\/li><\/ul>",
+        "<p>Vaatii projektimoduulin.<\/p>"
+    ],
+    "accruals.php": [
+        "<h3>Jaksotukset<\/h3>",
+        "<p>Usean kuukauden summa - esimerkiksi etukäteen maksettu vuoden vakuutus - siirretään tasetilille ja kirjataan takaisin kuukausi kerrallaan, jolloin jokainen kuukausi kantaa oman osuutensa. Kirjaa ensin itse osto tai myynti tavalliseen tapaan.<\/p>",
+        "<ul><li><strong>Uusi jaksotus:<\/strong> tili, summa, ensimmäinen kuukausi ja kuukausien määrä. Siirto tasetilille kirjataan heti omalla tositenumerollaan.<\/li><li><strong>Kirjaa erääntyneet kuukaudet:<\/strong> kirjaa osuuden jokaiselta kuukaudelta, jonka viimeinen päivä on mennyt - yksi kirjaus kuukautta kohden, päivättynä kuukauden viimeiselle päivälle. Lukitun kauden kuukausi kirjataan sen sijaan tälle päivälle. Jokainen kuukausi saa saman osuuden kahteen desimaaliin alaspäin pyöristettynä; viimeinen kuukausi saa loput, joten kuukaudet muodostavat aina koko summan.<\/li><li><strong>Lopeta:<\/strong> loppuosa kirjataan tilille tänään. Projektimoduulin kanssa jaksotuksella voi olla projekti.<\/li><\/ul>"
+    ],
+    "invoice_view.php": [
+        "<h3>Ohje: laskun esikatselu ja lähetys<\/h3>",
+        "<p>Täällä näet laskun koko ulkoasun ennen kuin viimeistelet sen.<\/p>",
+        "<ul><li>Napsauta <i class='fa-solid fa-pencil-ruler'><\/i> <b>Suunnittelutila<\/b> avataksesi elementit ja muuttaaksesi niiden paikkaa sivulla.<\/li>",
+        "<li>Vedä elementtejä vapaasti säätääksesi laskun asettelun välejä.<\/li>",
+        "<li>Muuta elementin kokoa vetämällä sen oikeaa reunaa, jotta se sopii yrityksesi viralliseen pohjaan.<\/li>",
+        "<li>Muutokset tallentuvat automaattisesti tietokantaan aina, kun päästät elementin irti.<\/li>",
+        "<li>Kirjoita oma teksti kenttään <b>Sähköpostiviesti<\/b> tehdäksesi lähetyksestä henkilökohtaisen.<\/li>",
+        "<li>Napsauta <i class='fa-solid fa-envelope'><\/i> <b>Lähetä sähköpostilla<\/b> luodaksesi PDF:n automaattisesti ja lähettääksesi sen suoraan asiakkaalle.<\/li>",
+        "<li>Käytä painiketta <i class='fa-solid fa-file-code'><\/i> <b>OIOUBL XML<\/b> viedäksesi kelvollisen tanskalaisen verkkolaskun NemHandeliin.<\/li>",
+        "<li>Napsauta <i class='fa-solid fa-print'><\/i> <b>Tulosta<\/b> avataksesi selaimen tulostusikkunan; järjestelmän painikkeet piilotetaan paperilla automaattisesti.<\/li>",
+        "<li>Napsauta <i class='fa-solid fa-door-open'><\/i> <b>Poistu<\/b> palataksesi turvallisesti myyntiin, kun olet valmis.<\/li><\/ul>",
+        "<p><strong>Ulkomaanvaluuttaiset laskut:<\/strong> jos lasku on tehty ulkomaan valuutassa, se näytetään ja tulostetaan täällä siinä valuutassa; kirjanpito kirjaa taustalla silti DKK:ksi muunnetun summan.<\/p>",
+        "<p><strong>Maksuhistoria:<\/strong> jos maksuja on kirjattu pankkitäsmäytyksen kautta, ne näkyvät täällä jäljellä olevan saldon kanssa, tai vahvistus \"Maksettu kokonaan\", kun koko summa on saatu.<\/p>"
+    ],
+    "program_backup.php": [
+        "<h3>Ohjelman varmuuskopio<\/h3>",
+        "<p>Ota se <strong>ennen<\/strong> ja <strong>jälkeen<\/strong> ohjelmapäivityksen, kun PHP-tiedostot tai tietokannan rakenne muuttuvat. Se arkistoi ohjelmakoodin (PHP- ja asetustiedostot) sekä tietokannan <em>rakenteen<\/em>, jotta voit palauttaa koodin ja skeeman, jos päivitys epäonnistuu.<\/p>",
+        "<h3>Mitä tarkoituksella jätetään pois<\/h3>",
+        "<p>Turvallisuutesi vuoksi arkisto ei koskaan sisällä:<\/p>",
+        "<ul>",
+        "<li><code>inc\/data\/env.ini<\/code> - tietokannan, sähköpostin ja API:n salaisuudet.<\/li>",
+        "<li>Kirjanpitotietojasi - <code>uploads\/<\/code>, tietokantatiedosto ja <code>storage\/<\/code>.<\/li>",
+        "<li>Aiempia varmuuskopioita.<\/li>",
+        "<\/ul>",
+        "<p>Käytä kirjanpitotiedoille <strong>täyttä tietoarkistoa<\/strong>; nämä kaksi varmuuskopiota täydentävät toisiaan.<\/p>",
+        "<h3>Automaattinen yhdistetty varmuuskopio<\/h3>",
+        "<p>Kun automaattinen viikoittainen ulkoinen varmuuskopio ajetaan, tämä ohjelman varmuuskopio lisätään automaattisesti kansioon <code>program\/<\/code>, joten ajastettu varmuuskopio on yksi arkisto, jossa ovat sekä tietosi että ohjelmasi.<\/p>"
+    ],
+    "account_edit.php": [
+        "<h3>Ohje: tilin luonti\/muokkaus<\/h3>",
+        "<p>Tällä lomakkeella luot uuden tilin tai muokkaat olemassa olevaa tilikartassasi.<\/p>",
+        "<ul><li><strong>Tilinumero:<\/strong> ei voi muuttaa luonnin jälkeen; se on tilin pysyvä tunniste koko kirjanpidossa.<\/li><li><strong>Tilityyppi:<\/strong> määrää, miten tili käyttäytyy raporteissa ja kirjauksissa: tulo, kulu, pankki\/kassa, ALV, vastaava, vieras pääoma tai oma pääoma. Väärä tyyppi voi luokitella raportit väärin.<\/li><li><strong>Vakiotili:<\/strong> voit liittää tilin vakioluokkaan, jota käytetään koottuun vero- ja tilastoraportointiin.<\/li><li><strong>ALV-koodi ja -kanta:<\/strong> liitä olemassa oleva ALV-koodi (tai kirjoita uusi), niin kanta sovelletaan automaattisesti tämän tilin kirjauksiin.<\/li><\/ul>",
+        "<p>Automaattisten kirjausten erikoistilit (pankki, myyntisaamiset, myynti, ALV) asetetaan erikseen yrityksen asetuksissa; muokkaus täällä muuttaa vain nimeä tai tyyppiä, ei niiden erityistehtävää.<\/p>"
+    ],
+    "user_create.php": [
+        "<h3>Ohje: käyttäjän luonti<\/h3>",
+        "<p>Tällä lomakkeella luot uuden käyttäjätilin TinyCashiin.<\/p>",
+        "<ul><li><strong>Käyttäjätunnus ja salasana:<\/strong> valitse yksilöllinen käyttäjätunnus; salasana tiivistetään turvallisesti eikä sitä koskaan tallenneta tai näytetä selväkielisenä.<\/li><li><strong>Rooli:<\/strong> <em>Ylläpitäjällä<\/em> on täydet oikeudet, myös käyttäjähallintaan ja järjestelmäasetuksiin. <em>Käyttäjällä<\/em> on tavallinen pääsy päivittäiseen työhön. Anna ylläpito-oikeudet vain luotetuille henkilöille.<\/li><\/ul>",
+        "<p>Vain ylläpitäjät voivat luoda uusia käyttäjätilejä.<\/p>"
+    ],
+    "user_edit.php": [
+        "<h3>Ohje: käyttäjän muokkaus<\/h3>",
+        "<p>Tällä lomakkeella muokkaat olemassa olevan käyttäjän tunnusta, roolia ja salasanaa.<\/p>",
+        "<ul><li><strong>Rooli:<\/strong> muutokset tulevat voimaan käyttäjän seuraavassa kirjautumisessa. Ole varovainen muuttaessasi omaa rooliasi: voit lukita itsesi ulos ylläpitotoiminnoista.<\/li><li><strong>Vaihda salasana:<\/strong> jätä molemmat salasanakentät tyhjiksi säilyttääksesi nykyisen salasanan. Täytä ne (samoin) asettaaksesi uuden.<\/li><\/ul>",
+        "<p>Vain ylläpitäjät voivat muokata muiden käyttäjien tilejä.<\/p>",
+        "<p><strong>Käytettävissä olevat roolit:<\/strong> Ylläpitäjä (täydet oikeudet), Käyttäjä (päivittäinen työ) ja Kirjanpitäjä (katselu ja raportit); Kirjanpitäjä-roolin voi antaa vain täällä, ei tiliä luotaessa.<\/p>"
+    ],
+    "customer_statement.php": [
+        "<p><strong>Tiliote:<\/strong> aikajärjestyksessä oleva luettelo asiakkaan kirjatuista laskuista ja rekisteröidyistä maksuista juoksevan saldon kanssa. Luonnoslaskuja ei näytetä, koska ne eivät vielä ole todellisia tapahtumia.<\/p>",
+        "<p>Jokainen lasku kasvattaa saldoa (asiakkaan velkaa); jokainen maksu pienentää sitä. Hyvityslaskut näytetään negatiivisina laskuina, koska ne tallennetaan negatiivisilla rivisummilla.<\/p>",
+        "<p><strong>Aikavälisuodatin:<\/strong> päivämäärävälin rajaus ei muuta juoksevan saldon laskentaa; rivi \"Alkusaldo\" näyttää, mitä oli maksamatta juuri ennen valittua jaksoa, joten luvut ovat aina oikein.<\/p>",
+        "<p>Käytä taulukon CSV-vientipainiketta tai Tulosta-painiketta tallentaaksesi tai luovuttaaksesi kopion tiliotteesta.<\/p>"
+    ],
+    "recurring_invoice_edit.php": [
+        "<p><strong>Toistuvan laskun pohja:<\/strong> aseta asiakas, toistoväli ja seuraava ajopäivä sekä laskurivit, jotka kopioidaan jokaiseen luotavaan luonnokseen.<\/p>",
+        "<p><strong>Maksupäivät<\/strong> täyttyvät automaattisesti asiakkaan omista maksuehdoista, kun valitset asiakkaan, mutta niitä voi muuttaa vain tälle pohjalle. Toistuvat laskut eivät tue ulkomaan valuuttaa: luonnokset ovat aina DKK:na.<\/p>"
+    ],
+    "my_2fa.php": [
+        "<p><strong>Kaksivaiheinen kirjautuminen (2FA):<\/strong> lisää kirjautumiseen toisen vaiheen: salasanan jälkeen syötät myös 6-numeroisen koodin puhelimesi todennussovelluksesta (Google Authenticator, Authy, 1Password, Bitwarden jne.). Se on tilikohtainen: jokainen käyttäjä ottaa sen käyttöön itselleen, eikä sitä voi ottaa käyttöön toiselle.<\/p>",
+        "<p>Käyttöönoton yhteydessä näet salaisen avaimen, jonka syötät sovellukseen käsin (ei QR-koodia: jokainen todennussovellus tukee käsin syöttöä, eikä ulkopuolisen palvelun tarvitse luoda kuvaa salaisuudestasi). Sen jälkeen vahvistat oikealla koodilla sovelluksesta ennen kuin 2FA todella kytkeytyy päälle, joten kirjoitusvirhe avaimessa ei koskaan lukitse sinua ulos.<\/p>",
+        "<p><strong>Palautuskoodit<\/strong> näytetään kerran, kun otat 2FA:n käyttöön (tai luot ne uudelleen); kutakin voi käyttää kerran sovelluskoodin sijaan, jos menetät pääsyn puhelimeesi. Säilytä ne turvallisessa paikassa.<\/p>",
+        "<p>2FA:n poistaminen käytöstä tai uusien palautuskoodien luominen vaatii salasanan uudelleen; näin kaapatun tai valvomatta jätetyn istunnon haltija ei voi poistaa tilisi suojausta.<\/p>",
+        "<p><strong>Mistä löydät tämän sivun:<\/strong> painike \"⚙️ Asetukset\" käyttäjänimesi kanssa, \"Kirjaudu ulos\" -painikkeen vieressä, ylävalikossa ja sivupalkin alareunassa. Se ei ole Järjestelmä-valikossa, joten jokainen käyttäjä löytää sen.<\/p>",
+        "<p><strong>Kirjautuminen MitID:llä (valinnainen):<\/strong> jos asennukseen on määritetty MitID-välittäjä (osio [mitid] tiedostossa env.ini), voit yhdistää MitID:si täällä kerran (syötä nykyinen salasanasi); sen jälkeen kirjautumissivulla on painike \"Kirjaudu MitID:llä\". Salasanasi ja kaksivaiheinen kirjautuminen toimivat edelleen. TinyCash tallentaa vain välittäjän pysyvän MitID-tunnisteen, ei CPR-numeroasi.<\/p>"
+    ],
+    "chart_switch.php": [
+        "<h3>Siirtyminen vakiotilikarttaan<\/h3>",
+        "<p>Korvaa tilisi vakiotileillä tietystä päivästä alkaen. Kirjattuja vientejä ei koskaan siirretä.<\/p>",
+        "<ul><li><strong>Korvaavat tilit:<\/strong> jokainen tilisi saa ehdotetun vakiotilin (rooli, SAF-T-kohdistus tai nimi); muuta se luettelossa tai säilytä tili.<\/li><li><strong>Ristiriidat:<\/strong> tilisi vakionumerolla: siirrä se (ei vientejä), anna sen tulla vakiotiliksi (sama laji), tuo vakiotili vapaalla numerolla tai älä tee mitään.<\/li><li><strong>Suunnitelma:<\/strong> \"Näytä suunnitelma\" listaa saldot, jotka siirretään yhdellä tositteella vaihtopäivänä; mitään ei kirjata ennen vahvistustasi.<\/li><li><strong>Jälkeenpäin:<\/strong> asetukset, ALV-koodit, tuotteet, pankkisäännöt, verkkokaupat, käyttöomaisuus, budjetit ja luonnokset osoittavat korvaaviin tileihin; vanhat tilit poistetaan käytöstä ja ne säilyttävät historiansa.<\/li><\/ul>",
+        "<p>Valitse tilikauden ensimmäinen päivä tilinpäätöksen jälkeen, jotta vuosi ei jakaudu vanhojen ja uusien tilien kesken.<\/p>"
+    ],
+    "recurring_expense_edit.php": [
+        "<h3>Toistuvan kulun pohja<\/h3>",
+        "<p>Toistuvan kulun toimittaja, tili, summa, väli ja seuraava päivä.<\/p>",
+        "<ul><li><strong>Seuraava päivä:<\/strong> päivä, jona seuraava luonnos luodaan.<\/li><li><strong>Summa:<\/strong> bruttosumma sis. ALV, kuten tositteessa.<\/li><\/ul>"
+    ],
+    "invoice_mark_paid.php": [
+        "<h3>Kirjaa maksu<\/h3>",
+        "<p>Maksuille, jotka eivät tulleet pankkituonnin kautta: käteinen, MobilePay ja vastaavat.<\/p>",
+        "<ul><li><strong>Summa:<\/strong> koko avoin summa ehdotetaan; pienennä sitä osamaksua varten.<\/li><li><strong>Kirjaus:<\/strong> maksu kirjataan pankkitilille, kuten pankkitäsmäytyksessä.<\/li><\/ul>"
+    ],
+    "invoice_writeoff.php": [
+        "<h3>Kirjaa luottotappioksi<\/h3>",
+        "<p>Luovu sellaisen laskun avoimesta summasta, jota asiakas ei maksa.<\/p>",
+        "<ul><li><strong>Kirjaus:<\/strong> summa kirjataan tappioksi luottotappiotilille; itse myynti säilyy.<\/li><li><strong>ALV:<\/strong> luottotappioiden ALV-oikaisua ei tehdä automaattisesti; kysy tilintarkastajalta tai kirjanpitäjältä.<\/li><li><strong>Sen sijaan:<\/strong> käytä hyvityslaskua, jos itse myynti oli virheellinen.<\/li><\/ul>"
+    ],
+    "invoice_credit.php": [
+        "<h3>Hyvityslasku<\/h3>",
+        "<p>Korjaa kirjattu lasku; kirjattua laskua ei koskaan muuteta (kirjanpitolaki).<\/p>",
+        "<ul><li><strong>Kokonaan tai osittain:<\/strong> hyvitä kaikki rivit tai vain osa määristä.<\/li><li><strong>Kirjaus:<\/strong> hyvityslasku peruu myynnin, ALV:n ja saatavan samoilla tileillä; tavarat palaavat varastoon.<\/li><li><strong>Päivämäärä:<\/strong> laskun päivämäärän ja tämän päivän väliltä.<\/li><\/ul>"
+    ],
+    "quote_view.php": [
+        "<h3>Tarjous<\/h3>",
+        "<p>Asiakkaalle tulostettava tarjous \/ tilausvahvistus.<\/p>",
+        "<ul><li><strong>Tulosta tai lähetä:<\/strong> tulosta se, tallenna PDF:ksi tai lähetä sähköpostilla.<\/li><\/ul>"
+    ],
+    "time_entry_edit.php": [
+        "<h3>Tuntikirjaus<\/h3>",
+        "<p>Yhden tuntikirjauksen päivämäärä, tunnit, tuntihinta ja kuvaus.<\/p>",
+        "<ul><li><strong>Laskutettava:<\/strong> vain laskutettavat tunnit laskutetaan.<\/li><\/ul>"
+    ],
+    "project_statement.php": [
+        "<h3>Projektin tiliote<\/h3>",
+        "<p>Yhden projektin laskut, maksut, kulut ja muut tulot päivämääräjärjestyksessä juoksevan saldon kanssa.<\/p>",
+        "<ul><li><strong>Käyttö:<\/strong> projektin talous: mitä on laskutettu, maksettu ja käytetty.<\/li><\/ul>"
+    ],
+    "supplier_edit.php": [
+        "<h3>Toimittaja<\/h3>",
+        "<p>Toimittajan nimi, CVR, yhteystiedot ja pankkitiedot.<\/p>",
+        "<ul><li><strong>Pankkitiedot:<\/strong> toimittajamaksujen vienti käyttää niitä.<\/li><\/ul>"
+    ],
+    "supplier_statement.php": [
+        "<h3>Toimittajan tiliote<\/h3>",
+        "<p>Toimittajan kirjatut kulut maksutilanteineen.<\/p>",
+        "<ul><li><strong>Maksa nyt:<\/strong> kirjaa maksamaton kulu maksetuksi pankista.<\/li><\/ul>"
+    ],
+    "fixed_asset_edit.php": [
+        "<h3>Käyttöomaisuus<\/h3>",
+        "<p>Rekisteröi hyödyke; hankinta kirjataan heti (omaisuustili pankkia vastaan).<\/p>",
+        "<ul><li><strong>Lukittu:<\/strong> kirjauksen jälkeen talouskenttiä ei voi muuttaa; luovu hyödykkeestä ja rekisteröi se uudelleen.<\/li><\/ul>"
+    ],
+    "fixed_asset_dispose.php": [
+        "<h3>Käyttöomaisuuden luovutus<\/h3>",
+        "<p>Myy tai romuta hyödyke.<\/p>",
+        "<ul><li><strong>Kirjaus:<\/strong> jäljellä oleva kirjanpitoarvo poistetaan, myyntihinta menee pankkiin ja voitto tai tappio kirjataan.<\/li><li><strong>ALV:<\/strong> \"Sis. ALV\" erottaa hinnasta 25 % myynnin ALV:n.<\/li><\/ul>"
+    ],
+    "saft_import.php": [
+        "<h3>SAF-T-tuonti<\/h3>",
+        "<p>Lue toisesta järjestelmästä peräisin oleva SAF-T-tiedosto ja tarkastele sitä: tietojen siirrettävyys.<\/p>",
+        "<ul><li><strong>Vain luku:<\/strong> tiedosto näytetään ja arkistoidaan; sitä ei kirjata kirjanpitoosi.<\/li><\/ul>"
+    ],
+    "account_std_mapping.php": [
+        "<h3>Kohdistus vakiotileihin<\/h3>",
+        "<p>Liitä jokainen tili Tanskan vakiotilikartan tiliin; SAF-T-vienti käyttää tätä.<\/p>",
+        "<ul><li><strong>Ehdotukset:<\/strong> merkittyjä ehdotuksia ei tallenneta ennen kuin painat Tallenna.<\/li><\/ul>"
+    ],
+    "account_delete.php": [
+        "<h3>Poista tili<\/h3>",
+        "<p>Tilin voi poistaa vain, kun mikään ei käytä sitä.<\/p>",
+        "<ul><li><strong>Tarkistukset:<\/strong> ei vientejä, tuotteita, asetuksia, ALV-koodeja, pankkisääntöjä, budjetteja, käyttöomaisuutta eikä luonnoksia; muuten poista tili käytöstä.<\/li><\/ul>"
+    ],
+    "search.php": [
+        "<h3>Haku<\/h3>",
+        "<p>Hae asiakkaista, laskuista, kuluista, toimittajista, tuotteista, tarjouksista, käyttöomaisuudesta ja tuntikirjauksista.<\/p>",
+        "<ul><li><strong>Vähintään 2 merkkiä:<\/strong> jokainen tulos linkittää suoraan tietueeseen.<\/li><\/ul>"
+    ],
+    "full_project_backup.php": [
+        "<h3>Projektin täysi varmuuskopio<\/h3>",
+        "<p>ZIP, jossa on tietokantavedos sekä kaikki ohjelma- ja datatiedostot.<\/p>",
+        "<ul><li><strong>Säilytä turvallisesti:<\/strong> ZIP sisältää kaikki tietosi; lataa se ja säilytä palvelimen ulkopuolella.<\/li><\/ul>"
+    ],
+    "chart_import.php": [
+        "<h3>Tilikartan tuonti<\/h3>",
+        "<p>Tuo tilejä itse lataamastasi Excel- (.xlsx) tai CSV-tiedostosta, esimerkiksi BAS-tilikartasta (Ruotsi) tai NS 4102:sta (Norja).<\/p>",
+        "<ul><li><strong>Vaihe 1 - esikatselu:<\/strong> lataa tiedosto ja näe sen tilit, TinyCashin kullekin päättelemä tilityyppi ja mitkä tilinumerot ovat jo olemassa.<\/li><li><strong>Vaihe 2 - luonti:<\/strong> uudet tilit luodaan. Olemassa olevia tilejä ei koskaan muuteta.<\/li><li><strong>Tilityypit:<\/strong> jos tiedostossa ei ole tyyppisaraketta eikä maapaketti tunne tililuokkia, tilit tuodaan kulutileinä; tarkista tyypit tilikartasta jälkeenpäin.<\/li><\/ul>"
+    ],
+    "customer_statement_view.php": [
+        "<h3>Tiliote (asiakirja)<\/h3>",
+        "<p>Asiakkaan tiliote A4-asiakirjana kirjelomakkeellasi, tulostettavaksi, postitettavaksi tai PDF:ksi tallennettavaksi.<\/p>",
+        "<ul><li><strong>Jakso:<\/strong> sama jakso kuin Tiliote-sivulla. Luvut ovat samat kuin sillä sivulla ja tiliotesähköpostissa.<\/li><li><strong>Lähetä:<\/strong> lähettää tiliotteen asiakkaalle sähköpostilla tämä asiakirja PDF-liitteenä.<\/li><li><strong>Suunnittelutila:<\/strong> siirrä lohkoja ja muuta niiden kokoa. Tiliotteilla on omat asettelunsa; ensimmäinen on kopio vakiolaskun asettelusta.<\/li><\/ul>"
+    ],
+    "delivery_note_view.php": [
+        "<h3>Lähetysluettelo<\/h3>",
+        "<p>Tavaran mukana kulkeva paperi: lähettäjä, toimitusosoite, tuotenumero, teksti ja määrä, ilman hintoja, sarake \"pakattu\" ja vastaanottokuittaus.<\/p>",
+        "<ul><li><strong>Lähde:<\/strong> tehdään laskusta tai tilausvahvistuksesta (hyväksytystä tarjouksesta).<\/li><li><strong>Numero:<\/strong> lähetysluettelolla ei ole omaa numerosarjaa; siinä on laskun tai tilauksen numero.<\/li><li><strong>Suunnittelutila:<\/strong> lähetysluetteloilla on omat asettelunsa; ensimmäinen on kopio vakiolaskun asettelusta.<\/li><\/ul>"
+    ],
+    "reminder_view.php": [
+        "<h3>Maksumuistutus (asiakirja)<\/h3>",
+        "<p>Erääntyneen laskun muistutus A4-asiakirjana, tulostettavaksi, postitettavaksi tai PDF:ksi tallennettavaksi. Teksti, avoin summa ja maksu ovat samat kuin muistutussähköpostissa.<\/p>",
+        "<ul><li><strong>Mikä muistutus:<\/strong> näyttää seuraavan muistutuksen tai tänään lähetetyn.<\/li><li><strong>Lähetetty postitse:<\/strong> kirjaa muistutuksen lähetetyksi ilman sähköpostia; se lasketaan ja muistutusmaksu kirjataan, aivan kuten sähköpostimuistutuksessa.<\/li><li><strong>Suunnittelutila:<\/strong> muistutuksilla on omat asettelunsa; ensimmäinen on kopio vakiolaskun asettelusta.<\/li><\/ul>"
+    ],
+    "saft_no_mapping.php": [
+        "<h3>SAF-T-kohdistus (Norja)<\/h3>",
+        "<p>Norjalaisessa SAF-T-tiedostossa jokaisella tilillä on oltava koodi elinkeinoerittelystä (næringsspesifikasjon).<\/p>",
+        "<ul><li><strong>Ehdotus:<\/strong> jokainen tili saa ehdotetun koodin: itse tilinumeron, lähimmän koodin tai tilityypin oletuksen.<\/li><li><strong>Valintasi:<\/strong> vain ehdotuksesta poikkeavat valinnat tallennetaan, joten myöhempi parempi ehdotus (esimerkiksi uudelleennumeroinnin jälkeen) koskee yhä muita.<\/li><\/ul>"
+    ],
+    "ai_export.php": [
+        "<h3>Vienti tekoälylle<\/h3>",
+        "<p>Lataa tekstitiedoston, jonka voit antaa tekoälyavustajalle, jotta se tuntee tietokantasi rakenteen ja ohjelmaversion. Palvelimelle ei tallenneta mitään.<\/p>",
+        "<ul><li><strong>Vain tietokannan rakenne:<\/strong> taulut ja sarakkeet; pieni tiedosto, yleensä riittävä.<\/li><li><strong>Lähdekoodin kanssa:<\/strong> myös ohjelmakoodi (useita Mt), itse ohjelman virheitä varten.<\/li><li><strong>Turvallinen:<\/strong> ei kirjanpitotietoja, ja asetusten salasanat ja avaimet korvataan merkeillä ***.<\/li><\/ul>"
+    ],
+    "employee_edit.php": [
+        "<h3>Muokkaa työntekijää<\/h3>",
+        "<p>Työntekijän nimi, yhteystiedot, pankkitili sekä alkamis- ja päättymispäivä.<\/p>",
+        "<ul><li><strong>CPR-numero:<\/strong> kirjoita muodossa PPKKVV-XXXX. Se salataan ennen tallennusta; jätä kenttä tyhjäksi säilyttääksesi nykyisen numeron, tai valitse \"Poista CPR-numero\".<\/li><li><strong>Avain:<\/strong> salausavain on CPR_KEY tiedostossa inc\/data\/env.ini tai tiedosto inc\/data\/cpr.key; säilytä siitä kopio varmuuskopioidesi kanssa, muuten CPR-numeroita ei voi lukea palautuksen jälkeen toisella palvelimella.<\/li><\/ul>"
     ]
 }

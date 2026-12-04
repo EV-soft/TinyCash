@@ -1,4 +1,4 @@
-<?php # /bank_rules.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /bank_rules.php v:1.3.4 d:2026-11-30 i:evs
 # NY FUNKTION (bruger-anmodet, "kan bogholderen ønske sig mere", runde 33):
 # administration af de gemte "hvis beskrivelse indeholder X -> konto Y"-
 # regler (bank_match_rules), som reconcile_list.php slår op og foreslår
@@ -8,6 +8,7 @@ require_once 'inc/auth.inc.php';
 require_once 'inc/db_connect.inc.php';
 require_once 'inc/menu.inc.php';
 require_once 'inc/php2htm.lib.php';
+require_once 'inc/audit.inc.php';
 
 $has_rules_table = db_has_table($conn, 'bank_match_rules');
 
@@ -24,15 +25,19 @@ if ($has_rules_table && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['a
         if (mb_strlen($pattern) < 3) redirect('bank_rules.php', '@The pattern must be at least 3 characters - a shorter one matches almost every bank line.', 'error');
         if ($pattern !== '' && $acc_id > 0 && tc_account_ok($conn, $acc_id)) {      // (en konto der ikke findes, gav et forslag der ikke kunne bogføres)
             // (matchningen ser bort fra store/små bogstaver - det skal dublettjekket også: "Netto" og "NETTO" er samme regel)
-            $dup = DB::fetch_assoc(DB::query($conn, "SELECT rule_id FROM bank_match_rules WHERE LOWER(pattern) = LOWER('" . DB::escape($conn, $pattern) . "')"));
+            $dup = bank_rule_exists($conn, $pattern);      // (SQL's LOWER() kender kun a-z: "ØRSTED" og "Ørsted" blev to regler)
             if ($dup) redirect('bank_rules.php', '@A rule with this pattern already exists - delete it first if it should suggest another account.', 'info');
             if (!$dup) {
-                DB::insert($conn, 'bank_match_rules', [
+                $rule_ok = DB::insert($conn, 'bank_match_rules', [
                     'pattern'    => $pattern,
                     'acc_id'     => $acc_id,
                     'created_by' => (int)($_SESSION['user_id'] ?? 0),
                     'created_at' => date('Y-m-d H:i:s'),
                 ]);
+                // (MySQL afviser et mønster over 255 tegn - før stod der "tilføjet" og et revisionsspor for række 0)
+                if (!$rule_ok) redirect('bank_rules.php', lang('@Could not save:') . ' ' . htmlspecialchars((string)DB::error($conn)), 'error');
+                // (en regel styrer, hvilken konto bankafstemningen foreslår - den hører med i revisionssporet)
+                log_action($conn, 'CREATE_BANK_RULE', 'bank_match_rules', (int)DB::insert_id($conn), null, ['pattern' => $pattern, 'acc_id' => $acc_id]);
             }
             redirect('bank_rules.php', '@Rule added.');
         }
@@ -40,7 +45,11 @@ if ($has_rules_table && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['a
     }
     if ($_POST['action'] === 'delete') {
         $rule_id = (int)($_POST['rule_id'] ?? 0);
-        if ($rule_id > 0) DB::query($conn, "DELETE FROM bank_match_rules WHERE rule_id = $rule_id");
+        $old_rule = $rule_id > 0 ? DB::fetch_assoc(DB::query($conn, "SELECT pattern, acc_id FROM bank_match_rules WHERE rule_id = $rule_id")) : null;
+        // (meldte "slettet" også om en regel der ikke fandtes, eller når DELETE fejlede)
+        if (!$old_rule) redirect('bank_rules.php', '@Not found - it may already have been deleted.', 'error');
+        if (!DB::query($conn, "DELETE FROM bank_match_rules WHERE rule_id = $rule_id")) redirect('bank_rules.php', lang('@Error saving to database:') . ' ' . htmlspecialchars((string)DB::error($conn)), 'error');
+        log_action($conn, 'DELETE_BANK_RULE', 'bank_match_rules', $rule_id, $old_rule, null);
         redirect('bank_rules.php', '@Rule deleted.');
     }
 }
@@ -69,11 +78,8 @@ while ($row = DB::fetch_assoc($res_acc)) { $acc_options[$row['acc_id']] = $row['
 echo '<form method="post" style="display:flex; gap:10px; align-items:flex-end; margin-bottom:20px; flex-wrap:wrap;">';
 csrf_field();
 echo '<input type="hidden" name="action" value="add">';
-echo '<div><label style="font-size:12px; color:var(--text-muted); display:block;">' . lang('@Pattern (part of the description)') . '</label>';
-echo '<input type="text" name="pattern" required style="padding:6px; width:260px;"></div>';
-echo '<div><label style="font-size:12px; color:var(--text-muted); display:block;">' . lang('@Account') . '</label>';
-htm_Select('acc_id', $acc_options, '', 'width:260px; padding:6px;');
-echo '</div>';
+htm_Field(icon: 'fa-magnet', labl: '@Pattern (part of the description)', name: 'pattern', extr: 'required minlength="3"', wdth: '280px');
+htm_Field(icon: 'fa-book', labl: '@Account', name: 'acc_id', type: 'sele', opti: $acc_options, wdth: '280px');
 echo '<button type="submit" class="btn-success" style="padding:8px 16px;">' . lang('@Add Rule') . '</button>';
 echo '</form>';
 

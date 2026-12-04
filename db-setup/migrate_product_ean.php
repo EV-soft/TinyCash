@@ -1,4 +1,4 @@
-<?php # /db-setup/migrate_product_ean.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /db-setup/migrate_product_ean.php v:1.3.2 d:2026-11-20 i:evs
 chdir(dirname(__DIR__));
 require_once __DIR__ . '/../inc/auth.inc.php';
 if (!isset($_SESSION['user_role']) || $_SESSION['user_role'] !== 'admin') {
@@ -10,7 +10,7 @@ header('Content-Type: text/plain; charset=utf-8');
 // NY FUNKTION (bruger-anmodet, "kan bogholderen ønske sig mere", runde 31):
 // products-tabellen havde intet stregkode-/EAN-felt - mange leverandører/
 // fakturaer kræver et EAN-nummer. Samme mønster som prod_category (runde 27).
-echo "Motor: $db_type\n\n";
+echo (sprintf(lang('@Engine: %s'), $db_type) . "\n\n");
 
 $has_column = false;
 if (DB::is_sqlite()) {
@@ -22,16 +22,15 @@ if (DB::is_sqlite()) {
 }
 
 if ($has_column) {
-    echo "[SPRUNGET OVER] Kolonnen 'prod_ean' findes allerede på products.\n";
+    echo ('[' . lang('@SKIPPED') . '] ' . sprintf(lang("@The column '%s' already exists on %s."), 'prod_ean', 'products') . "\n");
 } else {
     $type = DB::is_sqlite() ? 'TEXT' : 'VARCHAR(20)';
     if (DB::query($conn, "ALTER TABLE products ADD COLUMN prod_ean $type")) {
-        echo "[OK] Kolonnen 'prod_ean' tilføjet til products.\n";
+        echo ('[OK] ' . sprintf(lang("@The column '%s' was added to %s."), 'prod_ean', 'products') . "\n");
     } else {
-        echo "[FEJL] " . DB::error($conn) . "\n";
+        echo ('[' . lang('@ERROR') . '] ') . DB::error($conn) . "\n";
     }
 }
 
-echo "\nFærdig. Valgfrit tekstfelt - eksisterende produkter har intet EAN\n";
-echo "sat, indtil de redigeres på product_edit.php.\n";
+echo ("\n" . lang('@Done. Optional text field - existing products have no EAN until they are edited on product_edit.php.') . "\n");
 ?>

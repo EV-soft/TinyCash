@@ -1,4 +1,4 @@
-<?php # /user_actions.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /user_actions.php v:1.3.1 d:2026-11-24 i:evs
 # Manglede helt i projektet - user_list.php's "Slet"-knap linkede hertil,
 # men filen fandtes ikke noget sted, så brugersletning gav en 404 og virkede
 # reelt aldrig. Fundet under en revisionsspor-gennemgang. Bruger-anmodet.
@@ -32,13 +32,8 @@ if (!$target) {
     redirect('user_list.php', '@User not found', 'error');
 }
 
-// RETTET: denne bruger blev slettet med et HÅRDT DELETE, uden noget tjek for om bruger-ID'et er historisk
-// refereret nogen steder - modsat account_delete.php/inventory_actions.php, som allerede korrekt blokerer sletning
-// af en konto/produkt der er i brug. login_log er bevidst IKKE med her - ren logind-historik skal ikke kunne
-// forhindre oprydning i gamle brugerkonti.
-// NYT: samme fejlklasse igen - time_entries.user_id (hvem der reelt loggede hver time) blev tilføjet EFTER denne
-// liste blev skrevet og var aldrig med. @-hæmmet, da tabellen kun findes efter db-setup/migrate_time_tracking.php
-// er kørt.
+// En bruger, der er refereret i historikken, kan ikke slettes hårdt (som konti og produkter). login_log er bevidst
+// ikke med - logind-historik må ikke forhindre oprydning. Tabeller fra migrationer tjekkes med @.
 $in_use = false;
 // (også journalens registrant, lagerbevægelser - optælling og varemodtagelse - og gemte bankafstemninger: de dokumenterer
 // hvem der gjorde hvad, og en slettet bruger efterlod dem uden identitet)

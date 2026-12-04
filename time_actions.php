@@ -1,4 +1,4 @@
-<?php # /time_actions.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /time_actions.php v:1.3.2 d:2026-11-28 i:evs
 # NY FUNKTION: Timeregistrering (bruger-anmodet) - "Opret faktura af timer".
 # Samler ALLE ikke-fakturerede, fakturerbare timer for ét projekt til ÉN
 # fakturakladde, med ét fakturalinje PR. registrering (bevidst ingen
@@ -24,8 +24,7 @@ $proj = DB::fetch_assoc(DB::query($conn, "SELECT * FROM projects WHERE proj_id =
 if (!$proj) {
     redirect("time_list.php?proj_id=$proj_id", '@No unbilled, billable hours found for this project.', 'error');
 }
-// RETTET: et projekt UDEN kunde gav beskeden "ingen ufakturerede timer" - selvom timerne stod lige på listen, så
-// brugeren ikke kunne se hvad der var galt. Fakturaen skal have en kunde: sæt den på projektet først.
+// Fakturaen skal have en kunde: et projekt uden kunde giver en tydelig besked.
 if (empty($proj['cust_id'])) {
     redirect("time_list.php?proj_id=$proj_id", '@This project has no customer - choose a customer on the project before invoicing its hours.', 'error');
 }
@@ -63,20 +62,17 @@ try {
     }
 
     $inv_date = date('Y-m-d');
-    // RETTET: forfaldet var altid 8 dage - kundens egne betalingsbetingelser (cust_payment_days) blev
-    // ignoreret (samme rettelse som quote_actions.php fik)
+    // Kundens betalingsfrist (som quote_actions.php).
     $tc_days  = DB::fetch_assoc(DB::query($conn, "SELECT cust_payment_days FROM customers WHERE cust_id = " . (int)$proj['cust_id']));
     $due_days = max(0, (int)($tc_days['cust_payment_days'] ?? 8));
     $due_date = date('Y-m-d', strtotime("+$due_days days"));
-    // RETTET: hardkodede 'DKK' ignorerede virksomhedens faktisk konfigurerede basisvaluta (Firmaindstillinger ->
-    // Valuta) - tredje forekomst af samme fejl fundet i quote_actions.php og inc/recurring_invoices.inc.php i
-    // denne runde, alle tre tydeligvis kopieret fra samme oprindelige mønster.
+    // Firmaets bogføringsvaluta.
     $settings     = get_settings($conn);
     $inv_currency = DB::escape($conn, $settings['currency'] ?? 'DKK');
     $ok = DB::query($conn, "INSERT INTO invoices
         (cust_id, inv_date, inv_due_date, inv_status, currency, proj_id)
         VALUES (" . (int)$proj['cust_id'] . ", '$inv_date', '$due_date', 'draft', '$inv_currency', $proj_id)");
-    if (!$ok) throw new Exception('Kunne ikke oprette fakturakladde: ' . DB::error($conn));
+    if (!$ok) throw new Exception(lang('@Could not create the draft invoice:') . ' ' . DB::error($conn));
     $inv_id = DB::insert_id($conn);
     // Timer er ydelser, som til en privatkunde i et andet EU-land beskattes i eget land (art. 45) - ikke EU-OSS. Kan ændres på fakturaen.
     require_once 'inc/oss.inc.php';
@@ -85,13 +81,18 @@ try {
 
     foreach ($entries as $e) {
         $txt = DB::escape($conn, date(CONF_DATE_FORMAT, strtotime($e['entry_date'])) . ' - ' . $e['description']);
-        DB::query($conn, "INSERT INTO invoice_lines
+        // (en fejlet linje gav en kladde uden de timer, som alligevel stod som faktureret)
+        $tl_ok = DB::query($conn, "INSERT INTO invoice_lines
             (inv_id, line_text, quantity, price_each, line_vat_rate, proj_id)
             VALUES ($inv_id, '$txt', " . (float)$e['hours'] . ", " . (float)$e['hourly_rate'] . ", "
             . (float)$e['line_vat_rate'] . ", $proj_id)");
+        if (!$tl_ok) throw new Exception(lang('@Error saving to database:') . ' ' . DB::error($conn));
     }
 
-    DB::query($conn, "UPDATE time_entries SET inv_id = $inv_id WHERE entry_id IN ($ids_list)");
+    // inv_id er koblingen, invoice_edit.php bruger til at frigive timerne, når kladden slettes
+    if (!DB::query($conn, "UPDATE time_entries SET inv_id = $inv_id WHERE entry_id IN ($ids_list)")) {
+        throw new Exception(lang('@Error saving to database:') . ' ' . DB::error($conn));
+    }
 
     log_action($conn, 'INVOICE_TIME_ENTRIES', 'time_entries', $proj_id, null,
         ['invoice_id' => $inv_id, 'entry_count' => count($ids), 'entry_ids' => $ids_list]);

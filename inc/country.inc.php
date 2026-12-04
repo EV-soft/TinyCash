@@ -1,4 +1,4 @@
-<?php # /inc/country.inc.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /inc/country.inc.php v:1.3.3 d:2026-12-02 i:evs
 // Landepakker: alt der afhænger af landet (talformat, momssatser og -koder, firmaregister, rykkerregler, e-faktura
 // m.m.) beskrives i json-data/countries/<kode>.json. Indstillingen 'country' vælger pakken; standard er 'dk', så en
 // installation uden indstillingen opfører sig som altid. Se tools/landepakke_opgoerelse.md.
@@ -93,6 +93,24 @@ function tc_reminder_fee_allowed(float $fee, int $no, int $days_since_prev, stri
     if ($days_since_prev < (int)($r['min_days_between'] ?? 0)) return 0.0;
     if (isset($r['max_fee']) && strtoupper($cur) === strtoupper((string)($r['max_fee_currency'] ?? ''))) $fee = min($fee, (float)$r['max_fee']);
     return $fee;
+}
+
+// Eksempler til placeholder i formularerne - kun formatet, ingen rigtige numre. Firma-id og momsnummer fra landepakken
+// ("example" ved siden af "regex"), IBAN ud fra landets IBAN-længde (ukendt land = intet eksempel).
+function tc_id_example(string $kind): string {
+    return in_array($kind, ['company_id', 'vat_id'], true) ? (string)tc_country_pack($kind . '.example', '') : '';
+}
+function tc_iban_example(): string {
+    $len = ['BE' => 16, 'DE' => 22, 'DK' => 18, 'EE' => 20, 'FI' => 18, 'GL' => 18, 'IS' => 26, 'LT' => 20, 'LV' => 21, 'NL' => 18,
+            'NO' => 15, 'PL' => 28, 'SE' => 24];
+    $iso = strtoupper((string)tc_country_pack('iso', 'DK'));
+    if (!isset($len[$iso])) return '';
+    return trim(chunk_split($iso . str_repeat('0', $len[$iso] - 2), 4, ' '));
+}
+// Dansk reg.nr. (4 cifre) og kontonr. (op til 10) - kun i Danmark og Grønland; andre lande bruger andre kontoformater
+function tc_bank_example(string $kind): string {
+    if (!in_array(strtoupper((string)tc_country_pack('iso', 'DK')), ['DK', 'GL'], true)) return '';
+    return ['reg' => '1234', 'account' => '1234567890'][$kind] ?? '';
 }
 
 // Firmaregisteret for landets firma-id (CVR i Danmark); null = intet opslag i denne pakke
@@ -303,14 +321,17 @@ function expense_rc_check($conn, array $acc_ids, bool $is_income): string {
 // er standardkontoplanens og den ikke allerede har en EU-/eksportkode. Returnerer en liste af det der blev gjort.
 function tc_apply_pack_vat_setup($conn): array {
     $log = [];
-    if (!db_has_column($conn, 'vat_codes', 'vat_type')) return ['vat_codes.vat_type mangler - kør migrate_vat_code_types.php først'];
+    if (!db_has_column($conn, 'vat_codes', 'vat_type')) return [lang('@vat_codes.vat_type is missing - run migrate_vat_code_types.php first')];
     foreach ((array)tc_country_pack('vat.codes', []) as $vc) {
         if (!is_array($vc) || !preg_match('/^[A-Za-z0-9_]{1,10}$/', (string)($vc['id'] ?? '')) || !in_array($vc['type'] ?? '', TC_VAT_TYPES, true)) continue;
         if (DB::fetch_assoc(DB::prepare_and_execute($conn, "SELECT vat_id FROM vat_codes WHERE vat_id = ?", [$vc['id']]))) continue;
         $acc = !empty($vc['rc_account']) && tc_account_ok($conn, (int)$vc['rc_account']) ? (int)$vc['rc_account'] : null;
         DB::insert($conn, 'vat_codes', ['vat_id' => $vc['id'], 'vat_name' => (string)($vc['name'] ?? $vc['id']), 'vat_rate' => (float)($vc['rate'] ?? 0),
                                         'vat_account' => $acc, 'vat_type' => $vc['type']]);
-        $log[] = "momskode {$vc['id']} oprettet" . ($acc ? " (konto $acc)" : (!empty($vc['rc_account']) ? " - konto {$vc['rc_account']} findes ikke, sæt kontoen på Momskoder" : ''));
+        // (nøglen 'vc_' tæller de oprettede koder i company_settings.php uanset sprog)
+        $log['vc_' . $vc['id']] = $acc ? sprintf(lang('@VAT code %s created (account %s)'), $vc['id'], $acc)
+            : (!empty($vc['rc_account']) ? sprintf(lang('@VAT code %s created - account %s does not exist, set the account under VAT Codes'), $vc['id'], $vc['rc_account'])
+                                         : sprintf(lang('@VAT code %s created'), $vc['id']));
     }
     $keep = ['eu_goods_sale', 'eu_goods_sale_nonlisted', 'eu_services_sale', 'export', 'reverse_domestic', 'eu_goods_purchase', 'eu_services_purchase', 'noneu_goods_purchase', 'noneu_services_purchase'];
     foreach ((array)tc_country_pack('vat.std_account_codes', []) as $acc_id => $m) {
@@ -319,7 +340,7 @@ function tc_apply_pack_vat_setup($conn): array {
                                                             WHERE a.acc_id = ? AND a.acc_name = ?", [(int)$acc_id, $name]));
         if (!$a || in_array($a['vat_type'], $keep, true)) continue;
         DB::prepare_and_execute($conn, "UPDATE accounts SET vat_code = ?, vat_rate = 0 WHERE acc_id = ?", [$code, (int)$acc_id]);
-        $log[] = "konto $acc_id ($name): momskode " . ($a['vat_code'] ?: '-') . " -> $code";
+        $log[] = sprintf(lang('@Account %s (%s): VAT code %s -> %s'), $acc_id, $name, ($a['vat_code'] ?: '-'), $code);
     }
     return $log;
 }

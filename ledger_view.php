@@ -1,4 +1,4 @@
-<?php # /ledger_view.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /ledger_view.php v:1.3.5 d:2026-11-29 i:evs
 # bilagsdato brugte hårdkodet d.m.Y i stedet for CONF_DATE_FORMAT
 # v1.5.0: bogførte posteringer (har voucher_no) er nu urørlige UANSET
 # periodelås - kun Annullér vises. Slet er kun tilbage til ikke-bogførte
@@ -11,11 +11,10 @@ require_once 'inc/db_connect.inc.php';
 require_once 'inc/menu.inc.php';
 require_once 'inc/php2htm.lib.php';
 require_once 'inc/audit.inc.php';   // log_action() - revisionsspor for slet/annullér
+require_once 'inc/reconcile.inc.php';   // reconcile_reopen_bank_line()
 
 // --- DELETE JOURNAL ENTRY LOGIC ---
-// RETTET (adgang): hovedbogen må ses af alle niveauer, men annullering (en ny modpostering) og sletning er bogføring
-// - samme niveau som en manuel postering (journal_entry.php, $rLev = 3). Før kunne en niveau-1-bruger tilbageføre
-// enhver manuel postering eller bankpostering ved blot at kalde linket.
+// Hovedbogen må ses af alle niveauer, men annullering og sletning er bogføring - niveau 3, som journal_entry.php.
 $lv_can_edit = ((int)($_SESSION['user_level'] ?? 1) >= 3);
 if (!$lv_can_edit && isset($_GET['action']) && in_array($_GET['action'], ['delete_jou', 'cancel_jou'], true)) {
     redirect('ledger_view.php', '@Access denied', 'error');
@@ -58,15 +57,13 @@ if (isset($_GET['action']) && $_GET['action'] == 'delete_jou' && isset($_GET['jo
 }
 
 // --- ANNULLÉR (MODPOSTERING) LOGIC --- Den korrekte rettelsesmetode jf. bogføringsloven: originalen røres IKKE
-// (kun et is_cancelled-flag, samme mønster som faktura/udgifts-annullering allerede bruger), og en ny modsat
-// postering tilføjes med dags dato. Virker UANSET periodelås - det er netop mekanismen til at rette låste
-// perioder.
-// RETTET: "Annullér" kunne vende ENHVER postering - også en fakturas bogføring, en betaling, en kreditnota, en
-// udgift, en afskrivning eller årsafslutningen. Manuelle posteringer og bankposteringer på en konto kan vendes som
-// før.
+// (kun et is_cancelled-flag), og en ny modsat postering tilføjes med dags dato. Virker UANSET periodelås - det er
+// netop mekanismen til at rette låste perioder. Kun manuelle posteringer og bankposteringer kan vendes her;
+// dokumenter (faktura, udgift, afskrivning, årsafslutning ...) annulleres fra deres egen side.
 const LEDGER_DOC_TRANS_TYPES = ['credit_note', 'expense', 'expense_payment', 'shop_day', 'year_end_close', 'bad_debt_writeoff', 'cancellation',
                                 'depreciation', 'fixed_asset_cancellation', 'fixed_asset_disposal', 'fixed_asset_acquisition', 'chart_switch',
-                                'shop_payout'];   // RETTET: webshop-udbetalingen manglede - kunne annulleres her, mens udbetalingen stod som bogført
+                                'shop_payout', 'payroll', 'accrual', 'reminder_fee', 'stock_value'];      // (et lønbilag annulleres fra Lønbilag - payroll_cancel(); et
+                                // rykkergebyr står på fakturaen (invoice_fees) og lagerværdien rettes ved en ny optælling - en vending her efterlod dem)
 // Posteringer uden trans_type der rører debitor- eller kreditorkontoen: fakturaens bogføring, betalinger af
 // fakturaer og udgifter (bankafstemningen) (jou_id => true)
 function ledger_debtor_jous($conn, ?int $only = null): array {
@@ -115,34 +112,20 @@ if (isset($_GET['action']) && $_GET['action'] == 'cancel_jou' && isset($_GET['jo
     DB::begin_transaction($conn);
     try {
         $today       = date('Y-m-d');
-        // Teksten henviser til bilagsnummeret (det revisoren slår op på) - før stod journalens interne id, et andet bilag
-        $cancel_text = DB::escape($conn, sprintf(lang('@Reversal of voucher %s'), !empty($orig['voucher_no']) ? (string)$orig['voucher_no'] : '#' . $jou_id) . ': ' . $orig['jou_text']);
-        // Bilagsnummer fra den fælles tæller - manglede FØR, samme klasse fejl som blev fundet i
-        // year_end_close.php: uden det ville selve modposteringen ikke tælle som "bogført" og dermed forblive
-        // hård-sletbar, selvom den er selve rettelsesbeviset.
-        $cancel_voucher_no = next_voucher_no($conn);
-        // RETTET (§currency-setting-is-cosmetic-label): modposteringen arver
-        // nu den oprindelige posterings valuta i stedet for altid at falde
-        // tilbage til skemaets DEFAULT 'DKK'.
-        $cancel_currency = DB::escape($conn, $orig['currency'] ?? ($global_settings['currency'] ?? 'DKK'));
-        // NYT (BEK 811/2026-gennemgang, [[digital-standard-bookkeeping-registration-goal]]).
-        $cb = journal_created_by_sql($conn);
-        DB::query($conn, "INSERT INTO journal (jou_date, jou_text, trans_type, voucher_no, currency{$cb['col']}) VALUES ('$today', '$cancel_text', 'cancellation', $cancel_voucher_no, '$cancel_currency'{$cb['val']})");
-        $new_jou_id = DB::insert_id($conn);
+        // Teksten henviser til bilagsnummeret (det revisoren slår op på). Modposteringen har sit eget bilagsnummer og arver
+        // originalens valuta; en Diverse postering med projekt giver modposteringen samme projekt, så beløbet trækkes ud af
+        // projektets regnskab igen (se project_ledger_sql())
+        $cancel_proj = (($orig['trans_type'] ?? '') === 'manual' && !empty($orig['proj_id'])) ? (int)$orig['proj_id'] : null;
+        [$new_jou_id, $cancel_voucher_no] = journal_insert($conn, $today,
+            sprintf(lang('@Reversal of voucher %s'), !empty($orig['voucher_no']) ? (string)$orig['voucher_no'] : '#' . $jou_id) . ': ' . $orig['jou_text'],
+            'cancellation', null, $cancel_proj, $orig['currency'] ?? null);
 
         foreach ($lines as $l) {
             ledger_post($conn, $new_jou_id, (int)$l['acc_id'], -1 * (float)$l['amount'], true);      // (modpostering - se ledger_post())
         }
 
-        // RETTET: "allerede annulleret"-tjekket ovenfor (linje ~69) kører kun ÉN gang, tidligt, FØR transaktionen
-        // overhovedet starter - to næsten-samtidige annulleringsforsøg for samme bilag (fx et dobbeltklik) kunne
-        // begge bestå det tjek FØR nogen af dem nåede at skrive, og dermed begge poste en fuld modpostering -
-        // originalens beløb ville blive reverseret TO gange i stedet for én, og hovedbogen ville ende med den
-        // MODSATTE nettoeffekt af den oprindelige postering i stedet for nul. Samme sårbarheds-klasse som allerede
-        // fundet og rettet i invoice_post_action.php/invoice_credit.php/expense_actions.php/reconcile_action.php
-        // og year_end_close.php - WHERE-klausulen tjekker nu atomisk is_cancelled=0 ved selve skrivningen, og
-        // måler reelt berørte rækker (DB::affected_rows) i stedet for en efterfølgende SELECT, som ikke pålideligt
-        // kan skelne "jeg vandt kapløbet" fra "jeg ser bare en andens allerede-committede resultat".
+        // WHERE is_cancelled = 0 + DB::affected_rows gør tjek og skrivning atomisk - to samtidige annulleringer giver ikke
+        // to modposteringer.
         $cancel_upd = DB::query($conn, "UPDATE journal SET is_cancelled = 1 WHERE jou_id = $jou_id AND is_cancelled = 0");
         if (!$cancel_upd || DB::affected_rows($conn, $cancel_upd) < 1) {
             throw new Exception(lang('@This entry was already cancelled by another, simultaneous request (race) - nothing was duplicated.'));
@@ -151,9 +134,13 @@ if (isset($_GET['action']) && $_GET['action'] == 'cancel_jou' && isset($_GET['jo
         log_action($conn, 'CANCEL_JOURNAL_ENTRY', 'journal', $jou_id,
             ['is_cancelled' => 0],
             ['is_cancelled' => 1, 'reversed_by_jou_id' => $new_jou_id]);
+        // (en direkte bankpostering: bankkontoens side er også vendt - banklinjen skal afstemmes igen, se reconcile_reopen_bank_line())
+        $lv_reopened = ($orig['trans_type'] ?? '') === 'bank_direct' && reconcile_reopen_bank_line($conn, $jou_id) > 0;
 
         DB::commit($conn);
-        redirect('ledger_view.php', '@Entry reversed with an opposite counter-posting. The original is kept for the audit trail.');
+        redirect('ledger_view.php', $lv_reopened
+            ? lang('@Entry reversed with an opposite counter-posting. The original is kept for the audit trail.') . ' ' . lang('@The bank line is back in the bank reconciliation - post it to the right account there.')
+            : '@Entry reversed with an opposite counter-posting. The original is kept for the audit trail.');
     } catch (Exception $e) {
         DB::rollback($conn);
         redirect('ledger_view.php', lang('@Error:') . ' ' . htmlspecialchars($e->getMessage()), 'error');      // (var en hvid side med en hårdkodet dansk tekst)
@@ -169,12 +156,16 @@ flash_render();
 
 // 1. Hent transaktioner
 $debtor_jous = ledger_debtor_jous($conn);
-// RETTET: posteringer på et kontonummer der ikke findes i kontoplanen var helt usynlige i hovedbogen (JOIN)
+// Ét regnskabsår ad gangen (standard: det igangværende) - hele hovedbogen på én side blev flere MB HTML
+$lv_span = DB::fetch_row(DB::query($conn, "SELECT MIN(jou_date), MAX(jou_date) FROM journal"));
+[$lv_from, $lv_to, $lv_year, $lv_years] = tc_list_year_filter($conn, $lv_span[0] ?? null, $lv_span[1] ?? null);
+// LEFT JOIN - også posteringer på et kontonummer, der ikke findes i kontoplanen.
 $sql = "SELECT j.jou_id, j.jou_date, j.jou_text, j.is_cancelled, j.voucher_no, j.trans_type, l.acc_id,
                COALESCE(a.acc_name, '" . DB::escape($conn, '⚠ ' . lang('@not in the chart of accounts')) . "') AS acc_name, l.amount
         FROM ledger l
         JOIN journal j ON l.jou_id = j.jou_id
-        LEFT JOIN accounts a ON l.acc_id = a.acc_id
+        LEFT JOIN accounts a ON l.acc_id = a.acc_id"
+     . ($lv_from !== null ? " WHERE j.jou_date BETWEEN '" . DB::escape($conn, $lv_from) . "' AND '" . DB::escape($conn, $lv_to) . "'" : '') . "
         ORDER BY j.jou_date DESC, j.jou_id DESC, l.led_id ASC";
 
 $res = DB::query($conn, $sql);
@@ -188,19 +179,9 @@ if ($res) {
         $is_new_jou   = ($last_jou !== $row['jou_id']);
         $is_cancelled = ((int)($row['is_cancelled'] ?? 0) === 1);
 
-        // Handlinger (kun på første linje af et bilag). Samme mønster som
-        // expense_list.php: ÉT skiftende ikon i stedet for to knapper, så der
-        // aldrig vises en knap der alligevel ville blive afvist. Rækkefølgen
-        // af reglerne betyder noget:
-        //  1) Bogført (har voucher_no) -> KUN Annullér, UANSET periodelås.
-        //     En bogført postering er urørlig og må kun rettes ved en
-        //     modpostering - det er selve pointen med bilagsnumre (§C1).
-        //  2) Ikke bogført (mangler voucher_no - en sjælden manuel/legacy-
-        //     postering fra før det fælles bilagsnummer-system) -> falder
-        //     tilbage til den gamle periodelås-regel: låst periode -> kun
-        //     Annullér, åben periode -> Slet er stadig muligt (logges).
-        // Allerede annulleret bilag får ingen knap - neutraliseret af sin
-        // modpostering.
+        // Handlinger (kun på bilagets første linje), ét ikon: bogført (voucher_no) -> kun Annullér, uanset
+        // periodelås; ubogført (gammel postering) -> låst periode: Annullér, åben: Slet (logges). Et annulleret
+        // bilag får ingen knap.
         $is_posted  = !empty($row['voucher_no']);
         $actionCell = '';
         if ($is_new_jou && !$lv_can_edit) {
@@ -273,6 +254,9 @@ $headers = ['@Date', '@Journal #', '@Description', '@Account', '@Debit (+)', '@C
 
 // 4. Visning i Card
 htm_Card_(lang('@Transaction History'), 1200); // fold: kun relevant på sider med flere cards
+echo '<form method="get" style="display:flex; gap:10px; align-items:flex-end; margin-bottom:10px;">';
+htm_Field(icon: 'fa-calendar', labl: '@Year', name: 'year', valu: $lv_year, type: 'sele', opti: $lv_years, extr: 'onchange="this.form.submit()"', wdth: '160px');
+echo '</form>';
 
 if (empty($tableData)) {
     htm_Alert(lang('@No transactions found'), 'info');

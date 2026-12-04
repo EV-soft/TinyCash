@@ -1,4 +1,4 @@
-<?php # /recurring_expense_edit.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /recurring_expense_edit.php v:1.3.3 d:2026-12-02 i:evs
 # Opret/redigér en fast udgiftsskabelon (Gentagne/faste udgifter). Samme
 # felt-/kolonnemønster som expense_edit.php's opret-flow (supplier/
 # supplier_id/account_id/exp_type), men uden bilag/AI-scanning/betalings-
@@ -7,6 +7,7 @@
 ob_start();
 require_once 'inc/auth.inc.php';
 require_once 'inc/db_connect.inc.php';
+require_once 'inc/audit.inc.php';
 require_once 'inc/php2htm.lib.php';
 require_once 'inc/menu.inc.php';
 
@@ -19,23 +20,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_recur'])) {
         + ['is_active' => isset($_POST['is_active']) ? 1 : 0];
     $supplier      = DB::escape($conn, trim($_POST['supplier'] ?? ''));
     $account_id    = (int)$_POST['account_id'];
-    $amount        = parse_dk_number($_POST['amount'] ?? '0');      // RETTET: (float)str_replace(',', '.') gjorde "1.500,00" til 1,50
+    $amount        = parse_dk_number($_POST['amount'] ?? '0');
     $description   = DB::escape($conn, trim($_POST['description'] ?? ''));
     $exp_type      = in_array($_POST['exp_type'] ?? '', ['expense', 'income'], true) ? $_POST['exp_type'] : 'expense';
     $interval_type = in_array($_POST['interval_type'] ?? '', ['monthly', 'quarterly', 'yearly'], true) ? $_POST['interval_type'] : 'monthly';
     $next_run      = DB::escape($conn, $_POST['next_run_date'] ?? date('Y-m-d'));
-    // RETTET (ALVORLIGT): datoen blev ikke kontrolleret - et tomt felt gemte '' som næste kørsel. '' er "før" enhver
-    // dato, så det automatiske tjek dannede en kladde ved HVER sidevisning og regnede videre fra 1970 (strtotime('')):
-    // hundredvis af kladder. Nu skal datoen være gyldig.
+    // Næste kørsel skal være en gyldig dato - '' er "før" enhver dato, og det automatiske tjek ville danne en kladde ved
+    // hver sidevisning.
     if (!tc_is_date($_POST['next_run_date'] ?? '')) {
         redirect('recurring_expense_edit.php?id=' . (int)($_GET['id'] ?? 0), '@Please enter a valid next run date.', 'error');
     }
+    require_once __DIR__ . '/inc/recurring_invoices.inc.php';
+    $re_old_next = $recur_id > 0 ? (string)(DB::fetch_row(DB::query($conn, "SELECT next_run_date FROM recurring_expenses WHERE recur_id = $recur_id"))[0] ?? '') : null;
+    if (recurring_next_run_too_old((string)$_POST['next_run_date'], $re_old_next)) {
+        redirect('recurring_expense_edit.php?id=' . (int)($_GET['id'] ?? 0), '@The next run date is more than a year back - a draft would be created for every missed period. Choose a date within the last year.', 'error');
+    }
     $is_active     = isset($_POST['is_active']) ? 1 : 0;
     $proj_id       = (int)($_POST['proj_id'] ?? 0);
-    if (!tc_project_ok($conn, $proj_id, $proj_id)) $proj_id = 0;      // RETTET: et projekt-id der ikke findes, blev gemt (løs henvisning i projektregnskabet)
+    if (!tc_project_ok($conn, $proj_id, $proj_id)) $proj_id = 0;
     $proj_sql      = ($proj_id > 0) ? $proj_id : 'NULL';
-    // RETTET: konto, beløb og leverandør blev ikke kontrolleret - en konto der ikke findes gjorde at HVER dannet udgift
-    // ikke kunne bogføres, og "abc" som beløb gav en fast udgift på 0 kr hver gang
+    // Kontoen skal findes og beløbet være over 0 - ellers kan ingen dannet udgift bogføres.
     if (!tc_account_ok($conn, $account_id) || tc_num($_POST['amount'] ?? '', 0.01) === null) {
         redirect('recurring_expense_edit.php?id=' . (int)($_GET['id'] ?? 0), '@Please choose an account and enter an amount greater than 0.', 'error');
     }
@@ -56,10 +60,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_recur'])) {
                     '$next_run', $is_active, $proj_sql, " . (int)($_SESSION['user_id'] ?? 0) . ")");
         if ($save_ok) $recur_id = DB::insert_id($conn);
     }
+    // (skabelonen bogfører udgifter af sig selv - et ændret beløb eller konto hører med i revisionssporet)
+    if ($save_ok) log_action($conn, 'SAVE_RECURRING_EXPENSE', 'recurring_expenses', (int)$recur_id, null, ['account_id' => $account_id, 'amount' => $amount, 'interval' => $interval_type, 'next_run' => $next_run, 'is_active' => $is_active]);
 
     if (!$save_ok) {
         redirect("recurring_expense_edit.php?id=$recur_id", lang('@Error saving expense: ') . htmlspecialchars((string)DB::error($conn)), 'error');      // (var en hvid side)
     }
+    recurring_set_anchor($conn, 'recurring_expenses', (int)$recur_id, (string)$_POST['next_run_date'], $re_old_next);      // (dagen i måneden - se recurring_next_date())
     unset($_SESSION['re_form_' . $recur_id]);
     redirect("recurring_expense_edit.php?id=$recur_id", '@Changes saved successfully');
 }
@@ -103,7 +110,7 @@ try {
 
 if ($supplier_module_ready) {
     $supplier_options = ['' => lang('@-- Not linked --')];
-    // RETTET: leverandører i papirkurven kunne vælges (den allerede valgte beholdes)
+    // (aktive leverandører - den allerede valgte beholdes)
     $sup_res = @DB::query($conn, "SELECT supplier_id, supplier_name FROM suppliers WHERE (is_active = 1 AND " . suppliers_active_filter($conn) . ") OR supplier_id = " . (int)($tmpl['supplier_id'] ?? 0) . " ORDER BY supplier_name ASC");
     if ($sup_res) { while ($sr = DB::fetch_assoc($sup_res)) { $supplier_options[(int)$sr['supplier_id']] = $sr['supplier_name']; } }
     htm_Field(icon:'fa-industry', labl:'@Link to Supplier', name:'supplier_id', valu:$tmpl['supplier_id'] ?: '', type:'sele', opti:$supplier_options, wdth:'30%');
@@ -143,6 +150,7 @@ htm_Card_end();
 <script>
 // NYT (bruger-anmodet, "kan bogholderen ønske sig mere") - se
 // recurring_invoice_edit.php's egen funktion for den fulde begrundelse.
+var recurAnchor = <?php echo (int)($tmpl['anchor_day'] ?? 0); ?>;
 function updateRecurPreview() {
     var box = document.getElementById('recur_preview');
     var dateField = document.getElementById('next_run_field');
@@ -150,13 +158,14 @@ function updateRecurPreview() {
     if (!box || !dateField || !intervalField || !dateField.value) { if (box) box.innerHTML = ''; return; }
     var months = intervalField.value === 'quarterly' ? 3 : (intervalField.value === 'yearly' ? 12 : 1);
     var d = new Date(dateField.value + 'T00:00:00');
+    // Samme regel som recurring_next_date(): skabelonens dag i måneden, højst månedens sidste (den gemte dag, så længe
+    // datoen ikke er ændret - ellers dagen i den valgte dato)
+    var anchor = (dateField.value === dateField.defaultValue && recurAnchor > 0) ? recurAnchor : d.getDate();
     var dates = [];
     for (var i = 0; i < 4; i++) {
-        dates.push(d.toLocaleDateString(window.tcLocale || 'da-DK'));
-        // Samme regel som recurring_next_date(): samme dag, højst månedens sidste - den sidste forbliver den sidste
-        var day = d.getDate(), wasLast = day === new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+        dates.push(tcFmtDate(d));      // (installationens datoformat, som listen - ikke browserens)
         var last = new Date(d.getFullYear(), d.getMonth() + months + 1, 0).getDate();
-        d = new Date(d.getFullYear(), d.getMonth() + months, wasLast ? last : Math.min(day, last));
+        d = new Date(d.getFullYear(), d.getMonth() + months, Math.min(anchor, last));
     }
     box.innerHTML = '<i class="fa-solid fa-calendar-days"></i> ' + <?php echo json_encode(lang('@Next occurrences:')); ?> + ' ' + dates.join(' → ');
 }

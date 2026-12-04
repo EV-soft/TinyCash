@@ -1,23 +1,7 @@
-<?php # /saft_import.php v:1.3.1 d:2026-09-15 i:evs
-# NYT (BEK 811/2026-gennemgang, Bilag 3 "dataportabilitet", se
-# [[digital-standard-bookkeeping-registration-goal]]): export_saft.php
-# dækkede allerede EKSPORT-retningen (SAF-T-DK-fil ud af TinyCash), men
-# bekendtgørelsen kræver også, at kunden ikke bliver "låst inde" - et
-# standard bogføringssystem skal kunne MODTAGE/indlæse data fra et andet
-# system, så dataene forbliver tilgængelige for kunden.
-#
-# Bevidst IKKE en fuld "importér som levende bogføring"-funktion: at mappe
-# et fremmed systems kontoplan/bilagsnumre ind i TinyCashs egen journal/
-# ledger ville kræve kontomapping, kollisionshåndtering af bilagsnumre og
-# fuld dobbelt-posterings-validering - en helt anden, langt større (og
-# langt mere fejlbehæftet) opgave end hvad bestemmelsens formål reelt
-# kræver. I stedet: upload en SAF-T-fil (egen eksport ELLER et andet
-# systems), den arkiveres permanent i storage/saft_import/ (browsbar via
-# storage_browser.php, samme beskyttede mappe-mønster som storage/saf-t/),
-# og dens indhold vises i en skrivebeskyttet oversigt (stamdata/kontoplan/
-# kunder/leverandører/posteringer) - kundens historiske data fra det gamle
-# system er dermed bevaret og tilgængeligt, uden at røre TinyCashs egen,
-# urørlige bogføring.
+<?php # /saft_import.php v:1.3.4 d:2026-11-30 i:evs
+# SAF-T-import (dataportabilitet, BEK 811/2026 bilag 3): filen arkiveres i storage/saft_import/ og vises skrivebeskyttet
+# (stamdata, kontoplan, kunder, leverandører, posteringer). Bevidst ingen import til TinyCash' egen bogføring - det
+# ville kræve kontomapping og bilagsnummer-kollisioner.
 $rLev = 3;
 require_once 'inc/auth.inc.php';
 require_once 'inc/db_connect.inc.php';
@@ -64,10 +48,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_saft'])) {
     if (!csrf_verify()) { redirect('saft_import.php', '@Security check failed (CSRF). Please try again.', 'error'); }
     $target = basename($_POST['delete_saft']);
     $path = $import_dir . $target;
-    if (is_file($path) && pathinfo($path, PATHINFO_EXTENSION) === 'xml') {
-        @unlink($path);
-        log_action($conn, 'DELETE_SAFT_IMPORT_FILE', 'storage', 0, ['filename' => $target], null);
-    }
+    // (meldte "slettet", også når filen ikke fandtes eller ikke kunne slettes)
+    if (!is_file($path) || pathinfo($path, PATHINFO_EXTENSION) !== 'xml') redirect('saft_import.php', '@Not found - it may already have been deleted.', 'error');
+    if (!@unlink($path)) redirect('saft_import.php', '@Error: Could not delete file.', 'error');
+    log_action($conn, 'DELETE_SAFT_IMPORT_FILE', 'storage', 0, ['filename' => $target], null);
     redirect('saft_import.php', '@File deleted.');
 }
 
@@ -81,10 +65,7 @@ function saft_import_parse(string $path): array {
     $xml = simplexml_load_string($raw);
     if ($xml === false) return ['error' => lang('@This file is not valid XML.')];
 
-    // RETTET: den oprindelige antagelse ("SimpleXML følger det automatisk, så længe der ikke blandes præfikser")
-    // holdt kun for filer UDEN namespace-præfiks (som TinyCashs egen eksport). $xml->children($ns) virker korrekt
-    // i BEGGE tilfælde (testet mod begge varianter) og bruges nu konsekvent i stedet for almindelig ->felt-adgang
-    // på selve roden.
+    // $xml->children($ns) virker både med og uden namespace-præfiks i filen.
     // Norsk SAF-T (landepakke NO) har eget namespace, <Name> i stedet for <CompanyName> og beløb i <DebitAmount><Amount>
     $ns = 'urn:StandardAuditFile-Taxation-Financial:DK';
     foreach ($xml->getDocNamespaces() as $uri) {

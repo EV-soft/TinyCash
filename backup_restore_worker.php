@@ -1,4 +1,4 @@
-<?php # /backup_restore_worker.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /backup_restore_worker.php v:1.3.2 d:2026-11-30 i:evs
 # Modtager en uploadet backup-ZIP fra backup_restore.php, pakker den ud og
 # gendanner database + json-data/ + uploads/ fra den. Kun admin. Afviser en
 # cross-engine restore (motoren i dumpens header-kommentar skal matche den
@@ -20,22 +20,39 @@ if ($_SESSION['user_role'] !== 'admin') die("Access denied");
 // Rekursiv sletning af den midlertidige udpakningsmappe. Bruges både ved
 // normal afslutning og ved tidligt afbrud (fx motor-mismatch), så vi aldrig
 // efterlader en halv-udpakket backup på disken.
+// temp_restore/'s egen .htaccess bevares (og mappen selv): før blev den slettet med, så næste gendannelses ukrypterede
+// databasedump lå i en mappe uden adgangsspærring.
 function cleanup_extract($dir) {
     if (!is_dir($dir)) return;
+    $root = rtrim(str_replace('\\', '/', realpath($dir)), '/');
     $files = new RecursiveIteratorIterator(
         new RecursiveDirectoryIterator($dir, RecursiveDirectoryIterator::SKIP_DOTS),
         RecursiveIteratorIterator::CHILD_FIRST
     );
     foreach ($files as $fileinfo) {
+        $p = str_replace('\\', '/', $fileinfo->getRealPath());
+        if ($p === $root . '/.htaccess') continue;
         $fileinfo->isDir() ? rmdir($fileinfo->getRealPath()) : unlink($fileinfo->getRealPath());
     }
-    rmdir($dir);
+    if (!file_exists($root . '/.htaccess')) @rmdir($dir);
+}
+// Kun almindelige bilags-/dokumenttyper gendannes til uploads/ og storage/ - en ZIP kan komme fra hvem som helst, og
+// en .php-fil i den offentlige uploads/ ville kunne køres
+function restore_file_allowed(string $name): bool {
+    return in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'gif', 'txt', 'csv', 'doc', 'docx', 'xls', 'xlsx', 'xml', 'json'], true);
 }
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_FILES['backup_file'])) {
     $tmpFile = $_FILES['backup_file']['tmp_name'];
     $extractDir = 'temp_restore/';
-    
+    // Rester fra en tidligere, afbrudt gendannelse (timeout) fjernes først - ellers kunne en gammel database_dump.sql eller
+    // gamle bilag blive gendannet sammen med en ZIP, der ikke selv havde dem (.htaccess beholdes)
+    if (is_dir($extractDir)) {
+        foreach (scandir($extractDir) as $rf) {
+            if ($rf === '.' || $rf === '..' || $rf === '.htaccess') continue;
+            is_dir($extractDir . $rf) ? cleanup_extract($extractDir . $rf) : @unlink($extractDir . $rf);
+        }
+    }
     if (!is_dir($extractDir)) mkdir($extractDir, 0755);
 
     $zip = new ZipArchive();
@@ -94,7 +111,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_FILES['backup_file'])) {
         // allerede droppet. Fundet ved en backup-/gendannelsesgennemgang.
         $safety_dir  = 'backups/';
         if (!is_dir($safety_dir)) mkdir($safety_dir, 0755, true);
-        $safety_file = $safety_dir . 'pre_restore_safety_' . date('Y-m-d_His') . '.sql';
+        $safety_file = $safety_dir . tc_backup_name('pre_restore_safety', date('Y-m-d_His') . '.sql');
         $safety_ok   = @file_put_contents($safety_file, DB::dump_to_sql($conn)) !== false;
         if (!$safety_ok) {
             // Kan vi ikke garantere en sikkerhedskopi, er det tryggere at
@@ -133,21 +150,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_FILES['backup_file'])) {
                 mysqli_query($conn, "SET FOREIGN_KEY_CHECKS = 1;");
             }
         } catch (Exception $e) {
-            // RETTET: manglede cleanup_extract her - en fejlet import (fx et korrupt/delvist dump) efterlod den
-            // fuldt udpakkede temp_restore/-mappe (ukrypteret database_dump.sql + uploads/ + storage/ fra den
-            // uploadede backup) liggende på disken på ubestemt tid, aldrig ryddet op. Parret med den manglende
-            // temp_restore/.htaccess (nu tilføjet) var dette reelt en fuld, uautentificeret kopi af hele databasen
-            // efterladt et web-tilgængeligt sted efter enhver fejlet gendannelse.
+            // Ryd altid op ved fejl - temp_restore/ rummer et ukrypteret databasedump.
             error_log("Restore fejl: " . $e->getMessage());
             cleanup_extract($extractDir);
             redirect('backup_restore.php', '@Restore failed. The backup file could not be read or processed.', 'error');
         }
 
-    // 4. Gendan JSON-data (sprogfiler, konfiguration m.m.)
-    // RETTET (§bugs-batch-17-review): glob(...'*.json') er ikke rekursivt og
-    // gendannede derfor aldrig json-data/languages/ (AI-genererede
-    // hjælpesystem-oversættelser) - samme mangel som på selve backup-siden
-    // (full_project_backup.php/backup_system.php, nu også rettet der).
+    // 4. Gendan JSON-data (sprogfiler, konfiguration m.m.) - rekursivt, så json-data/languages/ også kommer med.
     $jsonSrc = $extractDir . 'json-data/';
     if (is_dir($jsonSrc)) {
         if (!is_dir('json-data/')) mkdir('json-data/', 0755, true);
@@ -177,7 +186,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_FILES['backup_file'])) {
             $target = 'uploads/' . $items->getSubPathName();
             if ($item->isDir()) {
                 if (!is_dir($target)) mkdir($target, 0755, true);
-            } else {
+            } elseif (restore_file_allowed($item->getFilename())) {
                 copy($item->getRealPath(), $target);
             }
         }
@@ -197,7 +206,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_FILES['backup_file'])) {
             $target = 'storage/' . $items->getSubPathName();
             if ($item->isDir()) {
                 if (!is_dir($target)) mkdir($target, 0755, true);
-            } else {
+            } elseif (restore_file_allowed($item->getFilename())) {
                 copy($item->getRealPath(), $target);
             }
         }

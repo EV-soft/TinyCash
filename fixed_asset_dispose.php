@@ -1,4 +1,4 @@
-<?php # /fixed_asset_dispose.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /fixed_asset_dispose.php v:1.3.2 d:2026-11-30 i:evs
 # NY FUNKTION: Anlægsaktiver/afskrivninger - afhændelse (solgt eller
 # kasseret). Fjerner aktivets resterende bogførte værdi (netto) fra
 # aktivkontoen og bogfører en eventuel gevinst/tab på afskrivningskontoen:
@@ -29,18 +29,15 @@ $err = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['confirm_dispose'])) {
     $dispose_date = trim($_POST['disposed_date'] ?? date('Y-m-d'));
-    $proceeds     = parse_dk_number($_POST['disposal_proceeds'] ?? 0);
+    $proceeds     = parse_dk_money($_POST['disposal_proceeds'] ?? 0);
 
-    // RETTET: datoen blev ikke kontrolleret - en afhændelse FØR seneste afskrivning (eller før anskaffelsen)
-    // blev bogført med en restværdi der allerede var afskrevet for måneder EFTER salget, og en tom / ugyldig
-    // dato gav en journalpost uden dato. En fremtidig dato bogførte salget i en periode der ikke er nået.
+    // Afhændelsesdatoen skal være gyldig, ikke i fremtiden og ikke før anskaffelse eller seneste afskrivning.
     $fa_floor = max((string)$asset['acquisition_date'], (string)($asset['last_depreciated_date'] ?? ''));
     if (!tc_is_date($dispose_date)) {
         $err = lang('@Please enter a valid date.');
-    } elseif (trim((string)($_POST['disposal_proceeds'] ?? '')) !== '' && tc_num($_POST['disposal_proceeds']) === null) {      // ("12.500 kr" blev til 12,50)
+    } elseif (trim((string)($_POST['disposal_proceeds'] ?? '')) !== '' && tc_money($_POST['disposal_proceeds']) === null) {      // ("12.500 kr" blev til 12,50)
         $err = lang('@Please enter a valid amount.');
-    // RETTET: et negativt salgsprovenu (fx "-5.000" tastet for et tab) blev taget imod - banken blev KREDITERET
-    // som om virksomheden betalte køberen, og tabet blev dobbelt så stort. Et tab beregnes selv ud fra restværdien.
+    // Et tab beregnes selv ud fra restværdien - et negativt provenu ville kreditere banken.
     } elseif ($proceeds < 0) {
         $err = lang('@The sales price cannot be negative - enter 0 if the asset is scrapped.');
     } elseif ($dispose_date > date('Y-m-d')) {
@@ -61,25 +58,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['confirm_dispose'])) {
                 throw new Exception(lang('@This asset was already disposed of by another, simultaneous request.'));
             }
 
-            // RETTET: hele salgsprisen blev ført som provenu uden salgsmoms. "Inkl. moms" (standard) udskiller nu
-            // 25 % moms til salgsmomskontoen; fjern fluebenet ved fx salg af et aktiv, der er købt uden
-            // momsfradrag.
+            // "Inkl. moms" (standard) udskiller salgsmomsen; fravælges ved salg af et aktiv købt uden momsfradrag.
             $ds_settings = get_settings($conn);
             $sale_vat   = !empty($_POST['proceeds_incl_vat']) ? tc_vat_of_gross((float)$proceeds) : 0.0;
             $net_proceeds = round($proceeds - $sale_vat, 2);
             $gain_loss  = round($net_proceeds - $nbv, 2);
             $acc_bank   = (int)($ds_settings['conf_acc_bank'] ?? 5000);
-            $voucher_no = next_voucher_no($conn);
-            $jou_text   = DB::escape($conn, lang('@Disposal of fixed asset:') . ' ' . $asset['asset_name']);
-            // RETTET (§currency-setting-is-cosmetic-label): journal.currency
-            // blev aldrig sat (faldt tilbage til skemaets DEFAULT 'DKK').
-            $jou_currency = DB::escape($conn, $global_settings['currency'] ?? 'DKK');
-            // NYT (BEK 811/2026-gennemgang, [[digital-standard-bookkeeping-registration-goal]]).
-            $cb = journal_created_by_sql($conn);
-
-            DB::query($conn, "INSERT INTO journal (jou_date, jou_text, trans_type, voucher_no, currency{$cb['col']})
-                VALUES ('" . DB::escape($conn, $dispose_date) . "', '$jou_text', 'fixed_asset_disposal', $voucher_no, '$jou_currency'{$cb['val']})");
-            $jou_id = DB::insert_id($conn);
+            [$jou_id, $voucher_no] = journal_insert($conn, $dispose_date, lang('@Disposal of fixed asset:') . ' ' . $asset['asset_name'], 'fixed_asset_disposal');
 
             if ($nbv != 0)      ledger_post($conn, $jou_id, (int)$asset['asset_account_id'], $nbv * -1);
             if ($proceeds != 0) ledger_post($conn, $jou_id, $acc_bank, $proceeds);
@@ -94,7 +79,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['confirm_dispose'])) {
             redirect('fixed_asset_list.php', '@Asset disposed successfully.');
         } catch (Exception $e) {
             DB::rollback($conn);
-            $err = lang('@Error:') . ' ' . $e->getMessage();
+            $err = lang('@Error:') . ' ' . htmlspecialchars($e->getMessage());      // (en databasefejl kan citere aktivets navn)
         }
     }
 }

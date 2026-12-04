@@ -83,18 +83,8 @@
                     .catch(function() { menu.style.display = 'none'; alert(TXT.error); });
             }
             saveBtn.addEventListener('click', function() {
-                // RETTET (selv-fanget, "find fem fejl"): sendte FØR altid
-                // BEGGE niveauers tilstand, uanset om brugeren reelt havde
-                // rørt ved dem - baseret på et snapshot taget da menuen blev
-                // åbnet. To administratorer der samtidig højreklikkede samme
-                // punkt og hver især kun ændrede ÉT niveau kunne dermed
-                // tabe hinandens ændring (den anden admins snapshot af det
-                // niveau VEDKOMMENDE ikke rørte var forældet og overskrev
-                // stille den første admins reelle ændring). Sender nu KUN
-                // det/de niveauer der faktisk blev ændret siden menuen blev
-                // åbnet - serveren beholder den aktuelle, friskt-læste værdi
-                // for et niveau der slet ikke indgår i requesten (se
-                // menu_hide_action.php's tilsvarende rettelse).
+                // Kun de niveauer, der faktisk blev ændret, sendes - serveren beholder den friske værdi for resten, så
+                // to administratorer ikke overskriver hinandens ændring med et forældet snapshot.
                 var l1Changed = l1Box.checked !== ctxL1Initial;
                 var l2Changed = l2Box.checked !== ctxL2Initial;
                 if (!l1Changed && !l2Changed) { menu.style.display = 'none'; return; }

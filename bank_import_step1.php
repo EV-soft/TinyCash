@@ -1,4 +1,4 @@
-<?php # /bank_import_step1.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /bank_import_step1.php v:1.3.4 d:2026-12-02 i:evs
 # Trin 1 af bankimport: upload/forhåndsvisning af CSV samt gem/hent af
 # kolonne-mapping-profiler (settings-tabellen). Selve importen sker i
 # bank_import_process.php.
@@ -26,35 +26,13 @@ if (!isset($bi_banks[$bi_acc]) || $bi_acc === $bi_std) $bi_acc = 0;
 
 // --- 1. GEM PROFIL LOGIK ---
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['profile_name'])) {
-    $p_name = strtolower(DB::real_escape_string($conn, $_POST['profile_name']));
-    $key = 'import_profile_' . $p_name;
     $setup = [
         'col_date'   => $_POST['col_date'],
         'col_text'   => $_POST['col_text'],
         'col_amount' => $_POST['col_amount'],
         'skip_lines' => $_POST['skip_lines']
     ];
-    // SIKKERHEDSRETTELSE (ansvarligt indrapporteret, SQL-injection/CWE-89):
-    // $val blev tidligere interpoleret RÅT i SQL-strengen nedenfor.
-    // json_encode() escaper kun JSON-syntaks (", \, kontroltegn) - IKKE et
-    // enkelt anførselstegn, som er det tegn der afgrænser SQL-strengen. En
-    // ondsindet kolonneværdi (fx col_date = "x'); DROP TABLE ...--") kunne
-    // dermed bryde ud af '$val'-literalen. $key blev allerede escaped
-    // korrekt via DB::real_escape_string() ovenfor - $val manglede samme
-    // beskyttelse. Siden sætter heller ikke $rLev, så enhver logget-ind
-    // bruger (ikke kun admin) kunne udnytte det. Rettet ved at escape $val
-    // på samme måde som $key, jf. det indrapporterede forslag.
-    $val = DB::escape($conn, json_encode($setup));
-    // RETTET 2026-08-19: "ON DUPLICATE KEY UPDATE" er ren MySQL-syntaks og fejlede stille på SQLite (bekræftet:
-    // SQLSTATE[HY000] syntax error) - DB::query fangede fejlen og returnerede false, men resultatet blev aldrig
-    // tjekket, så "gemt"-beskeden vistes uanset. Følger nu samme mønster som
-    // annual_report.php/company_settings.php.
-    $upsert_sql = DB::is_sqlite()
-        ? "INSERT INTO settings (setting_key, setting_value) VALUES ('$key', '$val')
-           ON CONFLICT(setting_key) DO UPDATE SET setting_value = excluded.setting_value"
-        : "INSERT INTO settings (setting_key, setting_value) VALUES ('$key', '$val')
-           ON DUPLICATE KEY UPDATE setting_value = '$val'";
-    $save_ok = DB::query($conn, $upsert_sql);
+    $save_ok = setting_set($conn, 'import_profile_' . strtolower(trim((string)$_POST['profile_name'])), json_encode($setup));      // (med parametre - kolonneværdierne kan indeholde ')
     $msg_html = $save_ok
         ? htm_Alert(text: '@Profile saved successfully!', type: 'success', echo: false)
         : htm_Alert(text: lang('@Error: Could not save profile.') . ' (' . htmlspecialchars((string)DB::error($conn)) . ')', type: 'danger', echo: false);
@@ -72,14 +50,28 @@ if (isset($_GET['load_profile']) && !empty($_GET['load_profile'])) {
     }
 }
 
+// "Gem kun profil": den allerede uploadede fil vises igen med de valgte kolonner - før forsvandt forhåndsvisningen (filen
+// skulle uploades igen), og den første kopi blev liggende i uploads/. Kun en BANK_-fil i uploads/.
+$bi_reuse = null;
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_only'])) {
+    $bi_base = realpath(__DIR__ . '/uploads');
+    $bi_cand = realpath(__DIR__ . '/' . (string)($_POST['file_path'] ?? ''));
+    if ($bi_base && $bi_cand && strpos($bi_cand, $bi_base . DIRECTORY_SEPARATOR) === 0 && strpos(basename($bi_cand), 'BANK_') === 0 && is_file($bi_cand)) {
+        $bi_reuse = $upload_dir . basename($bi_cand);
+        foreach (['date' => 'col_date', 'text' => 'col_text', 'amount' => 'col_amount', 'skip' => 'skip_lines'] as $bi_k => $bi_f) $suggested[$bi_k] = (string)($_POST[$bi_f] ?? $suggested[$bi_k]);
+    }
+}
+
 // --- 3. HÅNDTER UPLOAD ---
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['csv_file'])) {
+if ($bi_reuse !== null || ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['csv_file']))) {
+  if ($bi_reuse !== null) {
+    $file_path = $bi_reuse;
+    $bi_moved  = true;
+  } else {
     if (!is_dir($upload_dir)) mkdir($upload_dir, 0755, true);
     $original_filename = basename($_FILES['csv_file']['name']);
 
-    // RETTET: KRITISK - det uploadede filnavn kom FØR direkte fra klienten, ubeskåret og med endelsen
-    // ukontrolleret, lige ind i stien i uploads/ (offentligt tilgængelig uden login). uploads/.htaccess blokerer
-    // nu også farlige endelser direkte på Apache-niveau som endnu et lag.
+    // Endelsen kontrolleres (filen havner i uploads/; uploads/.htaccess blokerer også farlige endelser).
     $ext = strtolower(pathinfo($original_filename, PATHINFO_EXTENSION));
     // Et CAMT-kontoudtog (ISO 20022 XML) har fast struktur - indlæses direkte uden kolonnevalg (inc/camt.inc.php)
     if ($ext === 'xml') {
@@ -95,7 +87,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['csv_file'])) {
         if ($camt['foreign'] > 0) flash(sprintf(lang('@%d transaction(s) are in another currency than the accounts - marked with the currency code in the text.'), $camt['foreign']), 'warning');
         redirect('reconcile_list.php');
     }
-    if ($ext !== 'csv') {
+    if (!in_array($ext, ['csv', 'txt', 'tsv'], true)) {      // (flere nordiske banker udtrækker tabulatorseparerede .txt - se skilletegnet nedenfor)
         redirect('bank_import_step1.php', '@Error: Only CSV or CAMT (XML) bank statements can be imported.', 'error');      // (var en hvid side)
     }
     // Tilfældigt filnavn i stedet for det forudsigelige "time()_originalnavn"
@@ -103,8 +95,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['csv_file'])) {
     // [[bugs-batch-18-review]]): uploads/ er offentligt tilgængelig, så et
     // gættet/kendt filnavn ville afsløre andre brugeres importerede CSV-data.
     $file_path = $upload_dir . 'BANK_' . date('Ymd') . '_' . bin2hex(random_bytes(8)) . '.csv';
+    $bi_moved  = move_uploaded_file($_FILES['csv_file']['tmp_name'], $file_path);
+  }
 
-    if (move_uploaded_file($_FILES['csv_file']['tmp_name'], $file_path)) {
+    if ($bi_moved) {
         $handle = fopen($file_path, "r");
         // Skilletegnet: det af ; TAB , der deler de første linjer i lige mange kolonner (flest) - tabulator med, da flere
         // nordiske bankers .txt-udtræk er tabulatorseparerede. Kun at tælle tegnet i første linje valgte komma i en
@@ -178,7 +172,7 @@ echo '</form>';
     <form method="post" enctype="multipart/form-data" style="text-align:center; padding:40px;">
         <?php csrf_field(); ?>
         <div style="margin-bottom: 25px;">
-            <input type="file" name="csv_file" accept=".csv,.xml,text/csv,text/xml,application/xml" required style="font-size: 1.1em;">
+            <input type="file" name="csv_file" accept=".csv,.txt,.tsv,.xml,text/csv,text/plain,text/tab-separated-values,text/xml,application/xml" required style="font-size: 1.1em;">
         </div>
         <?php htm_Note(lang('@CSV from any bank (you choose the columns), or a CAMT.053 bank statement in XML (ISO 20022) - read directly without setup.'), 'font-size:0.9em; margin:-10px 0 20px;'); ?>
         <?php if (count($bi_banks) > 1): ?>
@@ -240,6 +234,21 @@ echo '</form>';
         <input type="hidden" name="import_acc" value="<?php echo (int)$bi_acc; ?>">
         <input type="hidden" name="col_count" value="<?php echo count($preview_data[0]); ?>">
 
+        <?php
+        // Kilden (fx MobilePay) styrer hvilken gebyrregel afstemningen bruger (settings_fees.php) - uden valget blev alle
+        // CSV-linjer stemplet 'bank', og en regel med et andet navn blev aldrig brugt
+        $bi_fee_src = ['bank' => lang('@Bank')];
+        $bi_fee_res = DB::query($conn, "SELECT setting_key FROM settings WHERE setting_key LIKE 'fee_rule_%' ORDER BY setting_key");
+        while ($bi_fee_res && ($bi_fr = DB::fetch_assoc($bi_fee_res))) {
+            $bi_s = substr((string)$bi_fr['setting_key'], 9);
+            if ($bi_s !== '' && strlen($bi_s) <= 50) $bi_fee_src[$bi_s] = ucfirst($bi_s);
+        }
+        if (count($bi_fee_src) > 1) {
+            echo '<div style="max-width:420px; margin-bottom:15px;">';
+            htm_Field(icon: 'fa-tag', labl: '@Source', name: 'import_source', valu: 'bank', type: 'sele', opti: $bi_fee_src, hint: '@Where the file comes from - used to find the fee rule for the payments in it.', echo: true);
+            echo '</div>';
+        }
+        ?>
         <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:15px; margin-bottom:20px;">
             <?php
             htm_Field(icon: 'fa-calendar', labl: '@Date Column #', name: 'col_date', valu: $suggested['date'], type: 'number', extr: 'required', echo: true);
@@ -291,21 +300,8 @@ echo '</form>';
         ?>
     </form>
     <script>
-    // RETTET (§bugs-batch-24-review): ALVORLIGT FUND - denne formular
-    // sendte ALDRIG det map[]-array bank_import_process.php rent faktisk
-    // læser (map[kolonneindeks] = 'trans_date'/'text_val'/'amount'/'ignore').
-    // Den sendte kun col_date/col_text/col_amount (kolonneNUMRE, ikke et
-    // map[]), som bank_import_process.php slet ikke kender noget til.
-    // Resultatet: $_POST['map'] var altid udefineret dér, foreach()-løkken
-    // der rent faktisk udtrækker dato/tekst/beløb fra CSV-rækken kørte
-    // derfor ALDRIG, og hver eneste importeret transaktion endte i
-    // bank_statement_temp med dagens dato, tom tekst og 0 kr i beløb -
-    // ALDRIG de rigtige CSV-data. Ingen fejl blev vist ("msg=imported&
-    // count=N" så ud som en succesfuld import). Bekræftet direkte mod en
-    // rigtig import: to rækker med reelle beløb endte som ÉN tom 0-kr-
-    // "dublet" (den blanke pladsholder-række matchede sig selv i
-    // dublet-tjekket). Bygger nu det rigtige map[]-array her i browseren
-    // ud fra de samme tre kolonnenumre, umiddelbart før formularen sendes.
+    // bank_import_process.php læser map[kolonneindeks] = 'trans_date'/'text_val'/'amount'/'ignore' - bygges her ud fra
+    // de tre valgte kolonnenumre, lige før formularen sendes.
     function tcBuildColumnMap(form) {
         var colCount = parseInt(form.col_count.value, 10) || 0;
         var dateCol   = parseInt(form.col_date.value, 10);

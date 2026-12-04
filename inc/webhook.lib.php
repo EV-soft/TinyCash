@@ -1,17 +1,6 @@
-<?php # /inc/webhook.lib.php v:1.3.1 d:2026-09-15 i:evs
-# Registrering og verifikation af API-nøgler til webhook_invoice.php (§webhook-
-# invoice-feature). Samme rene fil-I/O-mønster som inc/account.lib.php - en
-# flock()-beskyttet kritisk sektion om ÉN samlet læs+skriv, ingen DB-
-# forbindelse nødvendig (kan derfor bruges FØR db_connect.inc.php kører,
-# nøjagtig samme begrundelse som account.lib.php's egen header-kommentar).
-# Findes inc/data/webhook_keys.json ikke, opfører alt sig som "ingen nøgler
-# oprettet endnu" - filen oprettes aldrig automatisk her, kun ved den første
-# webhook_key_generate()-kaldelse.
-#
-# Kun nøglens SHA-256-hash gemmes, ALDRIG klarteksten - klarteksten
-# returneres én gang, af webhook_key_generate() selv, og skal vises til
-# brugeren med det samme (samme "vises kun én gang"-princip som fx et
-# API-nøgle-flow hos enhver tredjepartstjeneste).
+<?php # /inc/webhook.lib.php v:1.3.3 d:2026-11-28 i:evs
+# API-nøgler til webhook_invoice.php i inc/data/webhook_keys.json - ren fil-I/O med flock() (kan bruges før
+# db_connect). Kun nøglens SHA-256-hash gemmes; klarteksten returneres én gang af webhook_key_generate().
 
 define('WEBHOOK_KEYS_FILE', __DIR__ . '/data/webhook_keys.json');
 

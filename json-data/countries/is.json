@@ -16,12 +16,14 @@
     "company_id": {
         "label": "@Kennitala (company ID)",
         "short": "Kt.",
+        "example": "123456-7890",
         "regex": "^[0-9]{6}-?[0-9]{4}$",
         "registry": null,
         "checksum": "is_kennitala"
     },
     "vat_id": {
         "prefix": "IS",
+        "example": "IS12345",
         "regex": "^IS[0-9]{5,6}$"
     },
     "zip": {
@@ -176,7 +178,8 @@
             "label": "@VAT on services bought from abroad (reverse charge)",
             "rule": "rc_vat",
             "types": [
-                "noneu_services_purchase"
+                "noneu_services_purchase",
+                "eu_services_purchase"
             ],
             "sign": -1,
             "payable": 1

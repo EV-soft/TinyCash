@@ -1,4 +1,4 @@
-<?php # /db-setup/migrate_quote_followup.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /db-setup/migrate_quote_followup.php v:1.3.2 d:2026-11-20 i:evs
 // Skift til projektroden så auth.inc.php's CWD-relative includes ('inc/...')
 // virker når scriptet køres direkte fra db-setup/ (ellers 500).
 chdir(dirname(__DIR__));
@@ -13,11 +13,11 @@ header('Content-Type: text/plain; charset=utf-8');
 // begrundelse, som reminders.php fik af migrate_invoice_reminders.php,
 // blot på quotes i stedet for invoices (kræver at db-setup/migrate_quotes.php
 // allerede er kørt - quotes-tabellen skal findes).
-echo "Motor: $db_type\n";
+echo (sprintf(lang('@Engine: %s'), $db_type) . "\n");
 
 $quotes_exists = @DB::query($conn, "SELECT 1 FROM quotes LIMIT 1") !== false;
 if (!$quotes_exists) {
-    echo "[FEJL] Tabellen 'quotes' findes ikke endnu - kør db-setup/migrate_quotes.php først.\n";
+    echo ('[' . lang('@ERROR') . '] ' . lang("@The table 'quotes' does not exist yet - run db-setup/migrate_quotes.php first.") . "\n");
     exit;
 }
 
@@ -41,16 +41,16 @@ foreach ($columns as $col => $type) {
     }
 
     if ($has_column) {
-        echo "[SPRUNGET OVER] Kolonnen '$col' findes allerede på quotes.\n";
+        echo ('[' . lang('@SKIPPED') . '] ' . sprintf(lang("@The column '%s' already exists on %s."), $col, 'quotes') . "\n");
     } else {
         $alter_sql = "ALTER TABLE quotes ADD COLUMN $col $type";
         if (DB::query($conn, $alter_sql)) {
-            echo "[OK] Kolonnen '$col' tilføjet til quotes.\n";
+            echo ('[OK] ' . sprintf(lang("@The column '%s' was added to %s."), $col, 'quotes') . "\n");
         } else {
-            echo "[FEJL] " . DB::error($conn) . "\n";
+            echo ('[' . lang('@ERROR') . '] ') . DB::error($conn) . "\n";
         }
     }
 }
 
-echo "\nFærdig. Du kan nu bruge quote_followup.php (Tilbud-opfølgning).\n";
+echo ("\n" . lang('@Done. You can now use quote_followup.php (Quote follow-up).') . "\n");
 ?>

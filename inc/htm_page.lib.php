@@ -1,4 +1,4 @@
-<?php # /inc/htm_page.lib.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /inc/htm_page.lib.php v:1.3.3 d:2026-12-02 i:evs
 
 // HEADER og FOOTER flyttet fra php2htm.lib.php
 
@@ -6,13 +6,10 @@
 function htm_Header($capt = 'Tiny Cash', $mwidth = 1600, $echo = true, $force_theme = null) {
     if (!$echo) ob_start();
 
-    // RETTET: manglede session_name før session_start. Denne fallback rammes kun, hvis INGEN session er aktiv
-    // endnu (fx hvis en side nogensinde kalder htm_Header uden først at være gået gennem auth.inc.php/login.php,
-    // som ellers sætter navnet korrekt) - men uden det rigtige navn ville PHP i så fald starte en helt forkert,
-    // ukendt session.
+    // Fallback: start sessionen med det rigtige navn, hvis ingen session er aktiv endnu.
     if (session_status() === PHP_SESSION_NONE) {
-        session_name('TCC_V100_SESSION');
-        session_start();
+        require_once __DIR__ . '/session.inc.php';
+        tc_session_start();
     }
 
     $html_lang = isset($_SESSION['lang']) ? strtolower($_SESSION['lang']) : 'da';
@@ -31,10 +28,13 @@ function htm_Header($capt = 'Tiny Cash', $mwidth = 1600, $echo = true, $force_th
         $saved_theme = 'light';
     }
 
-// RETTET: $capt blev skrevet direkte ind i <title> uden nogen escaping. htmlspecialchars er et no-op for
-// almindelig statisk tekst, så alle andre kald er upåvirkede.
-echo '<!DOCTYPE html><html lang="'.$html_lang.'" data-theme="'.$saved_theme.'"><head><meta charset="UTF-8">
+// $capt escapes i <title>.
+echo '<!DOCTYPE html><html lang="'.$html_lang.'" data-theme="'.$saved_theme.'"><head><meta charset="UTF-8">'
+    // En side i en undermappe (fx db-setup/) får roden som base: menuen, notesblokken, søgeknappen og handlingslinks
+    // er relative og pegede ellers på db-setup/backup.php osv. (formularer uden action poster stadig til siden selv)
+    . (tc_root_prefix() !== '' ? '<base href="' . htmlspecialchars(tc_root_prefix()) . '">' : '') . '
     <title>'.htmlspecialchars(lang($capt)).'</title>';
+    $GLOBALS['tc_base_emitted'] = tc_root_prefix() !== '';
 
     // Denne inline-script læser theme-cookien og overskriver data-theme med
     // det samme (for at undgå et kort "flash" af forkert tema, før PHP-
@@ -65,7 +65,6 @@ echo '
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.0.0/css/flag-icons.min.css" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
 
     <link rel="stylesheet" href="' . tc_asset('assets/tinycash.css') . '">
     <style>.cardW000 { max-width: '.$mwidth.'px; margin: 20px auto; background: var(--bg-card); padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); border: 1px solid var(--border-color); }</style>
@@ -77,15 +76,22 @@ echo '
 }
 
 # STATISK FIL I assets/ (CSS/JS som browseren cacher)
-// ?v=filens ændringstid, så en ny version hentes straks efter deploy. Sider i en undermappe (fx db-setup/) får ../ foran.
+// ?v=filens ændringstid, så en ny version hentes straks efter deploy. Sider i en undermappe (fx db-setup/) får ../ foran
+// - medmindre htm_Header() allerede har sat <base> til roden.
 function tc_asset(string $rel): string {
-    static $prefix = null;
     $root = str_replace('\\', '/', dirname(__DIR__));
+    $prefix = empty($GLOBALS['tc_base_emitted']) ? tc_root_prefix() : '';
+    return htmlspecialchars($prefix . $rel . '?v=' . (int)@filemtime($root . '/' . $rel));
+}
+// "../" pr. mappeniveau fra den kørende side op til programmets rod ('' for sider i roden)
+function tc_root_prefix(): string {
+    static $prefix = null;
     if ($prefix === null) {
-        $dir = str_replace('\\', '/', dirname((string)realpath($_SERVER['SCRIPT_FILENAME'] ?? '')));
+        $root = str_replace('\\', '/', dirname(__DIR__));
+        $dir  = str_replace('\\', '/', dirname((string)realpath($_SERVER['SCRIPT_FILENAME'] ?? '')));
         $prefix = str_starts_with($dir, $root . '/') ? str_repeat('../', substr_count(substr($dir, strlen($root)), '/')) : '';
     }
-    return htmlspecialchars($prefix . $rel . '?v=' . (int)@filemtime($root . '/' . $rel));
+    return $prefix;
 }
 
 # HANDLINGS-LINKS SOM POST (bruges af htm_Header() og af sider der bygger deres egen <head>, fx invoice_view.php)
@@ -110,6 +116,26 @@ function htm_ActionLinkJs(): string {
             else if (c >= 0) s = window.tcDec === "." ? s.replace(/,/g, "") : s.replace(",", ".");
             var n = parseFloat(s);
             return isFinite(n) ? n : 0;
+        };
+        // Et beløb fra et tekstfelt - som parse_dk_money(): med komma-decimal er "9.000" ni tusind (aldrig tre decimaler)
+        window.tcMoney = function (v) {
+            var t = String(v == null ? "" : v).replace(/[\s  ]/g, "");
+            if (window.tcDec === "," && /^[-+]?[1-9]\d{0,2}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, "");
+            return window.tcNum(t);
+        };
+        // En dato i installationens datoformat (CONF_DATE_FORMAT, som date() på serveren) - toLocaleDateString gav browserens
+        // eget format ("2.1.2027"), mens resten af siden viste fx "02-01-2027"
+        window.tcDateFmt = ' . json_encode(defined('CONF_DATE_FORMAT') ? CONF_DATE_FORMAT : 'd-m-Y') . ';
+        window.tcFmtDate = function (dt) {
+            var p = function (n) { return (n < 10 ? "0" : "") + n; };
+            var m = {d: p(dt.getDate()), j: String(dt.getDate()), m: p(dt.getMonth() + 1), n: String(dt.getMonth() + 1), Y: String(dt.getFullYear()), y: String(dt.getFullYear()).slice(-2)};
+            return window.tcDateFmt.replace(/[djmnYy]/g, function (c) { return m[c]; });
+        };
+        // Til øre som round() i PHP (bogføringen): halve øre væk fra nul, uden binær støj (1,005 -> 1,01; -2,505 -> -2,51)
+        window.tcRound2 = function (n) {
+            n = Number(n) || 0;
+            var a = Math.round(Number((Math.abs(n) * 100).toPrecision(15))) / 100;
+            return n < 0 ? -a : a;
         };
         window.tcPost = function (url, target) {
             var f = document.createElement("form");
@@ -161,12 +187,8 @@ function htm_Footer($echo = true) {
         </div>
     </div>
 
-    <!-- RETTET (bruger-rapporteret): erstatning for browserens native prompt(),
-         hvis input-felt slet ikke er styret af sidens eget CSS-tema - på
-         Windows med mørkt systemtema kunne teksten man selv skrev derfor
-         blive usort (heller ikke synlig ved markering, da selektionsfarven
-         ramte samme problem). Samme visuelle mønster som custom-alert
-         ovenfor, så feltets tekstfarve altid følger --text-main. -->
+    <!-- Erstatning for browserens prompt(), hvis inputfelt ikke følger temaet (usynlig tekst i mørkt systemtema) -
+         samme mønster som custom-alert ovenfor. -->
     <div id="custom-prompt" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:99999; align-items:center; justify-content:center;">
         <div style="background: var(--bg-card); padding:20px; border-radius:8px; max-width:400px; width:90%; box-shadow:0 4px 15px rgba(0,0,0,0.3); font-family:sans-serif;">
             <h3 id="custom-prompt-title" style="margin-top:0; color: var(--color-dark); border-bottom:2px solid var(--color-primary); padding-bottom:8px;">TinyCash</h3>
@@ -196,7 +218,7 @@ function htm_Footer($echo = true) {
         // nu fast på bottom:70px (lige over notesblokken), valuta rykket til bottom:120px i
         // inc/currency_widget.php - ingen gap-udfyldnings-logik nødvendig mere, da søgning altid ligger under
         // valuta uanset om valuta-modulet er aktivt.
-        echo '<a href="search.php" class="no-print" style="position: fixed; bottom: 68px; right: 3px; z-index: 10001; background: #2c3e50; color: white; border: 2px solid var(--color-primary); border-radius: 50%; width: 40px; height: 40px; box-sizing: border-box; font-size: 18px; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; text-decoration: none;" title="' . lang('@Search') . '">🔍</a>';
+        echo '<a href="search.php" class="no-print" style="position: fixed; bottom: 68px; right: 3px; z-index: 10001; background: #2c3e50; color: white; border: 2px solid var(--color-primary); border-radius: 50%; width: 40px; height: 40px; box-sizing: border-box; font-size: 18px; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; text-decoration: none;" data-hint="' . lang('@Search') . '">🔍</a>';
 
         // Automatisk krypteret off-site backup: tjekkes ved hver sidevisning,
         // men udfører kun reelt arbejde hvis 21+ dage siden sidste backup OG
@@ -211,7 +233,12 @@ function htm_Footer($echo = true) {
         // Gentagne/faste fakturaer: samme "tjek ved hver sidevisning, udfør kun arbejde hvis forfaldent"-mønster
         // som auto-backup ovenfor (ingen rigtig cron-adgang på almindelig delt hosting). Fejler tavst (try/catch)
         // hvis tabellerne ikke findes endnu - må ikke kunne vælte en helt almindelig sidevisning.
-        if (isset($GLOBALS['conn']) && $GLOBALS['conn']) {
+        // (højst hvert 5. minut pr. session og regnskab - tjekket er datobaseret, og en kladde der dannes et par minutter
+        // senere gør ingen forskel; før to ekstra filer og to opslag ved hver eneste sidevisning)
+        $rc_key = 'tc_recur_at_' . ($_SESSION['account_id'] ?? '');
+        $rc_due = (int)($_SESSION[$rc_key] ?? 0) < time() - 300;
+        if ($rc_due) $_SESSION[$rc_key] = time();
+        if ($rc_due && isset($GLOBALS['conn']) && $GLOBALS['conn']) {
             require_once __DIR__ . '/recurring_invoices.inc.php';
             if (function_exists('recurring_invoices_check')) {
                 try { recurring_invoices_check($GLOBALS['conn']); } catch (\Throwable $e) { /* tabel mangler evt. endnu */ }
@@ -221,7 +248,7 @@ function htm_Footer($echo = true) {
         // Gentagne/faste udgifter: udgiftssidens modstykke til ovenstående, samme "tjek ved hver
         // sidevisning"-mønster. Fejler tavst (try/catch) hvis tabellen ikke findes endnu - må ikke kunne vælte en
         // helt almindelig sidevisning.
-        if (isset($GLOBALS['conn']) && $GLOBALS['conn']) {
+        if ($rc_due && isset($GLOBALS['conn']) && $GLOBALS['conn']) {
             require_once __DIR__ . '/recurring_expenses.inc.php';
             if (function_exists('recurring_expenses_check')) {
                 try { recurring_expenses_check($GLOBALS['conn']); } catch (\Throwable $e) { /* tabel mangler evt. endnu */ }

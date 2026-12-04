@@ -1,11 +1,6 @@
-<?php # /send_quote_action.php v:1.3.0 d:2026-08-30 i:evs
-# AJAX-handler der mailer et tilbud/en ordrebekræftelse til kunden - samme
-# mønster som send_invoice_action.php, men UDEN dens kladde-låsning: et
-# tilbud SKAL netop kunne sendes mens det stadig er 'draft' (det er selve
-# afsendelsen der gør det til 'sent') - der er intet "bogført"-krav for et
-# tilbud, i modsætning til en faktura.
-// RETTET: fejlvisning var tvunget TIL - en PHP-advarsel endte midt i JSON-svaret (ødelagt svar i browseren) og viste
-// serverstier. Styres centralt med ?Debug=true (inc/db_connect.inc.php), samme som send_invoice_action.php.
+<?php # /send_quote_action.php v:1.3.1 d:2026-11-24 i:evs
+# AJAX-handler der mailer et tilbud/en ordrebekræftelse til kunden - samme mønster som send_invoice_action.php, men
+# et tilbud kan sendes som kladde (afsendelsen gør det til 'sent'). Fejlvisning styres centralt (?Debug=true).
 header('Content-Type: application/json');
 
 try {
@@ -57,7 +52,7 @@ try {
         exit;
     }
 
-    // RETTET: emne og standardtekst fulgte den indloggede brugers sprog, ikke kundens (som fakturamailen gør)
+    // Emne og standardtekst på kundens sprog (som fakturamailen).
     require_once __DIR__ . '/inc/doc_paper.inc.php';
     doc_lang_push(doc_customer_lang($conn, (int)$q['cust_id']));
     $quote_no_display = 'T-' . str_pad((string)$q['quote_no'], 6, '0', STR_PAD_LEFT);
@@ -72,10 +67,8 @@ try {
     if (isset($_POST['custom_body']) && trim($_POST['custom_body']) !== '') {
         $body = nl2br(htmlspecialchars($_POST['custom_body']));
     } else {
-        // RETTET: hårdkodet engelsk og dobbelt escapet kundenavn - se send_invoice_action.php
-        // (firmaets egen standardtekst er en FAKTURAtekst - et tilbud får sin egen oversatte tekst)
-        // RETTET: en ORDREBEKRÆFTELSE (accepteret tilbud) blev sendt med emnet "Ordrebekræftelse", men teksten
-        // "Vedhæftet finder du dit tilbud" - kunden kunne tro, at der var tale om et nyt tilbud
+        // Tilbuddet får sin egen oversatte tekst (firmaets standardtekst er en fakturatekst) - og en ordrebekræftelse sin
+        // egen, så kunden ikke tror, det er et nyt tilbud.
         $fallback_text = $is_confirmation
             ? sprintf(lang("@Hi %s,\n\nPlease find your order confirmation attached.\n\nBest regards,"), $q['cust_name'])
             : sprintf(lang("@Hi %s,\n\nPlease find your quote attached.\n\nBest regards,"), $q['cust_name']);

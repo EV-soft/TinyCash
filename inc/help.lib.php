@@ -1,4 +1,4 @@
-<?php # /inc/help.lib.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /inc/help.lib.php v:1.3.2 d:2026-11-28 i:evs
 # v1.2.0: scanBilagMedOpenAI() sendte PDF-bilag til Chat Completions'
 # image_url, som OpenAI aldrig har understøttet PDF via (kun png/jpeg/webp/
 # gif) - ethvert PDF-bilag (både rene billed-PDF'er og PDF'er med et OCR-
@@ -12,18 +12,13 @@
 # INTERN DATA-LOGIK
 # -------------------------------------------------------------------------
 
-// RETTET: ALVORLIGT FUND - begge OpenAI-kaldssteder i denne fil (help-tekst-oversættelse nedenfor OG
-// scanBilagMedOpenAI, selve bilags-AI-scanningen) læste udelukkende $_ENV/$_SERVER/getenv for OPENAI_API_KEY - men
-// CLAUDE.md/db_connect.inc.php's egen konvention er at hemmeligheder ALTID ligger i inc/env.ini, indlæst via
-// parse_ini_file, IKKE som rigtige OS-miljøvariabler. AI-scan-funktionen (hele drag-drop-UI'en i expense_edit.php)
-// kunne derfor reelt ALDRIG fungere via den dokumenterede opsætning.
+// OPENAI_API_KEY læses fra env.ini (projektets konfigurationsvej), ikke kun fra miljøvariabler.
 if (!function_exists('_help_get_openai_key')) {
     function _help_get_openai_key(): string {
         if (defined('OPENAI_API_KEY') && !empty(OPENAI_API_KEY)) {
             return OPENAI_API_KEY;
         }
-        // RETTET: env.ini flyttet til inc/data/env.ini - de to gamle stier
-        // bevaret som bagudkompatibel fallback.
+        // inc/data/env.ini først; de gamle stier er fallback.
         $paths = [
             dirname(__DIR__) . '/inc/data/env.ini',
             dirname(__DIR__) . '/inc/env.ini',
@@ -44,10 +39,7 @@ if (!function_exists('_help_get_openai_key')) {
 }
 
 function _help_get_content($current_page, $target_lang) {
-    // RETTET: kaldes to gange PR. SIDEVISNING - htm_FloatingActionBar (via _help_has_text) for at afgøre om
-    // hjælpe-knappen skal være aktiv, og htm_HelpSystem lige efter for det faktiske indhold - begge fra htm_Footer
-    // på hver eneste sidevisning. Simpel per-request static cache løser det - samme $current_page+$target_lang
-    // genbruger blot det første svar.
+    // Kaldes to gange pr. sidevisning (_help_has_text og htm_HelpSystem) - cache pr. request.
     static $cache = [];
     $cache_key = $current_page . '|' . $target_lang;
     if (array_key_exists($cache_key, $cache)) {
@@ -74,7 +66,16 @@ function _help_get_content($current_page, $target_lang) {
             $lang_data = json_decode(file_get_contents($lang_file), true) ?? [];
         }
 
-        if (isset($lang_data[$current_page])) {
+        // Grønlandsk: mangler en side, vises den danske (dansk er erhvervs- og forvaltningssprog i Grønland - bedre end engelsk
+        // eller en usikker maskinoversættelse)
+        $fallback = ['kl' => 'da'][$lang] ?? '';
+        if ($fallback !== '' && !isset($lang_data[$current_page])) {
+            $fb_file = dirname(__DIR__) . '/json-data/languages/help_system_' . $fallback . '.json';
+            $fb_data = is_file($fb_file) ? (json_decode((string)file_get_contents($fb_file), true) ?? []) : [];
+            if (isset($fb_data[$current_page])) $lang_data[$current_page] = $fb_data[$current_page];
+        }
+        // (en oversættelse med et andet antal blokke end den engelske er forældet - den engelske er rettet siden)
+        if (isset($lang_data[$current_page]) && count((array)$lang_data[$current_page]) === count((array)$help_lines)) {
             // Sektionen findes allerede på det valgte sprog
             $help_lines = $lang_data[$current_page];
         } else {
@@ -115,12 +116,22 @@ function _help_get_content($current_page, $target_lang) {
                     
                     if (is_array($translated_lines)) {
                         // Gem den nye oversættelse i sprogfilen, så den er klar til næste gang
-                        $lang_data[$current_page] = $translated_lines;
                         $lang_dir = dirname($lang_file);
                         if (!is_dir($lang_dir)) {
                             @mkdir($lang_dir, 0755, true);
                         }
-                        file_put_contents($lang_file, json_encode($lang_data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+                        // Låst og læst igen lige før skrivningen: to sider der oversatte samtidig, skrev ellers hver sin
+                        // gamle kopi af filen - den ene oversættelse gik tabt og blev betalt igen ved næste visning
+                        $fh = @fopen($lang_file, 'c+');
+                        if ($fh && flock($fh, LOCK_EX)) {
+                            $cur = json_decode((string)stream_get_contents($fh), true);
+                            $lang_data = is_array($cur) ? $cur : $lang_data;
+                            $lang_data[$current_page] = $translated_lines;
+                            ftruncate($fh, 0);  rewind($fh);
+                            fwrite($fh, json_encode($lang_data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+                            fflush($fh);  flock($fh, LOCK_UN);
+                        }
+                        if ($fh) fclose($fh);
                         $help_lines = $translated_lines;
                     }
                 }
@@ -189,12 +200,14 @@ function htm_FloatingActionBar() {
         <a href="expense_edit.php?id=0" class="fab-item"><span class="fab-dot dot-receipt"></span><i class="fa fa-receipt"></i> <?php echo lang('@New Expense'); ?></a>
         <a href="product_edit.php?id=0" class="fab-item"><span class="fab-dot dot-account"></span><i class="fa fa-box-open"></i> <?php echo lang('@New Product'); ?></a>
         <a href="customer_edit.php?id=0" class="fab-item" data-hint="<?php echo lang('@Create a new customer'); ?>"><i class="fa fa-user-plus"></i> <?php echo lang('@New Customer'); ?></a>
-        <?php /* RETTET (bruger-rapporteret: "det var ikke der de skulle placeres, men
-           på card ved siden af fold-ikonen") - "fold alle ud/sammen"-knappen boede
-           her først, men er flyttet ind i selve htm_Card_()s caption-række
-           (php2htm.lib.php), lige ved siden af hvert korts eget fold-ikon, i
-           stedet for i den flydende værktøjsbjælke hernede. */ ?>
-        <div id="fab-scroll-top" class="fab-top" style="display:none;" onclick="window.scrollTo({top: 0, behavior: 'smooth'});" data-hint="<?php echo lang('@Go to top'); ?>"><i class="fa fa-arrow-up"></i>&nbsp;<span><?php echo lang('@Top'); ?></span></div>
+        <?php /* "Fold alle ud/sammen" sidder i htm_Card_()'s caption-række ved hvert korts fold-ikon. */ ?>
+        <?php /* Gå til: top / midt / bund - vises når siden er lang nok til at rulle (tcGoTo i assets/tc-foot.js) */ ?>
+        <div id="fab-scroll-top" class="fab-top" style="display:none;">
+            <span class="fab-goto-lbl"><?php echo lang('@Go to:'); ?></span>
+            <a onclick="tcGoTo(0)" data-hint="<?php echo lang('@Go to top'); ?>"><i class="fa fa-arrow-up"></i><span class="fab-goto-txt">&nbsp;<?php echo lang('@Top'); ?></span></a>
+            <a onclick="tcGoTo(0.5)" data-hint="<?php echo lang('@Go to the middle'); ?>"><i class="fa fa-arrows-up-down"></i><span class="fab-goto-txt">&nbsp;<?php echo lang('@Middle'); ?></span></a>
+            <a onclick="tcGoTo(1)" data-hint="<?php echo lang('@Go to the bottom'); ?>"><i class="fa fa-arrow-down"></i><span class="fab-goto-txt">&nbsp;<?php echo lang('@Bottom'); ?></span></a>
+        </div>
         <a href="#" class="fab-item" onclick="<?php echo $btn_onclick; ?>" style="<?php echo $btn_style; ?>" data-hint="<?php echo lang($btn_hint); ?>">
             <i class="fa-solid fa-circle-question"></i> <?php echo lang('@Help'); ?>
         </a>
@@ -245,10 +258,10 @@ function scanBilagMedOpenAI($file_path) {
     $api_key = _help_get_openai_key();
 
     if (empty($api_key)) {
-        return ['error' => 'OpenAI API-nøgle er ikke sat op (OPENAI_API_KEY i inc/data/env.ini).'];
+        return ['error' => lang('@The OpenAI API key is not set up (OPENAI_API_KEY in inc/data/env.ini).')];      // (fejlbeskederne her var danske i alle lande)
     }
     if (!file_exists($file_path)) {
-        return ['error' => 'Bilagsfilen blev ikke fundet på serveren: ' . $file_path];
+        return ['error' => lang('@The voucher file was not found on the server:') . ' ' . basename($file_path)];      // (kun filnavnet - ikke serverens sti til browseren)
     }
 
     $file_data   = file_get_contents($file_path);
@@ -324,15 +337,15 @@ function scanBilagMedOpenAI($file_path) {
     $http_status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 
     if ($response === false) {
-        return ['error' => 'Kunne ikke kontakte OpenAI: ' . $curl_error];
+        return ['error' => lang('@Could not contact OpenAI:') . ' ' . $curl_error];
     }
 
     $result = json_decode($response, true);
     if (!is_array($result)) {
-        return ['error' => 'Uventet (ikke-JSON) svar fra OpenAI.'];
+        return ['error' => lang('@Unexpected (non-JSON) answer from OpenAI.')];
     }
     if ($http_status >= 400) {
-        return ['error' => $result['error']['message'] ?? ('OpenAI svarede med HTTP ' . $http_status . '.')];
+        return ['error' => $result['error']['message'] ?? (sprintf(lang('@OpenAI answered with HTTP %d.'), (int)$http_status))];
     }
 
     if ($is_pdf) {
@@ -349,17 +362,17 @@ function scanBilagMedOpenAI($file_path) {
             }
         }
         if ($text === null) {
-            return ['error' => 'Uventet svarformat fra OpenAI (intet output_text fundet).'];
+            return ['error' => lang('@Unexpected answer format from OpenAI (no output_text found).')];
         }
         $decoded = json_decode($text, true);
-        return is_array($decoded) ? $decoded : ['error' => 'Kunne ikke tolke OpenAI-svaret som JSON.'];
+        return is_array($decoded) ? $decoded : ['error' => lang('@Could not read the OpenAI answer as JSON.')];
     }
 
     if (isset($result['choices'][0]['message']['content'])) {
         $decoded = json_decode($result['choices'][0]['message']['content'], true);
-        return is_array($decoded) ? $decoded : ['error' => 'Kunne ikke tolke OpenAI-svaret som JSON.'];
+        return is_array($decoded) ? $decoded : ['error' => lang('@Could not read the OpenAI answer as JSON.')];
     }
 
-    return ['error' => 'Uventet svarformat fra OpenAI.'];
+    return ['error' => lang('@Unexpected answer format from OpenAI.')];
 }
 ?>

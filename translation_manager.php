@@ -1,15 +1,6 @@
-<?php # /translation_manager.php v:1.3.0 d:2026-08-30 i:evs
-# fund fra [[danish-translation-batch-fill]]: scannet brugte rå, u-afkodet kildetekst som nøgle
-# v1.4.0: enhver lang()-nøgle med \n (dobbelt-anførte strenge) eller \'
-# (enkelt-anførte strenge) kunne aldrig matche i praksis, fordi PHP selv
-# afkoder disse FØR lang() ser strengen, men scanneren brugte den rå,
-# u-afkodede kildetekst som nøgle. Ny tm_unescape_php_string() retter det.
-# RETTET (§bugs-batch-20-review): denne side havde INTET adgangstjek
-# overhovedet - enhver logget-ind bruger, uanset niveau, kunne overskrive
-# json-data/languages.json (UI-teksten for ALLE brugere, på alle sprog) via
-# POST, og kunne udløse live OpenAI-kald (getAiSuggestion($force_live_api))
-# på ejerens API-nøgle uden nogen begrænsning. Kræver nu admin-niveau, samme
-# mønster som backup_restore.php.
+<?php # /translation_manager.php v:1.3.2 d:2026-12-02 i:evs
+# Scanneren afkoder PHP's escape-sekvenser (tm_unescape_php_string()), så nøgler med \n eller \' matcher.
+# Kun administrator: siden skriver languages.json for alle brugere og kan udløse betalte OpenAI-kald.
 $rLev = 3;
 require_once 'inc/auth.inc.php';
 require_once 'inc/db_connect.inc.php';
@@ -50,8 +41,7 @@ function getOpenAiApiKey() {
         return OPENAI_API_KEY;
     }
 
-    // RETTET: env.ini flyttet til inc/data/env.ini - de gamle stier bevaret
-    // som bagudkompatibel fallback.
+    // inc/data/env.ini først; de gamle stier er fallback.
     $paths = [
         __DIR__ . '/inc/data/env.ini',
         __DIR__ . '/inc/env.ini',
@@ -85,21 +75,17 @@ function getAiSuggestion($key, $target_lang, $force_live_api = false) {
         return $dictionary[$lower] ?? $clean;
     }
 
+    // En fejl returneres som ['error' => ...] - før kom den tilbage som et "forslag" ("[Mangler API Nøgle ...]: nøglen"),
+    // og "Brug forslag" gemte fejlteksten (eller den uoversatte engelske nøgle) som oversættelsen
     $api_key = getOpenAiApiKey();
     if (empty($api_key)) {
-        return "[Mangler API Nøgle i env.ini]: " . $clean;
+        return ['error' => lang('@The OpenAI API key is not set up (OPENAI_API_KEY in inc/data/env.ini).')];
     }
 
-    $lang_names = [
-        'da' => 'Danish',
-        'en' => 'English',
-        'se' => 'Swedish',
-        'no' => 'Norwegian',
-        'kl' => 'Greenlandic',
-        'es' => 'Spanish',
-        'pt' => 'Portuguese'
-    ];
-    $target_lang_name = $lang_names[$target_lang] ?? $target_lang;
+    // Sprogets navn fra languages.json (før en fast liste med de forkerte koder 'se'/'no' for sv/nb, og uden de fleste sprog)
+    global $master_data;
+    $target_lang_name = $target_lang;
+    foreach ((array)($master_data['language'] ?? []) as $lo) if (($lo['code'] ?? '') === $target_lang && !empty($lo['name'])) $target_lang_name = (string)$lo['name'];
 
     $url = 'https://api.openai.com/v1/chat/completions';
     $prompt = "Translate the following ERP/accounting system UI key or phrase into natural, clean, business-accurate {$target_lang_name}. Do NOT output English unless the target language is English. Return ONLY the raw translation, nothing else.\n\nPhrase: " . $clean;
@@ -124,19 +110,13 @@ function getAiSuggestion($key, $target_lang, $force_live_api = false) {
     curl_setopt($ch, CURLOPT_TIMEOUT, 8);
 
     $response = curl_exec($ch);
-    if (curl_errno($ch)) {
-        // RETTET (bruger-rapport "oversættelsesforslag er stadig blankt"): denne gren faldt tidligere tavst
-        // tilbage til $clean (den urørte engelske nøgle) ved ENHVER curl-fejl - inkl. den konkrete, reelt ramte
-        // "SSL certificate... Viser nu den faktiske curl-fejl i stedet, så et resterende/nyt netværksproblem er
-        // synligt frem for at ligne en (ikke-eksisterende) oversættelse.
-        $err = curl_error($ch);
-        return "[AI-kald fejlede: {$err}]";
-    }
+    if (curl_errno($ch)) return ['error' => curl_error($ch)];
 
-    $result = json_decode($response, true);
-    $suggested_text = $result['choices'][0]['message']['content'] ?? '';
-
-    return !empty($suggested_text) ? trim($suggested_text, '"\' ') : $clean;
+    // (et afvist kald - forkert nøgle, ingen kvote - gav den engelske nøgle tilbage som et vellykket "forslag")
+    $result = json_decode((string)$response, true);
+    $suggested_text = trim((string)($result['choices'][0]['message']['content'] ?? ''), "\"' \n");
+    if ($suggested_text === '') return ['error' => (string)($result['error']['message'] ?? ('HTTP ' . curl_getinfo($ch, CURLINFO_HTTP_CODE)))];
+    return ['text' => $suggested_text];
 }
 
 // --- AJAX ENDPOINT ---
@@ -151,13 +131,11 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_openai_suggestion') {
     }
 
     $suggestion = getAiSuggestion($phrase_to_translate, $target_language_code, true);
-    echo json_encode(['success' => true, 'suggestion' => $suggestion]);
+    echo json_encode(isset($suggestion['text']) ? ['success' => true, 'suggestion' => $suggestion['text']] : ['success' => false, 'error' => (string)($suggestion['error'] ?? '')]);
     exit;
 }
 
-// RETTET: scannet nedenfor har hidtil brugt den RÅ kildetekst mellem anførselstegnene direkte som nøgle - uden at
-// afkode PHP's egne escape-sekvenser først. Afkoder nu strengen efter samme regler som PHP selv bruger, afhængigt
-// af om kildekoden brugde enkelt- eller dobbelt-anførselstegn (bevaret som gruppe 1 i begge regexer nedenfor).
+// Afkoder strengen efter PHP's egne regler for enkelt- eller dobbelt-anførte strenge (gruppe 1 i regexerne nedenfor).
 function tm_unescape_php_string(string $raw, string $quote): string {
     $len = strlen($raw);
     $out = '';
@@ -206,45 +184,40 @@ foreach ($scanDirs as $dir) {
 $phpFiles = array_unique($phpFiles);
 
 $used_phrases_in_code = [];
+// Nøglerne pr. fil huskes (ændringstid + størrelse) i inc/data/cache - før blev al kildekode læst og gennemsøgt ved
+// hver visning; nu kun de filer der er ændret siden sidst
+$tm_cf = __DIR__ . '/inc/data/cache/tm_phrases.ser';
+$tm_cache = is_file($tm_cf) ? (@unserialize((string)@file_get_contents($tm_cf), ['allowed_classes' => false]) ?: []) : [];
+$tm_dirty = false;
 foreach ($phpFiles as $file) {
-    $content = file_get_contents($file);
-
-    // 1) Fanger lang('...') / lang("...") - bevarer eksisterende opførsel.
-    //    (Håndterer også nøgler uden '@'-præfiks defensivt, ved at tilføje
-    //    det bagefter, ligesom før.)
-    if (preg_match_all('/lang\(\s*(["\'])(.*?)\1\s*\)/i', $content, $matches_lang)) {
-        foreach ($matches_lang[2] as $idx => $matched_phrase) {
-            $matched_phrase = tm_unescape_php_string($matched_phrase, $matches_lang[1][$idx]);
-            $clean_phrase = (strpos($matched_phrase, '@') === 0) ? $matched_phrase : '@' . $matched_phrase;
-            $used_phrases_in_code[$clean_phrase] = true;
-
-            if (!isset($master_data['language'][$lang_index]['translation'][$clean_phrase])) {
-                $master_data['language'][$lang_index]['translation'][$clean_phrase] = '';
+    $tm_sig = @filemtime($file) . '-' . @filesize($file);
+    if (isset($tm_cache[$file]) && $tm_cache[$file][0] === $tm_sig) {
+        $tm_found = $tm_cache[$file][1];
+    } else {
+        $content = file_get_contents($file);
+        $tm_found = [];
+        // 1) lang('...') / lang("...") - nøgler uden '@' får det tilføjet
+        if (preg_match_all('/lang\(\s*(["\'])(.*?)\1\s*\)/i', $content, $matches_lang)) {
+            foreach ($matches_lang[2] as $idx => $matched_phrase) {
+                $matched_phrase = tm_unescape_php_string($matched_phrase, $matches_lang[1][$idx]);
+                $tm_found[(strpos($matched_phrase, '@') === 0) ? $matched_phrase : '@' . $matched_phrase] = true;
             }
         }
+        // 2) alle '@'-strengliteraler (også dem der sendes til htm_*-hjælpere, som selv kalder lang())
+        if (preg_match_all('/(["\'])(@(?:\\\\.|(?!\1).)*)\1/', $content, $matches_at)) {
+            foreach ($matches_at[2] as $idx => $matched_phrase) $tm_found[tm_unescape_php_string($matched_phrase, $matches_at[1][$idx])] = true;
+        }
+        $tm_found = array_keys($tm_found);
+        $tm_cache[$file] = [$tm_sig, $tm_found];  $tm_dirty = true;
     }
-
-    // 2) NYT: Fanger ALLE '@'-præfikserede strengliteraler i filen, uanset
-    //    om de står inde i et lang()-kald eller ej. Mange nøgler bliver
-    //    aldrig skrevet som lang('@X') i kildekoden - de sendes i stedet
-    //    direkte som parameter til en htm_*-hjælpefunktion, f.eks.
-    //    htm_Button(labl: '@Save'), htm_Badge('@Status'),
-    //    htm_Field(hint: '@Some hint text') - og lang() kaldes først
-    //    INDE I selve hjælpefunktionen, så det gamle udtryk aldrig så dem.
-    //    Konventionen i hele projektet er, at en oversættelsesnøgle ALTID
-    //    starter med '@' som allerførste tegn inde i citationstegnene, så
-    //    det er et sikkert og præcist kendetegn at matche på.
-    if (preg_match_all('/(["\'])(@(?:\\\\.|(?!\1).)*)\1/', $content, $matches_at)) {
-        foreach ($matches_at[2] as $idx => $matched_phrase) {
-            $matched_phrase = tm_unescape_php_string($matched_phrase, $matches_at[1][$idx]);
-            $used_phrases_in_code[$matched_phrase] = true;
-
-            if (!isset($master_data['language'][$lang_index]['translation'][$matched_phrase])) {
-                $master_data['language'][$lang_index]['translation'][$matched_phrase] = '';
-            }
+    foreach ($tm_found as $clean_phrase) {
+        $used_phrases_in_code[$clean_phrase] = true;
+        if (!isset($master_data['language'][$lang_index]['translation'][$clean_phrase])) {
+            $master_data['language'][$lang_index]['translation'][$clean_phrase] = '';
         }
     }
 }
+if ($tm_dirty && is_dir(dirname($tm_cf))) @file_put_contents($tm_cf, serialize($tm_cache), LOCK_EX);
 ksort($master_data['language'][$lang_index]['translation']);
 
 // POST Håndtering
@@ -256,28 +229,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $new_key = trim($_POST['key'] ?? '');
         $value = trim($_POST['value'] ?? '');
 
-        // RETTET (bruger-rapport "ophørt med at oversætte efter seneste
-        // revision"): reproduceret og bekræftet - EN ENESTE ugyldig UTF-8-byte
-        // i den INDSENDTE $_POST['value'] (fx indsat/limet fra Word, en PDF,
-        // eller visse ældre input-metoder der fejlkoder æ/ø/å) fik
-        // json_encode() til at returnere false for HELE $master_data-
-        // strukturen (alle 13 sprog), som derefter blev sendt uændret til
-        // file_put_contents() - PHP tvinger `false` til '' i strengkontekst,
-        // så hele json-data/languages.json blev tavst trunkeret til 0 byte,
-        // uden nogen fejlmeddelelse og uden redirect (siden faldt bare
-        // igennem til en almindelig gensidevisning, hvilket nøjagtigt matcher
-        // rapporten om at oversættelse "er ophørt"). Reproduceret direkte ved
-        // en rigtig test-gemning under denne undersøgelse.
-        //
-        // Rettelsen har to lag:
-        //  1. Afvis eksplicit ugyldig UTF-8 i den indsendte værdi/nøgle FØR
-        //     den overhovedet lægges ind i $master_data, med en synlig fejl
-        //     til brugeren i stedet for tavs datatab.
-        //  2. Tjek json_encode()'s returværdi eksplicit (aldrig stole på
-        //     file_put_contents()'s "sandhedsværdi" alene) OG skriv atomisk
-        //     via en midlertidig fil + rename(), så en hvilken som helst
-        //     uventet fejl undervejs aldrig kan efterlade den LIVE fil
-        //     halvskrevet eller trunkeret.
+        // Én ugyldig UTF-8-byte får json_encode() til at returnere false for HELE filen. Derfor: ugyldig UTF-8 afvises med en
+        // synlig fejl, json_encode()'s resultat tjekkes, og filen skrives atomisk (midlertidig fil + rename()).
         if (!mb_check_encoding($value, 'UTF-8') || !mb_check_encoding($new_key, 'UTF-8')) {
             $save_error = '@Error: The submitted text contains invalid characters (invalid UTF-8) and was not saved, to protect the translation file.';
         } elseif (empty($new_key)) {
@@ -324,11 +277,7 @@ if ($save_error !== null && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $edit_value = $_POST['value'] ?? $edit_value;
 }
 
-// RETTET: denne linje kaldte FØR getAiSuggestion med $force_live_api=true ubetinget, hver eneste gang siden blev
-// åbnet med ?edit=X i URL'en - dvs. et ægte, betalt OpenAI-kald (op til 8 sekunders curl-timeout) ved simpelthen
-// at klikke blyant-ikonet på EN HVILKEN SOM HELST sætning, uanset om man reelt ønskede et AI-forslag. Erstattet
-// den ubetingede server-side visning med en rigtig "Hent AI-forslag"-knap, der bruger den eksisterende
-// AJAX-endpoint on-demand, i stedet for at brænde et API-kald pr. sidevisning.
+// Intet AI-forslag ved sidevisning - "Hent AI-forslag"-knappen kalder AJAX-endpointet on-demand (hvert kald koster).
 $ai_suggestion = '';
 
 // --- BEREGN STATISTIK / STATUS FOR SPROGET ---
@@ -442,17 +391,7 @@ showMenu();
                             <span><i class="fa fa-robot" style="color:var(--color-purple);"></i> <strong>OpenAI GPT:</strong> <span id="ai_val"><?php echo htmlspecialchars($ai_suggestion); ?></span></span>
                             <span style="display:flex; gap:5px;">
                                 <?php
-                                // RETTET (bruger-rapport "der er stadig ingen oversættelsesforslag",
-                                // efter at cURL/SSL-rettelsen alene ikke løste det): json_encode()
-                                // omslutter altid sin streng med "-tegn - når den skrives direkte ind
-                                // i et onclick-attribut der SELV er afgrænset med "-tegn, uden
-                                // htmlspecialchars(), lukker browseren attributten ved det allerførste
-                                // anførselstegn i JSON-strengen. Ramte BOGSTAVELIG TALT hver eneste
-                                // sætning (inkl. "@Blue") - knappen har aldrig virket ved et rigtigt
-                                // klik, kun det direkte AJAX-endpoint (testet med curl uden om selve
-                                // knappen) virkede. ENT_QUOTES sikrer at både " og ' bliver til HTML-
-                                // entiteter, som browseren afkoder korrekt til bogstavelige
-                                // anførselstegn, FØR JavaScript ser attributindholdet.
+                                // json_encode() giver "-tegn - htmlspecialchars(ENT_QUOTES) er nødvendig inde i onclick="...".
                                 $ai_key_js = htmlspecialchars(json_encode($edit_key), ENT_QUOTES);
                                 $ai_lang_js = htmlspecialchars(json_encode($current_edit_lang), ENT_QUOTES);
                                 ?>
@@ -522,6 +461,11 @@ showMenu();
                 </thead>
                 <tbody>
                     <?php
+                    // (statusmærket som en fælles klasse - htm_Badge() gentog ~250 byte stil i hver af ~6.000 rækker)
+                    echo '<style>.tm-b{display:inline-block;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:bold;line-height:1.4;color:var(--text-light)}.tm-b.warning{color:var(--color-dark)}</style>';
+                    $tm_badge = [];
+                    foreach (['success' => '@Translated (OK)', 'warning' => '@Missing translation', 'danger' => '@Not in source code', 'primary' => '@Only in source code'] as $tm_v => $tm_k)
+                        $tm_badge[$tm_k] = '<span class="tm-b ' . $tm_v . '" style="background:var(--color-' . $tm_v . ')">' . lang($tm_k) . '</span>';
                     foreach ($master_data['language'][$lang_index]['translation'] as $phrase => $val):
                         $in_json = isset($json_translations[$phrase]);
                         $in_code = isset($used_phrases_in_code[$phrase]);
@@ -548,7 +492,7 @@ showMenu();
                         <tr data-status="<?php echo $status_text; ?>">
                             <td><code style="font-weight: bold; font-size:12px;"><?php echo htmlspecialchars($phrase); ?></code></td>
                             <td><?php echo htmlspecialchars($val); ?></td>
-                            <td><?php htm_Badge($status_key, $status_variant); ?></td>
+                            <td><?php echo $tm_badge[$status_key]; ?></td>
                             <td style="text-align: right; white-space: nowrap;">
                                 <a href="translation_manager.php?edit=<?php echo urlencode($phrase); ?>" class="btn btn-primary" style="padding:3px 8px;"><i class="fa fa-edit"></i></a>
                             </td>
@@ -562,9 +506,10 @@ showMenu();
 </div>
 
 <script>
+// Kun et rigtigt forslag kan bruges - før kom en fejltekst ("(fejl)") i oversættelsesfeltet
+var aiSuggestion = '';
 function applyAiSuggestion() {
-    var suggestion = document.getElementById("ai_val").innerText;
-    document.getElementById("translation_field").value = suggestion;
+    if (aiSuggestion !== '') document.getElementById("translation_field").value = aiSuggestion;
 }
 
 // NYT (§bugs-batch-25-review): erstatter det tidligere ubetingede server-side
@@ -574,15 +519,18 @@ function applyAiSuggestion() {
 function fetchAiSuggestion(phrase, targetLang) {
     var valSpan = document.getElementById("ai_val");
     var btn = document.getElementById("ai_fetch_btn");
+    var errTxt = <?php echo json_encode(lang('@Error:')); ?>;
     valSpan.innerText = "…";
+    aiSuggestion = '';
     btn.disabled = true;
     fetch("translation_manager.php?action=get_openai_suggestion&phrase=" + encodeURIComponent(phrase) + "&target_lang=" + encodeURIComponent(targetLang))
         .then(function(r) { return r.json(); })
         .then(function(data) {
-            valSpan.innerText = (data && data.success) ? data.suggestion : "(fejl)";
+            if (data && data.success) { aiSuggestion = data.suggestion;  valSpan.innerText = data.suggestion; }
+            else valSpan.innerText = errTxt + ' ' + ((data && data.error) || '');
         })
-        .catch(function() {
-            valSpan.innerText = "(kunne ikke hente forslag)";
+        .catch(function(e) {
+            valSpan.innerText = errTxt + ' ' + e;
         })
         .finally(function() { btn.disabled = false; });
 }

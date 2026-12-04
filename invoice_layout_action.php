@@ -1,4 +1,4 @@
-<?php # /invoice_layout_action.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /invoice_layout_action.php v:1.3.2 d:2026-11-07 i:evs
 # JSON-endepunkt for flere fakturalayouts (kaldt fra invoice_view.php):
 #   create      - nyt layout med et navn, som kopi af et andet layouts placeringer (copy_from)
 #   rename      - nyt navn

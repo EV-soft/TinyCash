@@ -1,4 +1,4 @@
-<?php # /account_edit.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /account_edit.php v:1.3.5 d:2026-12-02 i:evs
 # Opret/redigér en konto i kontoplanen. Kontotype-dropdown dækker de typer
 # resten af systemet reelt bruger (income/expense/asset/liability/bank/vat/
 # equity). Ændring af kontotype/momskode logges til revisionssporet.
@@ -22,11 +22,10 @@ if (isset($_POST['save_account'])) {
     require_once __DIR__ . '/inc/chart_import.inc.php';      // (ACC_TYPE_KEYS)
     if (!isset(ACC_TYPE_KEYS[(string)($_POST['acc_type'] ?? '')])) $_POST['acc_type'] = $id > 0 ? (string)(DB::fetch_row(DB::query($conn, "SELECT acc_type FROM accounts WHERE acc_id = $id"))[0] ?? 'expense') : 'expense';
     $type       = DB::escape($conn, $_POST['acc_type']);
-    $vat_code   = trim(DB::escape($conn, $_POST['vat_code']));
-    // RETTET: brugte (float) direkte i stedet for parse_dk_number, i modsætning til vat_save.php's egen håndtering
-    // af nøjagtig samme felt (samme fejlklasse som). (float)"7,5" afkortes stille til 7.0 i PHP - lav praktisk
-    // risiko via et <input type=number> (accepterer typisk ikke komma), men samme
-    // lave-risiko-men-ret-for-konsistens begrundelse som vat_save.php allerede gav.
+    $vat_code   = trim(DB::escape($conn, (string)($_POST['vat_code'] ?? '')));
+    // Ingen momskode = NULL: '' talte som en kode, så kontoens bevægelser (bank, løn, egenkapital) kom med i momsrapportens opdeling
+    $vat_code_sql = $vat_code === '' ? 'NULL' : "'$vat_code'";
+    // parse_dk_number: (float)"7,5" ville give 7.
     $vat_rate   = parse_dk_number($_POST['vat_rate']);
     // Et tomt felt = ingen egen sats (NULL): en indtægtskonto bruger så standardsatsen. Før blev det 0, så at gemme fx et
     // nyt navn på en importeret konto uden sats gjorde den stille momsfri
@@ -47,12 +46,11 @@ if (isset($_POST['save_account'])) {
     // Bruger-anmodet.
     $before_row = null;
     if ($id > 0) {
-        $before_res = DB::query($conn, "SELECT acc_type, vat_code FROM accounts WHERE acc_id = $id");
+        $before_res = DB::query($conn, "SELECT acc_name, acc_type, vat_code, vat_rate FROM accounts WHERE acc_id = $id");
         $before_row = $before_res ? DB::fetch_assoc($before_res) : null;
     }
 
-    // RETTET: typen på en konto MED posteringer kunne ændres - fx indtægt -> aktiv. En konto med posteringer
-    // beholder sin type; brug en ny konto (og en postering der flytter saldoen), hvis typen var forkert.
+    // En konto med posteringer beholder sin type; er typen forkert, bruges en ny konto og en postering der flytter saldoen.
     $acc_type_locked = false;
     if ($before_row && (string)$before_row['acc_type'] !== (string)$_POST['acc_type']) {
         $has_post = DB::fetch_row(DB::query($conn, "SELECT COUNT(*) FROM ledger WHERE acc_id = $id"));
@@ -66,21 +64,20 @@ if (isset($_POST['save_account'])) {
     if ($id == 0) {
         // OPRET NY KONTO
         $sql = "INSERT INTO accounts (acc_id, acc_name, acc_type, vat_rate, vat_code, std_ref_id, guidance)
-                VALUES ($new_id, '$name', '$type', $vat_rate_sql, '$vat_code', $std_ref_sql, '$guidance_sql')";
+                VALUES ($new_id, '$name', '$type', $vat_rate_sql, $vat_code_sql, $std_ref_sql, '$guidance_sql')";
     } else {
         // OPDATER EKSISTERENDE
         $sql = "UPDATE accounts SET
                     acc_name = '$name',
                     acc_type = '$type',
                     vat_rate = $vat_rate_sql,
-                    vat_code = '$vat_code',
+                    vat_code = $vat_code_sql,
                     std_ref_id = $std_ref_sql,
                     guidance = '$guidance_sql'
                 WHERE acc_id = $id";
     }
 
-    // RETTET: kun browserens "required" stod imellem - en konto uden navn, konto nr. 0 (et ikke-tal) og en momssats
-    // på fx 250 % blev gemt. Ugyldige værdier afvises nu på serveren.
+    // Kontrolleres på serveren - browserens required er ikke nok.
     if (trim((string)($_POST['acc_name'] ?? '')) === '' || ($id == 0 && $new_id <= 0) || tc_pct($_POST['vat_rate'] ?? '0') === null && trim((string)($_POST['vat_rate'] ?? '')) !== '') {
         $message = htm_Alert(lang('@Please enter an account number, a name and a VAT rate between 0 and 100 %.'), 'error', 700, false);
     } elseif ($id == 0 && tc_account_ok($conn, $new_id)) {      // (gav en rå "UNIQUE constraint failed: accounts.acc_id")
@@ -91,12 +88,13 @@ if (isset($_POST['save_account'])) {
         if ($vat_code !== '' && $vat_code !== '0' && DB::num_rows(DB::query($conn, "SELECT vat_id FROM vat_codes WHERE vat_id = '$vat_code'")) == 0) {
             DB::query($conn, "INSERT INTO vat_codes (vat_id, vat_name, vat_rate) VALUES ('$vat_code', '" . DB::escape($conn, lang('@Created from an account')) . "', $vat_rate)");
         }
-        // Log kun ved en reel ændring af type/momskode, ikke ved en
-        // gemning af rene navne-/rate-redigeringer.
-        if ($before_row && ((string)$before_row['acc_type'] !== (string)$_POST['acc_type'] || (string)($before_row['vat_code'] ?? '') !== (string)$vat_code)) {
-            log_action($conn, 'UPDATE_ACCOUNT', 'accounts', $id,
-                ['acc_type' => $before_row['acc_type'], 'vat_code' => $before_row['vat_code']],
-                ['acc_type' => $_POST['acc_type'], 'vat_code' => $vat_code]);
+        // Logges ved enhver reel ændring - også momssatsen (den bruges ved bogføringen: 25 -> 0 gjorde salget momsfrit uden
+        // spor), navnet og en ny konto
+        $ae_after = DB::fetch_assoc(DB::query($conn, "SELECT acc_name, acc_type, vat_code, vat_rate FROM accounts WHERE acc_id = " . ($id > 0 ? $id : (int)$new_id)));
+        if (!$before_row && $ae_after) {
+            log_action($conn, 'CREATE_ACCOUNT', 'accounts', (int)$new_id, null, $ae_after);
+        } elseif ($before_row && $ae_after && $before_row != $ae_after) {
+            log_action($conn, 'UPDATE_ACCOUNT', 'accounts', $id, array_diff_assoc($before_row, $ae_after), array_diff_assoc($ae_after, $before_row));
         }
         if ($acc_type_locked) redirect("account_edit.php?id=$id", '@The account has postings, so its type cannot be changed - the other changes are saved.', 'warning');
         redirect('chart_of_accounts.php', '@Account updated successfully');
@@ -168,10 +166,7 @@ echo $message;
         <label style="display:block; font-weight:bold; margin-bottom:5px;"><?php echo lang('@Account Type'); ?>:</label>
         <select name="acc_type" style="width:100%; padding:8px; border:1px solid var(--border-color); border-radius:4px; background:var(--bg-card); color:var(--text-main);">
             <?php 
-            // RETTET 2026-08-15: manglede 'income'/'bank'/'vat'/'equity' - kun
-            // 'revenue'/'expense'/'asset'/'liability' var mulige at vælge, selv om resten af systemet
-            // (posteringer, rapporter, årsafslutning) forudsætter 'income' (ikke 'revenue'), samt
-            // 'bank'/'vat'/'equity'. Se regnskabslov-status i hukommelsen for den fulde analyse.
+            // Alle de typer, posteringer, rapporter og årsafslutning bruger ('income', ikke 'revenue').
             $types = [
                 'income'    => '@Income (Revenue)',
                 'expense'   => '@Expense (Costs)',
@@ -209,10 +204,10 @@ echo $message;
             <label style="display:block; font-weight:bold; margin-bottom:5px;">
                 <?php echo lang('@VAT Code'); ?> 
                 <i class="fa fa-question-circle" 
-                   title="<?php echo htmlspecialchars(lang('@Clear the existing text to type a new code or see all suggestions.')); ?>" 
+                   data-hint="<?php echo htmlspecialchars(lang('@Clear the existing text to type a new code or see all suggestions.')); ?>" 
                    style="color: var(--color-primary); cursor: help; margin-left: 3px;"></i>
             </label>
-            <input type="text" name="vat_code" id="vat_code_input" list="vat_codes_list" value="<?php echo htmlspecialchars($row['vat_code']); ?>" placeholder="f.eks. I15" autocomplete="off" style="width:100%; padding:8px; border:1px solid var(--border-color); border-radius:4px; background:var(--bg-card); color:var(--text-main);" onchange="updateVatRate(this.value)">
+            <input type="text" name="vat_code" id="vat_code_input" list="vat_codes_list" value="<?php echo htmlspecialchars((string)($row['vat_code'] ?? '')); ?>" placeholder="<?php echo htmlspecialchars(sprintf(lang('@e.g. %s'), 'I25')); ?>" autocomplete="off" style="width:100%; padding:8px; border:1px solid var(--border-color); border-radius:4px; background:var(--bg-card); color:var(--text-main);" onchange="updateVatRate(this.value)">
             
             <datalist id="vat_codes_list">
                 <?php 
@@ -229,7 +224,7 @@ echo $message;
     </div>
 
     <div style="margin-bottom: 20px;">
-        <small style="color: var(--text-muted);"><?php echo lang('@Note: VAT codes and rates are managed under System -> VAT Codes.'); ?></small>
+        <small style="color: var(--text-muted);"><?php echo lang('@Note: VAT codes and rates are managed under Accounting -> VAT Codes & Rates.'); ?></small>
     </div>
 
     <div style="margin-bottom: 20px;">

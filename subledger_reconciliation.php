@@ -1,4 +1,4 @@
-<?php # /subledger_reconciliation.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /subledger_reconciliation.php v:1.3.2 d:2026-11-14 i:evs
 # Debitor-/kreditor-afstemning: sammenligner delregnskabet (åbne fakturaer
 # hhv. ubetalte udgifter) mod hovedbogens kontrolkonto-saldo - den klassiske
 # "stemmer under-regnskabet med hovedbogen"-kontrol, komplementær til

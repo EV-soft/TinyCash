@@ -1,4 +1,4 @@
-<?php # /balance_sheet.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /balance_sheet.php v:1.3.1 d:2026-11-24 i:evs
 # Ny side - fandtes ikke i systemet før (§regnskabslov-status, fase 2 trin 1).
 # Statusopgørelse (Aktiver/Passiver) efter ÅRL skema 1 - forenklet til det
 # kontoplanen understøtter. Beregningen ligger i inc/annual_report.lib.php
@@ -29,9 +29,8 @@ showMenu();
 
 echo "<div style='max-width:1000px; margin:0 auto; padding:10px;'>";
 
-echo '<form method="get" style="margin-bottom:16px; display:flex; align-items:center; gap:10px;">';
-echo '<label style="font-weight:bold; font-size:0.9em;">' . lang('@Status as of') . ':</label>';
-echo '<input type="date" name="as_of" value="' . htmlspecialchars($as_of) . '" onchange="this.form.submit()" style="padding:6px; border:1px solid var(--border-color); border-radius:4px;">';
+echo '<form method="get" style="margin-bottom:16px; display:flex; align-items:flex-end; gap:10px;">';
+htm_Field(icon: 'fa-calendar', labl: '@Status as of', name: 'as_of', valu: $as_of, type: 'date', extr: 'onchange="this.form.submit()"', wdth: '200px');
 echo '</form>';
 
 // Samme forbehold som annual_report.php (§regnskabslov-status): dette er en
@@ -116,8 +115,7 @@ function bs_acc_balance($conn, int $acc_id, string $as_of_esc): float {
     $row = DB::fetch_assoc(DB::query($conn, "SELECT SUM(l.amount) AS bal FROM ledger l JOIN journal j ON l.jou_id = j.jou_id WHERE l.acc_id = $acc_id AND j.jou_date <= '$as_of_esc'"));
     return (float)($row['bal'] ?? 0);
 }
-// RETTET: kun conf_acc_bank talte med - kasse, opsparing og andre konti af typen 'bank' blev ignoreret, så
-// likviditetsgraden var for lav. Nu samme kontoudvalg som forsidens saldograf (index.php).
+// Alle konti af typen 'bank' (kasse, opsparing) tæller med - samme udvalg som forsidens saldograf.
 $bank_ids_bs = [$acc_bank_bs];
 $bres_bs = DB::query($conn, "SELECT acc_id FROM accounts WHERE acc_type = 'bank'");
 while ($bres_bs && ($br = DB::fetch_assoc($bres_bs))) $bank_ids_bs[] = (int)$br['acc_id'];

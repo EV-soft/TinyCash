@@ -1,4 +1,4 @@
-<?php # /tools/tinycash.boot.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /tools/tinycash.boot.php v:1.3.2 d:2026-12-04 i:evs
 # NY FIL (flere-regnskaber-funktionen, Fase 3) - STANDALONE installations-
 # script. Uploades til en NY, TOM, web-tilgængelig mappe SAMMEN MED
 # tinycash.boot.zip (bygget af tools/build_boot_zip.php) og køres derefter
@@ -176,7 +176,7 @@ $boot_txt_exists = file_exists(__DIR__ . '/tinycash.boot.txt');
     <p style="font-size:13px; color:#555; margin-top:10px;">Alt herunder er valgfrit. De fleste punkter slås til/fra i <code>inc/data/env.ini</code> - ingen genstart nødvendig, blot gem og genindlæs siden:</p>
     <ul style="font-size:13px; color:#555;">
         <li><b>Dine egne firmaoplysninger</b> - udskift demo-firmaets navn/adresse/CVR/logo under <b>System -> Indstillinger</b>, FØR du udsteder en rigtig faktura.</li>
-        <li><b>Leverandører/Anlægsaktiver/Tilbud/Timeregistrering</b> - denne pakke leverer bevidst kun grundskemaet; kør de relevante migrationer under <b>System -> Vedligeholdelse -> Database migration</b> (<code>run_migrate.php</code>) for at låse op for de moduler du vil bruge.</li>
+        <li><b>Efter en programopdatering</b> - alle migrationer er kørt i demo-databasen; kør dem der mangler efter en senere opdatering under <b>System -> Vedligeholdelse -> Database migration</b> (<code>run_migrate.php</code>).</li>
         <li><b>Regnskabsår</b> (kun nødvendigt før Årsafslutning/Årsrapport) - kør <code>db-setup/migrate_fiscal_years.php</code> én gang for at angive dit faktiske regnskabsårs start-/slutdato.</li>
         <li><b>MySQL-database</b> i stedet for SQLite - udfyld <code>[mysql_config]</code>, sæt <code>ACTIVE_DB="mysql_config"</code>, kør <code>db-setup/create_all_tables.php</code> én gang (bemærk: demo-dataen flyttes ikke automatisk med).</li>
         <li><b>Afsendelse af mail</b> (fakturaer, rykkere) - udfyld <code>[mail_config]</code>.</li>

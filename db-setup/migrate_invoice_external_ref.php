@@ -1,4 +1,4 @@
-<?php # /db-setup/migrate_invoice_external_ref.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /db-setup/migrate_invoice_external_ref.php v:1.3.2 d:2026-11-20 i:evs
 chdir(dirname(__DIR__));
 require_once __DIR__ . '/../inc/auth.inc.php';
 if (!isset($_SESSION['user_role']) || $_SESSION['user_role'] !== 'admin') {
@@ -13,7 +13,7 @@ header('Content-Type: text/plain; charset=utf-8');
 // denne slags integrationer) kan genkendes og afvises i stedet for at
 // oprette den samme faktura to gange. NULL for alle fakturaer oprettet uden
 // om webhooken (uændret adfærd).
-echo "Motor: $db_type\n\n";
+echo (sprintf(lang('@Engine: %s'), $db_type) . "\n\n");
 
 $has_column = false;
 if (DB::is_sqlite()) {
@@ -25,13 +25,13 @@ if (DB::is_sqlite()) {
 }
 
 if ($has_column) {
-    echo "[SPRUNGET OVER] Kolonnen 'external_ref' findes allerede på invoices.\n";
+    echo ('[' . lang('@SKIPPED') . '] ' . sprintf(lang("@The column '%s' already exists on %s."), 'external_ref', 'invoices') . "\n");
 } else {
     $type = DB::is_sqlite() ? 'TEXT' : 'VARCHAR(255)';
     if (DB::query($conn, "ALTER TABLE invoices ADD COLUMN external_ref $type")) {
-        echo "[OK] Kolonnen 'external_ref' tilføjet til invoices.\n";
+        echo ('[OK] ' . sprintf(lang("@The column '%s' was added to %s."), 'external_ref', 'invoices') . "\n");
     } else {
-        echo "[FEJL] " . DB::error($conn) . "\n";
+        echo ('[' . lang('@ERROR') . '] ') . DB::error($conn) . "\n";
         exit;
     }
 }
@@ -49,14 +49,13 @@ if (DB::is_sqlite()) {
     $idx_exists = ($res && DB::num_rows($res) > 0);
 }
 if ($idx_exists) {
-    echo "[SPRUNGET OVER] Indeks 'idx_invoices_external_ref' findes allerede.\n";
+    echo ('[' . lang('@SKIPPED') . '] ' . sprintf(lang("@The index '%s' already exists."), 'idx_invoices_external_ref') . "\n");
 } else {
     if (DB::query($conn, "CREATE INDEX idx_invoices_external_ref ON invoices (external_ref)")) {
-        echo "[OK] Indeks 'idx_invoices_external_ref' oprettet.\n";
+        echo ('[OK] ' . sprintf(lang("@Index '%s' created."), 'idx_invoices_external_ref') . "\n");
     } else {
-        echo "[FEJL] " . DB::error($conn) . "\n";
+        echo ('[' . lang('@ERROR') . '] ') . DB::error($conn) . "\n";
     }
 }
 
-echo "\nFærdig. Bruges af webhook_invoice.php til at afvise gentagne/duplikerede\n";
-echo "webhook-kald (samme external_ref) i stedet for at oprette dobbelt-fakturaer.\n";
+echo ("\n" . lang('@Done. Used by webhook_invoice.php to reject repeated/duplicate webhook calls (same external_ref) instead of creating duplicate invoices.') . "\n");

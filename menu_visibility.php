@@ -1,20 +1,6 @@
-<?php # /menu_visibility.php v:1.3.0 d:2026-08-30 i:evs
-# NY FUNKTION: konfigurerbar menu-synlighed pr. brugerniveau
-# Bruger-anmodet: en tabel over ALLE menu-punkter, hvor man kan indstille om
-# hvert punkt skal vises for hvert af de 3 brugerniveauer. Læser/skriver
-# tabellen menu_visibility, som showMenu() selv slår op i (se
-# inc/menu.inc.php's get_menu_visibility_overrides()/get_menu_structure()).
-#
-# VIGTIGT: dette er UDELUKKENDE et menu-oversigts-/UX-lag, IKKE
-# adgangskontrol. At skjule et punkt her forhindrer ikke direkte URL-adgang
-# til siden, hvis siden selv (auth.inc.php + $rLev) tillader det for
-# brugerens niveau - se advarselsboksen nedenfor i selve UI'et.
-#
-# Menu-punktets nøgle (fx "invoice_edit.php?id=0") kan indeholde tegn som
-# "?" og "." - lægges den direkte ind i et form-feltnavns []-syntaks,
-# konverterer PHP automatisk punktummer til underscore ("kendt PHP-fælde").
-# Derfor bæres nøglen i stedet som en almindelig hidden-felt-VÆRDI, indekseret
-# med et rent numerisk radnummer i feltnavnet - se formularen nedenfor.
+<?php # /menu_visibility.php v:1.3.2 d:2026-11-28 i:evs
+# Menu-synlighed pr. brugerniveau (tabellen menu_visibility) - kun UX, IKKE adgangskontrol; siden selv afgør adgang.
+# Menunøglen (fx "invoice_edit.php?id=0") bæres som feltVÆRDI - i et feltnavn ville PHP lave "." om til "_".
 $rLev = 3;
 ob_start();
 require_once 'inc/auth.inc.php';
@@ -42,22 +28,26 @@ function flatten_menu_items(array $menu, int $depth = 0): array {
     return $rows;
 }
 
-// -----------------------------------------------------------------------
-// BRUGER-ANMODET UDVIDELSE: da tabellen ovenfor eksplicit advarer om at
-// menu-synlighed IKKE er adgangskontrol, er det naturlige næste spørgsmål
-// "hvad ER så den reelle beskyttelse for hvert punkt?". Herunder statisk
-// kildekode-scanning (ingen include/eval af filerne selv - kun tekstsøgning)
-// efter de to konventioner der faktisk bruges i kodebasen:
-//   1) $rLev = N; sat FØR require_once 'inc/auth.inc.php' på almindelige
-//      rod-sider (se auth.inc.php's $uLev < $rLev-tjek).
-//   2) $_SESSION['user_role'] !== 'admin' - en helt separat, parallel
-//      konvention brugt af db-setup/-migrationsscripts (se
-//      [[db-setup-remaining-review]]), som IKKE bruger $rLev overhovedet.
-// Scanningen kan ikke se dynamisk/betinget logik (fx et $rLev sat inde i en
-// if-sætning), så resultatet er vejledende, ikke en garanti - præcis samme
-// forbehold som allerede gælder for selve menu-synligheds-tabellen.
-// -----------------------------------------------------------------------
+// Den reelle adgangsspærre pr. side, fundet ved tekstsøgning: $rLev = N før auth.inc.php, eller et user_role-tjek
+// (db-setup). Dynamisk logik ses ikke - resultatet er vejledende.
+// Resultatet huskes pr. fil (ændringstid + størrelse) i inc/data/cache - før blev alle sidernes kildekode læst og
+// gennemsøgt ved hver visning (ca. 200 ms); nu kun de filer der er ændret siden sidst
 function detect_access_gate(string $path): array {
+    static $cache = null, $dirty = false;
+    $cf = __DIR__ . '/inc/data/cache/access_gates.ser';
+    if ($cache === null) {
+        $cache = is_file($cf) ? (@unserialize((string)@file_get_contents($cf), ['allowed_classes' => false]) ?: []) : [];
+        register_shutdown_function(function () use (&$cache, &$dirty, $cf) {
+            if ($dirty && is_dir(dirname($cf))) @file_put_contents($cf, serialize($cache), LOCK_EX);
+        });
+    }
+    $sig = @filemtime($path) . '-' . @filesize($path);
+    if (isset($cache[$path]) && $cache[$path][0] === $sig) return $cache[$path][1];
+    $g = detect_access_gate_scan($path);
+    $cache[$path] = [$sig, $g];  $dirty = true;
+    return $g;
+}
+function detect_access_gate_scan(string $path): array {
     $src = @file_get_contents($path);
     if ($src === false) {
         return ['has_auth' => false, 'gate' => null, 'level' => null];
@@ -69,12 +59,8 @@ function detect_access_gate(string $path): array {
     if (preg_match('/user_role[\'"]?\]\s*(?:!==|===|!=|==)\s*[\'"]admin[\'"]/', $src)) {
         return ['has_auth' => $has_auth, 'gate' => 'admin_role', 'level' => null];
     }
-    // RETTET: en TREDJE reel spærre-konvention findes også i kodebasen - direkte $_SESSION['user_level'] < N,
-    // afsluttet med enten deny_access_gracefully (backup.php/error_log.php/backup_restore.php) eller et simpelt
-    // die (full_project_backup.php/program_backup.php) - som hverken $rLev- eller user_role-mønstret ovenfor
-    // fangede. Selve "<"-retningen er det der adskiller en rigtig spærre fra fx about.php's ">= 3"-tjek (som kun
-    // viser EKSTRA indhold til admins, ikke spærrer siden) - kræver derfor ikke at die/deny_access_gracefully
-    // ligger i selve if-blokken, kun at et af dem findes et sted i filen.
+    // Tredje spærre-konvention: $_SESSION['user_level'] < N + die/exit/deny_access_gracefully et sted i filen.
+    // "<"-retningen skiller en spærre fra fx about.php's ">= 3", der kun viser ekstra indhold.
     if (preg_match('/user_level[\'"]?\]\s*<\s*(\d+)/', $src, $m)
         && preg_match('/\bdie\s*\(|\bexit\s*\(|deny_access_gracefully\s*\(/', $src)) {
         return ['has_auth' => $has_auth, 'gate' => 'level', 'level' => (int)$m[1]];
@@ -92,7 +78,7 @@ function access_badge(array $g): string {
     if ($g['gate'] === 'admin_role') {
         return '<span style="color:var(--color-purple);">' . lang('@Admin only (role check)') . '</span>';
     }
-    return '<span style="color:var(--color-warning);" data-hint="' . htmlspecialchars(lang('@auth.inc.php is required, but no $rLev or admin-role check was found - defaults to any logged-in user'), ENT_QUOTES) . '">' . lang('@Any logged-in user') . '</span>';
+    return '<span style="color:var(--text-warning);" data-hint="' . htmlspecialchars(lang('@auth.inc.php is required, but no $rLev or admin-role check was found - defaults to any logged-in user'), ENT_QUOTES) . '">' . lang('@Any logged-in user') . '</span>';
 }
 
 function dir_has_htaccess(string $path): bool {
@@ -103,7 +89,7 @@ function dir_has_htaccess(string $path): bool {
 function htaccess_badge(string $path): string {
     return dir_has_htaccess($path)
         ? '<span style="color:var(--color-success);">' . lang('@Yes') . '</span>'
-        : '<span style="color:var(--color-warning);">' . lang('@No') . '</span>';
+        : '<span style="color:var(--text-warning);">' . lang('@No') . '</span>';
 }
 
 // Scanner rod, db-setup/ og tools/ for .php-filer der IKKE optræder som en
@@ -180,10 +166,7 @@ echo '<div style="overflow-x:auto;">';
 echo '<table style="width:100%; border-collapse:collapse;" id="menuVisTbl">';
 echo '<thead><tr style="border-bottom:2px solid var(--border-color);">';
 echo '<th style="text-align:left; padding:8px;">' . lang('@Menu Item') . '</th>';
-// RETTET: "Level 1/2/3" + "Beginner/Experienced/Developer" beskrev niveauerne som en brugers ERFARING, hvilket
-// ikke matchede hvad denne side reelt styrer (hvor MEGET af menuen der vises, ikke brugerens dygtighed). Ny
-// terminologi beskriver visningens OMFANG i stedet, med samme niveau-tal bevaret som L1/L2/L3 andre steder i appen
-// (fx toggleTestLevel-knappen).
+// Niveauerne beskriver hvor meget af menuen der vises, ikke brugerens erfaring (L1/L2/L3 som andre steder).
 echo '<th style="padding:8px; text-align:center; width:110px;">' . lang('@Minimal View') . '<br><small style="font-weight:normal; color:var(--text-muted);">' . lang('@For everyday use') . '</small></th>';
 echo '<th style="padding:8px; text-align:center; width:110px;">' . lang('@Custom View') . '<br><small style="font-weight:normal; color:var(--text-muted);">' . lang("@The company's current needs") . '</small></th>';
 echo '<th style="padding:8px; text-align:center; width:110px;">' . lang('@Maximum View') . '<br><small style="font-weight:normal; color:var(--text-muted);">' . lang("@Administrator's needs") . '</small></th>';
@@ -245,20 +228,8 @@ htm_ConfirmLink(
 
 htm_Card_end();
 
-// -------------------------------------------------------------------------
-// NY SEKTION (bruger-anmodet): sider der slet ikke har noget menu-punkt kan
-// heller ikke ses/vurderes i tabellen ovenfor - de er "usynlige" for dette
-// værktøj indtil nu. Lister alle .php-filer i rod, db-setup/ og tools/ der
-// ikke matcher nogen kendt menu-nøgle, sammen med samme adgangs-badge som
-// ovenfor og hvorvidt filens mappe har en .htaccess (webserver-niveau
-// blokering, som er den sidste linje af forsvar hvis en fil hverken har en
-// menu-genvej eller en indbygget adgangsspærre).
-// -------------------------------------------------------------------------
-// Sammenklappet som standard (bruger-anmodet) - listen er lang (94 filer på
-// dev-installationen), og de fleste besøg på siden drejer sig om selve
-// menu-synligheds-tabellen ovenfor, ikke denne revisionsliste. Brugte
-// tidligere et håndrullet <details>/<summary>-mønster; erstattet med
-// htm_Card_()'s egen fold:'closed' (se inc/php2htm.lib.php).
+// Sider uden menupunkt (rod, db-setup/, tools/) med samme adgangsmærke og om mappen har en .htaccess. Sammenklappet,
+// da listen er lang.
 htm_Card_(capt: '@Pages Without a Menu Entry', wdth: 1000, fold: 'closed');
 
 $no_menu_files = scan_files_without_menu_entry($known_keys);

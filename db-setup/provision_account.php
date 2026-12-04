@@ -1,23 +1,6 @@
-<?php # /db-setup/provision_account.php v:1.3.0 d:2026-08-30 i:evs
-# NY FIL (flere-regnskaber-funktionen, Fase 2) - admin-gated arbejdshest for
-# account_manage.php's to database-berørende handlinger:
-#   - provision : bygger skema + lægger demo-data ind på et NYT regnskab.
-#   - convert   : tømmer et demo-regnskab for demo-data og nulstiller dets
-#                 tællere, så det kan tages i brug som et rigtigt regnskab.
-# "Nedlæg regnskab" (blid deaktivering) håndteres IKKE her - den rører aldrig
-# nogen database og ligger derfor direkte i account_manage.php.
-#
-# CENTRAL ARKITEKTONISK BEGRÆNSNING (se plan-filens §"Central arkitektonisk
-# begrænsning"): DB::-klassen og create_append_only_triggers() (begge i
-# inc/db_connect.inc.php) læser $pdo/$db_type som GLOBALE variable internt
-# for SQLite-grenen, uanset hvilken $conn der medsendes som parameter. Man
-# kan derfor ikke bare åbne endnu en PDO-forbindelse og sende den til
-# DB::query() - den ville stadig ramme adminens EGEN ambiente database. Denne
-# fil løser det ved MIDLERTIDIGT at ombytte de globale $pdo/$conn/$db_type
-# til mål-regnskabets egen forbindelse, mens create_all_tables_for()/
-# seed_demo_data_for()/DELETE-oprydningen kører, og gendanne dem bagefter i
-# et finally-block, uanset udfald - adminens egen forbindelse røres aldrig
-# af selve skema-/data-arbejdet.
+<?php # /db-setup/provision_account.php v:1.3.2 d:2026-11-28 i:evs
+# Opretter et nyt regnskab (provision: skema + demodata) eller gør et demoregnskab klar til brug (convert). DB-klassen
+# læser de globale $pdo/$conn/$db_type, så de byttes midlertidigt til målregnskabets forbindelse og gendannes i finally.
 /* ==========================================================================
    FORUDSÆTNING: kaldes kun fra account_manage.php (samme mønster som andre
    *_action.php-filer) - $_POST['account_id'] skal allerede være et
@@ -178,6 +161,9 @@ if ($action === 'provision') {
         // saldoafstemninger, udgiftslinjer, maillog og linjeskabeloner blev hængende i det "rigtige" regnskab
         'expense_lines', 'recurring_expenses', 'account_budgets', 'customer_contacts', 'bank_match_rules',
         'bank_reconciliations', 'mail_log', 'invoice_line_template_items', 'invoice_line_templates',
+        // (også disse blev hængende: demoens rykkergebyrer og lagerbevægelser pegede på slettede fakturaer/varer, og
+        // demoens lønbilag og medarbejdere - med CPR-numre - fulgte med ind i det rigtige regnskab)
+        'invoice_fees', 'stock_movements', 'payslips', 'employees', 'accruals', 'invoice_layout_shapes',
     ];
     $counter_tables = ['voucher_counter', 'invoice_no_counter', 'quote_no_counter', 'credit_note_no_counter'];
     $new_admin_pw = null;

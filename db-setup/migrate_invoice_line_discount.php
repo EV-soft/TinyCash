@@ -1,4 +1,4 @@
-<?php # /db-setup/migrate_invoice_line_discount.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /db-setup/migrate_invoice_line_discount.php v:1.3.2 d:2026-11-20 i:evs
 chdir(dirname(__DIR__));
 require_once __DIR__ . '/../inc/auth.inc.php';
 if (!isset($_SESSION['user_role']) || $_SESSION['user_role'] !== 'admin') {
@@ -17,7 +17,7 @@ header('Content-Type: text/plain; charset=utf-8');
 // for den ENESTE autoritative formel, og dens egen kommentar for den fulde
 // liste af øvrige steder der measurely selv genberegner en linjetotal og
 // derfor også er rettet i samme runde.
-echo "Motor: $db_type\n\n";
+echo (sprintf(lang('@Engine: %s'), $db_type) . "\n\n");
 
 $has_column = false;
 if (DB::is_sqlite()) {
@@ -29,15 +29,15 @@ if (DB::is_sqlite()) {
 }
 
 if ($has_column) {
-    echo "[SPRUNGET OVER] Kolonnen 'discount_pct' findes allerede på invoice_lines.\n";
+    echo ('[' . lang('@SKIPPED') . '] ' . sprintf(lang("@The column '%s' already exists on %s."), 'discount_pct', 'invoice_lines') . "\n");
 } else {
     $type = DB::is_sqlite() ? 'NUMERIC DEFAULT 0' : 'DECIMAL(5,2) DEFAULT 0';
     if (DB::query($conn, "ALTER TABLE invoice_lines ADD COLUMN discount_pct $type")) {
-        echo "[OK] Kolonnen 'discount_pct' tilføjet til invoice_lines.\n";
+        echo ('[OK] ' . sprintf(lang("@The column '%s' was added to %s."), 'discount_pct', 'invoice_lines') . "\n");
     } else {
-        echo "[FEJL] " . DB::error($conn) . "\n";
+        echo ('[' . lang('@ERROR') . '] ') . DB::error($conn) . "\n";
     }
 }
 
-echo "\nFærdig. Rabat kan nu angives pr. fakturalinje på invoice_edit.php.\n";
+echo ("\n" . lang('@Done. A discount can now be given per invoice line on invoice_edit.php.') . "\n");
 ?>

@@ -1,4 +1,4 @@
-<?php # /audit_log.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /audit_log.php v:1.3.2 d:2026-11-27 i:evs
 # Revisionsspor-visning. audit_log-tabellen findes og bliver allerede
 # skrevet til (log_action() i inc/audit.inc.php, kaldt fra bl.a.
 # expense_actions.php, invoice_credit.php, invoice_post_action.php,
@@ -20,6 +20,9 @@ $f_table  = trim($_GET['table_name'] ?? '');
 $f_user   = (int)($_GET['user_id'] ?? 0);
 $f_from   = trim($_GET['date_from'] ?? '');
 $f_to     = trim($_GET['date_to'] ?? '');
+// En ugyldig dato (fx 2026-02-31) ignoreres - ellers viste periodevælgeren 01-01-1970; en omvendt periode vendes
+foreach (['f_from', 'f_to'] as $al_k) if ($$al_k !== '' && !tc_is_date($$al_k)) $$al_k = '';
+if ($f_from !== '' && $f_to !== '' && $f_from > $f_to) [$f_from, $f_to] = [$f_to, $f_from];
 // NYT: kunne hidtil kun filtrere på tabel, ikke på ÉN bestemt post - for at se hvem der har rørt fx faktura #1234
 // skulle man filtrere på "invoices" og lede manuelt gennem ALLE fakturaers historik. Bruges af de nye "Se
 // historik"- links fra invoice_view.php/expense_edit.php/customer_edit.php/supplier_edit.php (row_id=0 betyder
@@ -58,8 +61,7 @@ echo '<form method="get" style="display:flex; gap:10px; flex-wrap:wrap; align-it
 htm_Field(icon: 'fa-bolt', labl: '@Action', name: 'action_type', valu: $f_action, type: 'sele', opti: $action_options, wdth: '180px');
 htm_Field(icon: 'fa-table', labl: '@Table', name: 'table_name', valu: $f_table, type: 'sele', opti: $table_options, wdth: '160px');
 htm_Field(icon: 'fa-user', labl: '@User', name: 'user_id', valu: (string)$f_user, type: 'sele', opti: $user_options, wdth: '160px');
-htm_Field(icon: 'fa-calendar', labl: '@From', name: 'date_from', valu: $f_from, type: 'date', wdth: '150px');
-htm_Field(icon: 'fa-calendar', labl: '@To', name: 'date_to', valu: $f_to, type: 'date', wdth: '150px');
+echo '<div style="padding-bottom:6px;">';  htm_PeriodPicker('date_from', 'date_to', $f_from, $f_to, true);  echo '</div>';      // (én periodevælger i stedet for Fra/Til)
 htm_Button(labl: '@Filter', type: 'primary', attr: 'data-hint="'.lang('@Apply the filters above').'"');
 if ($f_action !== '' || $f_table !== '' || $f_user > 0 || $f_from !== '' || $f_to !== '') {
     htm_Button(labl: '@Clear', type: 'secondary', link: 'audit_log.php', attr: 'data-hint="'.lang('@Reset all filters').'"');
@@ -103,7 +105,7 @@ if (!$res) {
                 $ov = $old[$k] ?? null;
                 $nv = $new[$k] ?? null;
                 if ($ov === $nv) continue;
-                // RETTET: en indlejret værdi (fx en slettet kundes kontaktpersoner) blev vist som "Array" - nu som JSON
+                // En indlejret værdi vises som JSON (ikke "Array").
                 $fmt = fn($v) => $v === null ? '—' : (is_scalar($v) ? (string)$v : json_encode($v, JSON_UNESCAPED_UNICODE));
                 $diff_parts[] = htmlspecialchars((string)$k) . ': ' . htmlspecialchars($fmt($ov)) . ' → ' . htmlspecialchars($fmt($nv));
             }

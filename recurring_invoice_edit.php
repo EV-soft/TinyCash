@@ -1,4 +1,4 @@
-<?php # /recurring_invoice_edit.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /recurring_invoice_edit.php v:1.3.3 d:2026-12-02 i:evs
 # Opret/redigér en fast fakturaskabelon (Gentagne/faste fakturaer). Linje-
 # editoren (fast 5-rækkers tabel) genbruger nøjagtig samme mønster som
 # invoice_edit.php's linjer, for konsistens og for at undgå at genopfinde
@@ -7,6 +7,7 @@
 ob_start();
 require_once 'inc/auth.inc.php';
 require_once 'inc/db_connect.inc.php';
+require_once 'inc/audit.inc.php';
 require_once 'inc/php2htm.lib.php';
 require_once 'inc/menu.inc.php';
 
@@ -25,14 +26,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_recur'])) {
     }
     $cust_id       = (int)$_POST['cust_id'];
     $re_keep_cust  = $recur_id > 0 ? (int)(DB::fetch_row(DB::query($conn, "SELECT cust_id FROM recurring_invoices WHERE recur_id = $recur_id"))[0] ?? 0) : 0;
-    if (!tc_customer_ok($conn, $cust_id, $re_keep_cust)) redirect("recurring_invoice_edit.php?id=$recur_id", '@Please choose a customer from the list.', 'error');      // RETTET: en kunde der ikke findes (eller ligger i papirkurven) blev godtaget - en bogført faktura stod da på debitorkontoen uden kunde
+    if (!tc_customer_ok($conn, $cust_id, $re_keep_cust)) redirect("recurring_invoice_edit.php?id=$recur_id", '@Please choose a customer from the list.', 'error');
     $interval_type = in_array($_POST['interval_type'], ['monthly', 'quarterly', 'yearly'], true) ? $_POST['interval_type'] : 'monthly';
     $next_run      = DB::escape($conn, $_POST['next_run_date']);
-    // RETTET (ALVORLIGT): datoen blev ikke kontrolleret - et tomt felt gemte '' som næste kørsel. '' er "før" enhver
-    // dato, så det automatiske tjek dannede en kladde ved HVER sidevisning og regnede videre fra 1970 (strtotime('')):
-    // hundredvis af kladder. Nu skal datoen være gyldig.
+    // Næste kørsel skal være en gyldig dato - '' er "før" enhver dato, og det automatiske tjek ville danne en kladde ved
+    // hver sidevisning.
     if (!tc_is_date($_POST['next_run_date'] ?? '')) {
         redirect("recurring_invoice_edit.php?id=" . (int)($_GET['id'] ?? 0), '@Please enter a valid next run date.', 'error');
+    }
+    require_once __DIR__ . '/inc/recurring_invoices.inc.php';
+    $ri_old_next = $recur_id > 0 ? (string)(DB::fetch_row(DB::query($conn, "SELECT next_run_date FROM recurring_invoices WHERE recur_id = $recur_id"))[0] ?? '') : null;
+    if (recurring_next_run_too_old((string)$_POST['next_run_date'], $ri_old_next)) {
+        redirect("recurring_invoice_edit.php?id=" . (int)($_GET['id'] ?? 0), '@The next run date is more than a year back - a draft would be created for every missed period. Choose a date within the last year.', 'error');
     }
     $due_days      = max(0, min(365, (int)($_POST['inv_due_days'] ?? 8)));      // (negative dage gav fakturaer, der var forfaldne før de blev udstedt)
     $is_active     = isset($_POST['is_active']) ? 1 : 0;
@@ -40,7 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_recur'])) {
     $inv_note      = DB::escape($conn, $_POST['inv_note'] ?? '');
     $deliv         = DB::escape($conn, $_POST['delivery_address'] ?? '');
     $proj_id       = (int)($_POST['proj_id'] ?? 0);
-    if (!tc_project_ok($conn, $proj_id, $proj_id)) $proj_id = 0;      // RETTET: et projekt-id der ikke findes, blev gemt (løs henvisning i projektregnskabet)
+    if (!tc_project_ok($conn, $proj_id, $proj_id)) $proj_id = 0;
     $proj_sql      = ($proj_id > 0) ? $proj_id : 'NULL';
 
     // Skabelon og linjer gemmes samlet: fejlede en linje, var de gamle linjer allerede slettet, og hver måned blev der
@@ -58,26 +63,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_recur'])) {
             VALUES ($cust_id, '$interval_type', '$next_run', $due_days, $is_active, '$cust_ref', '$inv_note', '$deliv', $proj_sql, " . (int)($_SESSION['user_id'] ?? 0) . ")");
         if ($save_ok) $recur_id = DB::insert_id($conn);
     }
+    // (skabelonen danner fakturaer af sig selv - en ændret kunde, interval eller dato hører med i revisionssporet)
+    if ($save_ok) log_action($conn, 'SAVE_RECURRING_INVOICE', 'recurring_invoices', (int)$recur_id, null, ['cust_id' => $cust_id, 'interval' => $interval_type, 'next_run' => $next_run, 'is_active' => $is_active]);
 
     if (!$save_ok) {
         $ri_err = (string)DB::error($conn);  DB::rollback($conn);
         redirect("recurring_invoice_edit.php?id=$recur_id", lang('@Error saving invoice: ') . htmlspecialchars($ri_err), 'error');      // (var en hvid side)
     }
+    recurring_set_anchor($conn, 'recurring_invoices', (int)$recur_id, (string)$_POST['next_run_date'], $ri_old_next);      // (dagen i måneden - se recurring_next_date())
 
     DB::query($conn, "DELETE FROM recurring_invoice_lines WHERE recur_id=$recur_id");
     if (isset($_POST['line_text']) && is_array($_POST['line_text'])) {
         foreach ($_POST['line_text'] as $k => $v) {
             $pid = isset($_POST['prod_id'][$k]) ? (int)$_POST['prod_id'][$k] : 0;
-            // RETTET (se [[bugs-batch-10-review]]): samme manglende
-            // parse_dk_number()-beskyttelse som [[invoice-line-comma-amount-fix]]
-            // allerede rettede i invoice_edit.php/expense_edit.php/settings_fees.php.
-            $qty = parse_dk_number($_POST['quantity'][$k]);
-            $prc = parse_dk_number($_POST['price_each'][$k]);
+            // tc_line_num/parse_dk_number læser dansk talformat.
+            $qty = tc_line_num($_POST['quantity'][$k]);
+            $prc = tc_line_num($_POST['price_each'][$k]);
             $vat = parse_dk_number($_POST['line_vat'][$k]);
             $prod_row = DB::fetch_assoc(DB::query($conn, "SELECT prod_name FROM products WHERE prod_id=$pid"));
             $txt = DB::escape($conn, $prod_row['prod_name'] ?? $_POST['line_text'][$k]);
             if ($pid > 0 && !$prod_row) continue;      // (en vare slettet imens - linjen pegede ellers på en vare der ikke findes)
-            if ($pid > 0 && $qty <= 0) $GLOBALS['tc_dropped_lines'] = ($GLOBALS['tc_dropped_lines'] ?? 0) + 1;      // RETTET: en udfyldt linje med antal 0 eller negativt forsvandt stille - nu en advarsel efter gem
+            if ($pid > 0 && $qty <= 0) $GLOBALS['tc_dropped_lines'] = ($GLOBALS['tc_dropped_lines'] ?? 0) + 1;      // (en udfyldt linje med antal 0 eller negativt giver en advarsel efter gem)
             if ($pid <= 0 || $qty <= 0) continue;
             if (!DB::query($conn, "INSERT INTO recurring_invoice_lines
                 (recur_id, line_text, quantity, price_each, line_vat_rate, prod_id, proj_id)
@@ -88,7 +94,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_recur'])) {
         }
     }
     DB::commit($conn);
-    if (!empty($GLOBALS['tc_dropped_lines'])) flash(sprintf(lang('@%d line(s) with a quantity of 0 or less were not saved - use a credit note to reduce an invoice.'), $GLOBALS['tc_dropped_lines']), 'warning');
+    if (!empty($GLOBALS['tc_dropped_lines'])) flash(sprintf(lang('@%d line(s) with a quantity of 0 or less were not saved.'), $GLOBALS['tc_dropped_lines']), 'warning');      // (en skabelon har ingen kreditnota)
+    tc_rounded_lines_flash();
     redirect("recurring_invoice_edit.php?id=$recur_id", '@Changes saved successfully');
 }
 
@@ -116,8 +123,7 @@ htm_Card_($recur_id > 0 ? '@Edit Recurring Invoice' : '@New Recurring Invoice', 
 
 echo '<input type="hidden" name="recur_id" value="'.$recur_id.'">';
 
-// Kunde + projekt
-// RETTET: kunder i papirkurven kunne vælges (som i invoice_edit.php: kun aktive - den allerede valgte beholdes)
+// Kunde + projekt - kun aktive kunder; den allerede valgte beholdes (som invoice_edit.php).
 $cust_res = DB::query($conn, "SELECT cust_id, cust_name, cust_payment_days FROM customers WHERE " . customers_active_filter($conn) . " OR cust_id = " . (int)($tmpl['cust_id'] ?? 0) . " ORDER BY cust_name");
 $cust_opt = []; $cust_days_map = [];
 while ($c = DB::fetch_assoc($cust_res)) {
@@ -147,7 +153,7 @@ echo '<label style="display:flex; align-items:center; gap:8px; margin:10px 0 20p
 echo '<input type="checkbox" name="is_active" value="1" '.($tmpl['is_active'] ? 'checked' : '').' style="width:18px; height:18px;">';
 echo '<span>'.lang('@Active - generate invoices automatically on schedule').'</span></label>';
 
-htm_Field(icon:'fa-id-badge', labl:'@Customer Reference', name:'cust_reference', valu:$tmpl['cust_reference'] ?? '', type:'text', hint:'@E.g. order number, contact person or EAN', echo:true);
+htm_Field(icon:'fa-id-badge', labl:'@Customer Reference', name:'cust_reference', valu:$tmpl['cust_reference'] ?? '', type:'text', extr:'maxlength="100"', hint:'@E.g. order number, contact person or EAN', echo:true);
 htm_Field(icon:'fa-comment',  labl:'@Delivery Address',   name:'delivery_address', valu:$tmpl['delivery_address'], type:'textarea', echo:true);
 
 echo '<h3 style="margin:20px 0 10px 0;">'.lang('@Invoice Lines').'</h3>';
@@ -179,11 +185,9 @@ for ($i = 0; $i < 5; $i++) {
 htm_Table(['@Description', '@Qty', '@Price', '@VAT %'], $tbl_data, 'line_tbl', 25, '', true,
     ['width:55%;', 'width:15%;', 'width:15%;', 'width:15%;']);
 
-// Totaler (kun firmaets bogføringsvaluta - fremmed valuta er ikke understøttet for faste fakturaer i denne
-// version, se recurring-invoices)
-// RETTET: etiketten var hardkodet "DKK" uanset firmaets faktisk konfigurerede valuta.
+// Totaler (kun firmaets bogføringsvaluta - fremmed valuta er ikke understøttet for faste fakturaer).
 $default_currency = $global_settings['currency'] ?? 'DKK';
-echo '<div style="margin:20px 0; padding:15px; background:#f8f9fa; border-radius:6px; max-width:350px; margin-left:auto;">
+echo '<div style="margin:20px 0; padding:15px; background:#f8f9fa; color:#333; border-radius:6px; max-width:350px; margin-left:auto;">      <!-- (fast lys boks: også mørk tekst - i mørkt tema stod subtotalen hvidt på lyst) -->
     <table style="width:100%; font-size:1.05em; border-collapse:collapse;">
         <tr><td style="padding:4px 0; color:#666;">'.lang('@Subtotal').':</td><td style="padding:4px 0; text-align:right; font-weight:bold;" id="total_sub">0,00</td><td style="padding:4px 0 4px 8px; color:#666; width:40px;">'.htmlspecialchars($default_currency).'</td></tr>
         <tr><td style="padding:4px 0; color:#666;">'.lang('@VAT Total').':</td><td style="padding:4px 0; text-align:right; font-weight:bold; color:#7f8c8d;" id="total_vat">0,00</td><td style="padding:4px 0 4px 8px; color:#666;">'.htmlspecialchars($default_currency).'</td></tr>
@@ -203,6 +207,7 @@ const custDaysMap = <?php echo json_encode($cust_days_map); ?>;
 // NYT (bruger-anmodet, "kan bogholderen ønske sig mere"): viser de næste 4
 // kørselsdatoer ud fra den valgte startdato/interval, FØR gem - se
 // htm_Field-kaldenes egen kommentar for baggrunden om PHP/JS-parallellen.
+var recurAnchor = <?php echo (int)($tmpl['anchor_day'] ?? 0); ?>;
 function updateRecurPreview() {
     var box = document.getElementById('recur_preview');
     var dateField = document.getElementById('next_run_field');
@@ -210,13 +215,14 @@ function updateRecurPreview() {
     if (!box || !dateField || !intervalField || !dateField.value) { if (box) box.innerHTML = ''; return; }
     var months = intervalField.value === 'quarterly' ? 3 : (intervalField.value === 'yearly' ? 12 : 1);
     var d = new Date(dateField.value + 'T00:00:00');
+    // Samme regel som recurring_next_date(): skabelonens dag i måneden, højst månedens sidste (den gemte dag, så længe
+    // datoen ikke er ændret - ellers dagen i den valgte dato)
+    var anchor = (dateField.value === dateField.defaultValue && recurAnchor > 0) ? recurAnchor : d.getDate();
     var dates = [];
     for (var i = 0; i < 4; i++) {
-        dates.push(d.toLocaleDateString(window.tcLocale || 'da-DK'));
-        // Samme regel som recurring_next_date(): samme dag, højst månedens sidste - den sidste forbliver den sidste
-        var day = d.getDate(), wasLast = day === new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+        dates.push(tcFmtDate(d));      // (installationens datoformat, som listen - ikke browserens)
         var last = new Date(d.getFullYear(), d.getMonth() + months + 1, 0).getDate();
-        d = new Date(d.getFullYear(), d.getMonth() + months, wasLast ? last : Math.min(day, last));
+        d = new Date(d.getFullYear(), d.getMonth() + months, Math.min(anchor, last));
     }
     box.innerHTML = '<i class="fa-solid fa-calendar-days"></i> ' + <?php echo json_encode(lang('@Next occurrences:')); ?> + ' ' + dates.join(' → ');
 }
@@ -250,9 +256,10 @@ function calculateInvoiceTotals() {
         vat += q * p * (v / 100);
     }
     const fmt = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
+    sub = tcRound2(sub);  vat = tcRound2(vat);      // (netto og moms afrundes hver for sig, som ved bogføringen - summen før afrunding kunne vise en øre for meget)
     document.getElementById('total_sub').innerText   = sub.toLocaleString(window.tcLocale || 'da-DK', fmt);
     document.getElementById('total_vat').innerText   = vat.toLocaleString(window.tcLocale || 'da-DK', fmt);
-    document.getElementById('total_grand').innerText = (sub + vat).toLocaleString(window.tcLocale || 'da-DK', fmt);
+    document.getElementById('total_grand').innerText = tcRound2(sub + vat).toLocaleString(window.tcLocale || 'da-DK', fmt);
 }
 
 document.addEventListener('input', function(e) {

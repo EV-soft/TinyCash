@@ -1,4 +1,4 @@
-<?php # /voucher_archive_export.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /voucher_archive_export.php v:1.3.5 d:2026-12-02 i:evs
 # NY FUNKTION (bruger-anmodet, "kan bogholderen ønske sig mere", runde 26):
 # kun fulde systembackups fandtes - ingen måde at hente "alle bilag for år X"
 # som en ren pakke til aflevering til revisor, eller til at opfylde
@@ -16,11 +16,6 @@ require_once 'inc/db_connect.inc.php';
 require_once 'inc/menu.inc.php';
 require_once 'inc/php2htm.lib.php';
 
-function csv_safe($v) {
-    if (!is_string($v) || $v === '') return $v;
-    return (strpbrk($v[0], '=+-@') !== false) ? "'" . $v : $v;
-}
-
 // Året er regnskabsåret (opkaldt efter sit slutår) - før altid 1/1-31/12, også ved et forskudt regnskabsår
 $year = isset($_GET['year']) ? (int)$_GET['year'] : (int)substr(tc_fiscal_year_bounds($conn)[1], 0, 4);
 
@@ -32,7 +27,7 @@ if (isset($_GET['download']) && $_GET['download'] == '1') {
     [$ys, $ye] = tc_fiscal_year_of($conn, $year);
     $backupDir = 'backups/';
     if (!is_dir($backupDir)) mkdir($backupDir, 0755);
-    $zipName = "Bilagsarkiv_{$year}_" . date('Y-m-d_Hi') . '.zip';
+    $zipName = tc_backup_name('Bilagsarkiv', $year . '_' . date('Y-m-d_Hi') . '.zip');
     $zipPath = $backupDir . $zipName;
 
     $zip = new ZipArchive();
@@ -44,9 +39,11 @@ if (isset($_GET['download']) && $_GET['download'] == '1') {
     $csv_rows[] = [lang('@Type'), lang('@Voucher No'), lang('@Date'), lang('@Counterpart'), lang('@Amount'), lang('@Attachment')];
 
     // --- Udgifter: de eneste poster der reelt kan have en fysisk vedhæftet fil ---
-    $res_e = DB::query($conn, "SELECT exp_id, exp_date, supplier, amount, voucher_no, attachment, no_attachment_reason
-        FROM expenses WHERE is_cancelled = 0 AND voucher_no IS NOT NULL AND exp_date BETWEEN '$ys' AND '$ye'
-        ORDER BY exp_date ASC");      // RETTET: ubogførte kladder er ingen bilag og hørte ikke med i bilagsarkivet
+    // Kun bogførte udgifter er bilag - også en ANNULLERET: den har været bogført (og modposteret), og bilaget er stadig
+    // dokumentationen for den oprindelige postering. Før manglede dens fil i arkivet, mens nummeret stod i oversigten.
+    $res_e = DB::query($conn, "SELECT exp_id, exp_date, supplier, amount, voucher_no, attachment, no_attachment_reason, is_cancelled
+        FROM expenses WHERE voucher_no IS NOT NULL AND exp_date BETWEEN '$ys' AND '$ye'
+        ORDER BY exp_date ASC");
     $attached_count = 0;
     if ($res_e) {
         while ($e = DB::fetch_assoc($res_e)) {
@@ -61,7 +58,7 @@ if (isset($_GET['download']) && $_GET['download'] == '1') {
                 }
             }
             $csv_rows[] = [
-                lang('@Expense'),
+                lang('@Expense') . (!empty($e['is_cancelled']) ? ' (' . lang('@Cancelled') . ')' : ''),
                 csv_safe($e['voucher_no'] ?? ''),
                 $e['exp_date'],
                 csv_safe($e['supplier'] ?? ''),
@@ -71,19 +68,13 @@ if (isset($_GET['download']) && $_GET['download'] == '1') {
         }
     }
 
-    // --- Fakturaer: ingen fysisk fil at bundle - kun med i selve oversigten,
-    // så revisoren ved de findes og kan tilgås/printes fra systemet ---
-    // RETTET: fakturaerne og kreditnotaerne HAR nu en fil - den arkiverede PDF (inc/invoice_pdf_archive.inc.php,
-    // BEK 811/2026: opbevaring af bilag) - men den kom ikke med i årets bilagsarkiv. Den lægges nu i ZIP'en.
+    // --- Fakturaer og kreditnotaer: den arkiverede PDF (inc/invoice_pdf_archive.inc.php) lægges i ZIP'en ---
     require_once __DIR__ . '/inc/invoice_pdf_archive.inc.php';
-    // RETTET: en faktura i fremmed valuta stod med sit valutabeløb uden kurs - oversigtens øvrige beløb (udgifterne)
-    // er i bogføringsvalutaen, så kolonnen blandede valutaer. Nu omregnet med fakturaens kurs, som i hovedbogen.
-    // Kolonnen "Bilagsnr." er bogføringens bilagsnummer (journal.voucher_no) - før stod faktura-/kreditnotanummeret (en
-    // anden nummerserie) i samme kolonne som udgifternes bilagsnumre; dokumentnummeret står nu ved typen
+    // Beløbene omregnes med fakturaens kurs (som i hovedbogen), så kolonnen kun har bogføringsvaluta. "Bilagsnr." er
+    // bogføringens bilagsnummer (journal.voucher_no); dokumentnummeret står ved typen.
     $va_jou = db_has_column($conn, 'invoices', 'jou_id');
     $res_i = DB::query($conn, "SELECT i.inv_id, i.invoice_no, i.credit_ref, i.credit_note_no, i.inv_date, c.cust_name, " . ($va_jou ? "j.voucher_no" : "NULL AS voucher_no") . ",
-            (SELECT COALESCE(SUM(quantity * price_each " . invoice_discount_sql($conn) . " * (100 + line_vat_rate) / 100.0), 0)
-             FROM invoice_lines WHERE inv_id = i.inv_id) * COALESCE(NULLIF(i.exch_rate, 0), 1) AS total
+            " . invoice_incl_sql($conn) . " AS total
         FROM invoices i JOIN customers c ON i.cust_id = c.cust_id" . ($va_jou ? " LEFT JOIN journal j ON j.jou_id = i.jou_id" : "") . "
         WHERE LOWER(i.inv_status) != 'draft' AND i.inv_date BETWEEN '$ys' AND '$ye'
         ORDER BY i.inv_date ASC");
@@ -123,8 +114,9 @@ if (isset($_GET['download']) && $_GET['download'] == '1') {
     foreach ($csv_rows as $row) {
         $csv_out .= implode(';', array_map(fn($c) => '"' . str_replace('"', '""', (string)$c) . '"', $row)) . "\r\n";
     }
-    $zip->addFromString('bilagsoversigt.csv', $csv_out);
-    $zip->addFromString('LÆS MIG.txt',
+    $va_da = ($_SESSION['lang'] ?? 'da') === 'da';      // (filnavnene var danske på alle sprog)
+    $zip->addFromString($va_da ? 'bilagsoversigt.csv' : 'voucher_index.csv', $csv_out);
+    $zip->addFromString($va_da ? 'LÆS MIG.txt' : 'README.txt',
         sprintf(lang('@Voucher archive for year %d, generated %s. Contains the attached files of the posted expenses, the archived PDF of each invoice and credit note, and a CSV index of every voucher of the year (including those without a file).'), $year, date('Y-m-d H:i'))
     );
 
@@ -151,8 +143,7 @@ htm_Card_('@Voucher Archive Export', 700);
 htm_Note(lang('@Download a ZIP bundle of all expense attachments and a full CSV index of every voucher (expenses and non-draft invoices) for a chosen year - useful for handing off to an accountant/auditor, or for the bookkeeping law\'s 5-year retention requirement.'), 'font-size:0.9em; margin-top:-5px;');
 echo '<form method="get" style="display:flex; gap:10px; align-items:flex-end;">';
 echo '<input type="hidden" name="download" value="1">';
-echo '<div><label style="font-size:0.85em; font-weight:bold; display:block;">' . lang('@Year') . '</label>';
-echo '<input type="number" name="year" value="' . $year . '" style="width:110px; padding:6px;"></div>';
+htm_Field(icon: 'fa-calendar', labl: '@Year', name: 'year', valu: (string)$year, type: 'number', wdth: '140px');
 htm_Button(icon: 'fa-file-zipper', labl: '@Download ZIP', type: 'success', attr: 'data-hint="'.lang('@Download the voucher archive for the selected year').'"');
 echo '</form>';
 htm_Card_end();

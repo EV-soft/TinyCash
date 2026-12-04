@@ -1,80 +1,71 @@
 {
     "index.php": [
-        "<h3>Hilfe zur Dashboard-Übersicht<\/h3>",
-        "<p>Willkommen in Ihrem Haupt-Dashboard. Auf dieser Seite werden Finanzkennzahlen und wichtige Indikatoren direkt aus der Datenbank in Echtzeit zusammengefasst.<\/p>",
-        "<ul><li><strong>Umsatz in diesem Jahr:<\/strong> Zeigt den kumulierten Bruttoumsatz aller abgeschlossenen Rechnungen im laufenden Kalenderjahr an.<\/li><\/ul>",
-        "<li><strong>Ausstehende Rechnungen:<\/strong> Die Gesamtzahl der Rechnungen, die versandt wurden, deren Zahlung jedoch noch aussteht.<\/li>",
-        "<li><strong>Warnung zum Lagerbestand:<\/strong> Zeigt die Anzahl der Produkte an, bei denen der aktuelle Lagerbestand auf oder unter das festgelegte Mindestniveau gesunken ist. Liegt die Anzahl über Null, ändert das Widget seine Farbe, um Sie darauf hinzuweisen.<\/li>",
-        "<li><strong>Gesamtzahl der Kunden:<\/strong> Die Gesamtzahl der in Ihrem System registrierten eindeutigen Kundenprofile.<\/li>",
-        "<p>Verwenden Sie die Liste <em>„Aktuelle Rechnungen“<\/em>, um Details anzuzeigen, oder klicken Sie auf eine Referenznummer, um diese direkt zu bearbeiten. Das Bereich <em>„Schnellaktionen“<\/em> bietet schnelle Verknüpfungen zum Anlegen von Datensätzen, ohne das Hauptnavigationsmenü nutzen zu müssen.<\/p>"
+        "<h3>Hilfe zur Übersicht<\/h3>",
+        "<p>Ihr Cockpit: die Kennzahlen, eine Aufgabenliste und drei Diagramme, alles aus Ihrer gebuchten Buchhaltung.<\/p>",
+        "<ul><li><strong>Umsatz gesamt \/ Ausgaben gesamt:<\/strong> der Saldo aller Ertrags- und Aufwandskonten im Hauptbuch (die Jahresabschlussbuchung bleibt außen vor) - dieselben Zahlen wie in der Gewinn- und Verlustrechnung.<\/li><li><strong>Nettogewinn:<\/strong> Umsatz minus Ausgaben - grün bei Gewinn, rot bei Verlust.<\/li><li><strong>Meine Aufgaben:<\/strong> was gerade auf Sie wartet: Entwürfe, nicht abgestimmte Bankzeilen, überfällige Rechnungen, Rechnungen mit Fälligkeit in 7 Tagen, nachzufassende Angebote, niedriger Lagerbestand, Kunden ohne E-Mail, eine nahende USt.-Frist, Konten über Budget und rückständige Vorlagen. Ein Klick auf eine Zeile führt dorthin.<\/li><\/ul>",
+        "<p>Demo-Zahlen werden nur angezeigt, wenn das Hauptbuch völlig leer ist (neue Installation), und sind deutlich gekennzeichnet.<\/p>",
+        "<ul><li><strong>Kontostandsverlauf:<\/strong> der gebuchte Saldo Ihrer Bank- und Kassenkonten im gewählten Zeitraum (1\/3\/6\/12 Monate) bis heute.<\/li><li><strong>Finanzielle Entwicklung:<\/strong> Ihre gebuchten Erträge und Aufwände pro Periode im gewählten Zeitraum.<\/li><li><strong>Liquiditätsprognose (nächste 4 Wochen):<\/strong> erwartete Einzahlungen (offene Rechnungen nach Fälligkeit) und Auszahlungen (unbezahlte gebuchte Lieferantenrechnungen nach Fälligkeit) - überfällig, diese Woche, Wochen 2-4 und später.<\/li><\/ul>"
     ],
     "sales_hub.php": [
-        "<h3>Vertriebsplattform &amp; Rechnungsmanagement<\/h3>",
-        "<p>Mit diesem zentralen Modul können Sie alle Kundenabrechnungen und Verkaufsbelege überwachen, filtern und verwalten.<\/p>",
-        "<ul><li><strong>Rechnungsregister:<\/strong> Zeigt eine durchsuchbare Liste aller erstellten Rechnungen an, einschließlich Rechnungsnummern, Ausstellungsdaten, Kundennamen und Gesamtbeträgen inklusive Mehrwertsteuer.<\/li><\/ul>",
-        "<li><strong>Statusverfolgung:<\/strong> Rechnungen werden nach ihrem Lebenszyklusstatus kategorisiert: <em>Entwurf<\/em> (bearbeitbar, noch nicht versendet), <em>Gesendet<\/em> (offen und zur Zahlung ausstehend) und <em>Bezahlt<\/em> (beglichen).<\/li>",
-        "<li><strong>Praktische Schnellzugriffe:<\/strong> Klicken Sie auf eine beliebige Rechnungszeile oder -nummer, um den Editor zu öffnen. Verwenden Sie die Hauptsteuerelemente, um eine neue Rechnung zu erstellen, Daten zu exportieren oder eine Gutschrift für Rücksendungen auszustellen.<\/li>",
-        "<p>Verwenden Sie die Suchparameter oberhalb der Tabelle, um Datensätze schnell nach bestimmten Datumsbereichen, Kundennamen oder bestimmten Zahlungsstatus zu filtern.<\/p>"
+        "<h3>Verkaufsübersicht &amp; Rechnungsverwaltung<\/h3>",
+        "<p>Hier überwachen, filtern und verwalten Sie alle Kundenrechnungen und Verkaufsbelege.<\/p>",
+        "<ul><li><strong>Rechnungsregister:<\/strong> eine durchsuchbare Liste aller Rechnungen mit Rechnungsnummer, Datum, Kunde und Gesamtbetrag inkl. USt.<\/li>",
+        "<li><strong>Status:<\/strong> Rechnungen haben einen Status: <em>Entwurf<\/em> (bearbeitbar, noch nicht versendet), <em>Versendet<\/em> (offen, wartet auf Zahlung) und <em>Bezahlt<\/em> (ausgeglichen).<\/li>",
+        "<li><strong>Schnellzugriffe:<\/strong> Ein Klick auf eine Rechnungszeile oder -nummer öffnet den Editor. Mit den Schaltflächen erstellen Sie eine neue Rechnung, exportieren Daten oder erstellen eine Gutschrift.<\/li><\/ul>",
+        "<p>Mit den Suchfeldern über der Tabelle grenzen Sie nach Zeitraum, Kunde oder Zahlungsstatus ein.<\/p>",
+        "<p><strong>Weitere Status:<\/strong> Rechnungen können auch <em>Storniert<\/em> (nie eingezogen) oder <em>Gutgeschrieben<\/em> (eine Gutschrift wurde erstellt) sein - sie erscheinen nicht als Filter, sondern als Statusabzeichen auf der Rechnung.<\/p>",
+        "<p><strong>Teilzahlungen:<\/strong> Eine versendete Rechnung mit einer Teilzahlung (über die Bankabstimmung erfasst) zeigt den Restbetrag als kleine Zeile „Rest:“ unter dem Betrag.<\/p>"
     ],
     "invoice_edit.php": [
-        "Hier können Sie Rechnungen für Ihre Kunden erstellen oder bearbeiten.",
-        "Wählen Sie einen Kunden aus der Liste aus, um eine neue Rechnung zu erstellen.",
-        "Geben Sie das korrekte Rechnungsdatum und das Zahlungsziel ein.",
-        "Wählen Sie ein Produkt aus dem Dropdown-Menü aus, um es in eine Zeile einzufügen.",
-        "Das System ruft den Preis und den Mehrwertsteuersatz automatisch aus der Datenbank ab.",
-        "Menge und Preis können in jeder einzelnen Zeile manuell angepasst werden.",
-        "Die Zwischensumme, die Mehrwertsteuer und die Gesamtsumme werden unten automatisch berechnet.",
-        "Interne Notizen sind auf der ausgedruckten Rechnung des Kunden nicht sichtbar.",
-        "Denken Sie daran, auf „Rechnung speichern“ zu klicken, um Ihre Änderungen sicher zu speichern."
+        "<h3>Hilfe zum Erstellen und Bearbeiten von Rechnungen<\/h3>",
+        "<p>Hier erstellen oder bearbeiten Sie Rechnungen an Ihre Kunden:<\/p>",
+        "<ul><li>Wählen Sie einen Kunden aus der Liste, um eine neue Rechnung zu beginnen.<\/li>",
+        "<li>Geben Sie Rechnungsdatum und Fälligkeitsdatum an.<\/li>",
+        "<li>Wählen Sie einen Artikel aus der Auswahlliste, um ihn in eine Zeile einzufügen.<\/li>",
+        "<li>Preis und USt.-Satz werden automatisch aus der Datenbank übernommen.<\/li>",
+        "<li>Menge und Preis können in jeder Zeile manuell angepasst werden.<\/li>",
+        "<li>Zwischensumme, USt. und Gesamtbetrag werden unten automatisch berechnet.<\/li>",
+        "<li>Interne Notizen erscheinen nicht auf der Rechnung an den Kunden.<\/li>",
+        "<li>Klicken Sie auf <strong>Rechnung speichern<\/strong>, um Ihre Änderungen zu sichern.<\/li><\/ul>",
+        "<p><strong>Fremdwährung:<\/strong> Ist das Währungsmodul aktiviert, können Sie in einer Fremdwährung mit Wechselkurs fakturieren - die Rechnung zeigt diese Währung, die Buchhaltung rechnet um und bucht in der Basiswährung.<\/p>"
     ],
     "setup_chart.php": [
-        "<h3>Hilfe zur Einrichtung des Kontenplans und zur Sicherheit bei der Installation<\/h3>",
-        "<p>Dieser Initialisierungsarbeitsbereich dient der Auswahl, Überprüfung und Datenbankerstellung der primären Kontenplanvorlagen, die für die Transaktionsverfolgung erforderlich sind.<\/p>",
-        "<ul><li><strong>Vorlagenauswahl:<\/strong> Sie können zwischen drei verschiedenen Vorlagen wählen: <em>„Einfach“<\/em> (ideal für Freiberufler und Dienstleistungsunternehmen ohne Lagerbestand), <em>„Standard“<\/em> (geeignet für kleine Unternehmen mit Standard-Umsatzsteuer-, Fahrzeug- und Verwaltungserfassung) und <em>„Erweitert“<\/em> (umfassendes Layout für Unternehmensstrukturen mit Mitarbeitern, Abschreibungen und Finanzanlagen).<\/li><\/ul>",
-        "<li><strong>Bewertung der Belegung vor der Ausführung:<\/strong> Vor der Durchführung von Anpassungen führt die Routine eine isolierte Abfrage zur Zeilenberechnung (<em>COUNT(*)<\/em>) für die Zielkontentabelle durch. Stellt das System vorhandene Profildaten-Arrays fest, wird der Installationsschalter automatisch gesperrt, um die Datenpersistenz zu gewährleisten.<\/li>",
-        "<li><strong>Grenzen der destruktiven Tabellenkürzung:<\/strong> Bei der Initialisierung eines sauberen Ledger-Frameworks löscht die Datenbankschnittstelle vorhandene Strukturen mithilfe eines Löschbefehls (<em>TRUNCATE<\/em>). Dadurch werden die Schlüsselverfolgungsmatrizen vor dem Start der Buchungssequenz vollständig zurückgesetzt.<\/li>",
-        "<li><strong>Parametrisierte Matrix für den Batch-Einfügevorgang:<\/strong> Aus den Quelldatenblöcken (<em>coa_*.json<\/em>) geparste Array-Zeilen werden über standardisierte Datenbankstrukturen (<em>mysqli_prepare<\/em>) kompiliert. Die Routine bindet ganzzahlige Identifikatoren, Namenszeichenfolgen und Steueranteile sauber, um Ausnahmen bei der Typumwandlung zu vermeiden.<\/li>",
-        "<li><strong>Staatliche Abfang-Sperre (bei doppeltem Schlüssel):<\/strong> Nach erfolgreicher Tabellenerstellung protokolliert ein spezieller Tracker den Marker für den Bereitstellungsstatus im Einstellungsarray. Der Initialisierungsprozess fügt ein dauerhaftes Validierungsflag hinzu, wodurch sichergestellt wird, dass Operatoren bei zukünftigen Systemstarts direkt an der Konfigurationsansicht vorbeileiten.<\/li>",
-        "<li><strong>Asynchrone Synchronisierung der DOM-Vorschau:<\/strong> Ausgewählte Datenbankstrukturen werden über Skripte zur kontinuierlichen Datenauswertung (<em>json_encode<\/em>) unmittelbar in den clientseitigen Speicher übertragen. Interaktive Funktionen bearbeiten Vorlagenblöcke dynamisch, um Tabellenansichten zu aktualisieren und Typkennzeichnungen über die gesamte Benutzeroberfläche hinweg sauber anzupassen, ohne dass eine Seitenaktualisierung erforderlich ist.<\/li>",
-        "<p>Prüfen Sie die Konfigurationsmodelle für das Hauptbuch vor der Ausführung sorgfältig, da die Initialisierung eines vollständigen Vorlagenzyklus leere Zieltabellen löscht und Ihre Architektur für die dauerhafte Nachverfolgung einrichtet.<\/p>"
+        "<h3>Kontenplan einrichten<\/h3>",
+        "<p>Wählen Sie den Kontenplan für eine neue Buchhaltung - oder sehen Sie sich jederzeit den dänischen Standardkontenplan an.<\/p>",
+        "<ul><li><strong>Vier Möglichkeiten:<\/strong> der offizielle Standardkontenplan 2026 (dänische Erhvervsstyrelsen, empfohlen) und drei Vorlagen - Einfach, Traditionell und Erweitert -, die Auszüge des Standardkontenplans mit denselben Nummern und Namen sind.<\/li><li><strong>Vorschau:<\/strong> suchen, mit den Farbknöpfen nach Kontoart filtern, durch Klick auf eine Spalte sortieren und sehen, welche Standardkonten zu Ihren genutzten Konten passen (✓ nach der Nummer).<\/li><li><strong>Konflikte:<\/strong> nutzt eines Ihrer eigenen Konten eine Standardnummer, wird es mit einem Lösungsvorschlag markiert - die Lösung wählen Sie auf der Seite „Zum Standardkontenplan wechseln“.<\/li><li><strong>Installieren:<\/strong> nur in einem leeren Kontenplan möglich. Die Buchungskonten in den Firmeneinstellungen und die USt.-Codes werden auf die Konten des gewählten Plans gesetzt.<\/li><\/ul>"
     ],
     "customer_edit.php": [
-        "<h3>Hilfe zum Kundenmanagement<\/h3>",
-        "<p>Auf dieser Seite können Sie ein neues Kundenprofil anlegen oder die Daten eines bestehenden Kunden in Ihrer Datenbank aktualisieren.<\/p>",
-        "<ul><li><strong>Erforderliche Angaben:<\/strong> Der <em>Name des Kunden<\/em> ist für das Speichern des Profils zwingend erforderlich. Alle anderen Angaben sind optional, werden jedoch für eine korrekte Rechnungsstellung empfohlen.<\/li><\/ul>",
-        "<li><strong>Unternehmensdaten:<\/strong> Durch die Eingabe der <em>CVR<\/em> (Unternehmensregistrierungsnummer) und der Angabe eines <em>Ansprechpartners<\/em> wird sichergestellt, dass Finanzdokumente in einem professionellen und korrekten Layout erstellt werden.<\/li>",
-        "<li><strong>Zahlungsbedingungen:<\/strong> Das Feld <em>„Zahlungsfrist“<\/em> legt die Standardzahlungsfrist für diesen bestimmten Kunden fest (voreingestellt auf 8 Tage). Beim Erstellen einer neuen Rechnung für diesen Kunden wird das Fälligkeitsdatum automatisch anhand dieses Wertes angepasst.<\/li>",
-        "<li><strong>Interne Notizen:<\/strong> Das Feld <em>„Notizen“<\/em> dient ausschließlich der internen Nachverfolgung und Verwaltung. Die hier eingegebenen Informationen erscheinen niemals auf den gedruckten Rechnungen des Kunden.<\/li>",
-        "<p>Klicken Sie auf <strong>„Änderungen speichern“,<\/strong> um die Änderungen sicher zu speichern. Verwenden Sie die Schaltfläche <strong>„Zurück“,<\/strong> um zum Sales Hub zurückzukehren, ohne Daten zu ändern.<\/p>"
+        "<h3>Hilfe: Kundenverwaltung<\/h3>",
+        "<p>Auf dieser Seite legen Sie einen neuen Kunden an oder aktualisieren die Daten eines bestehenden Kunden.<\/p>",
+        "<ul><li><strong>Pflichtangaben:<\/strong> Der <em>Kundenname<\/em> ist zum Speichern erforderlich. Alle anderen Angaben sind freiwillig, für korrekte Rechnungen aber empfohlen.<\/li>",
+        "<li><strong>Firmendaten:<\/strong> Die <em>CVR<\/em> (Handelsregisternummer) und eine <em>Kontaktperson<\/em> sorgen für korrekte, professionelle Dokumente.<\/li>",
+        "<li><strong>Zahlungsbedingungen:<\/strong> Das Feld <em>Zahlungstage<\/em> legt das Standardzahlungsziel dieses Kunden fest (voreingestellt 8 Tage). Bei einer neuen Rechnung für den Kunden passt sich das Fälligkeitsdatum automatisch an diesen Wert an.<\/li>",
+        "<li><strong>Interne Notizen:<\/strong> Das Feld <em>Notizen<\/em> dient nur der internen Verwaltung. Was Sie hier schreiben, erscheint nie auf den gedruckten Rechnungen des Kunden.<\/li><\/ul>",
+        "<p>Klicken Sie auf <strong>Änderungen speichern<\/strong>, um zu speichern. Mit <strong>Zurück<\/strong> kehren Sie ohne Änderungen zum Verkauf zurück.<\/p>",
+        "<p><strong>Kunden löschen:<\/strong> Ein Kunde, der mit Rechnungen oder Projekten verknüpft ist, kann nicht gelöscht werden; entfernen oder verschieben Sie diese zuerst.<\/p>"
     ],
     "bank_import_step1.php": [
-        "<h3>Hilfe zum Importieren von Kontoauszügen<\/h3>",
-        "<p>Mit diesem Modul können Sie Finanztransaktionen mithilfe einer Standard-CSV-Datei von Ihrer Bank importieren und so die manuelle Erfassung im Hauptbuch umgehen.<\/p>",
-        "<ul><li><strong>Gespeichertes Profil laden:<\/strong> Wenn Sie häufig Daten von derselben Bank importieren, können Sie ein zuvor gespeichertes Profil aus dem Dropdown-Menü auswählen, um Ihre benutzerdefinierten Spaltenzuordnungen sofort wiederherzustellen.<\/li><\/ul>",
-        "<li><strong>Datenvorschau und automatische Erkennung von Trennzeichen:<\/strong> Beim Hochladen Ihrer CSV-Datei wird eine 6-zeilige Vorschau angezeigt. Das System erkennt automatisch, ob Ihre Datei Semikolons (;) oder Kommas (,) als Trennzeichen verwendet, und ordnet die Spalten als <em>Spalte 1, Spalte 2<\/em> usw. zu.<\/li>",
-        "<li><strong>Spaltenzuordnungsfelder:<\/strong> Geben Sie die genauen Spaltennummern an, die Ihre Daten enthalten. Die Engine versucht, diese Felder vorab auszufüllen, indem sie die Kopfzeilen auf Begriffe wie <em>„Date\/Dato“<\/em>, <em>„Text\/Tekst“<\/em> oder <em>„Amount\/Beløb“<\/em> analysiert.<\/li>",
-        "<li><strong>Zeilen überspringen:<\/strong> Die meisten Bankdateien enthalten oben eine Kopfzeile oder Metainformationen. Setzen Sie diesen Wert auf 1 (oder höher), um zu verhindern, dass die Import-Engine Textkopfzeilen als Finanzbuchungen interpretiert.<\/li>",
-        "<li><strong>Layout-Profil speichern:<\/strong> Um zu vermeiden, dass Sie die Spalten beim nächsten Mal manuell zuordnen müssen, geben Sie den Namen der Bank unter <em>„Als Profil speichern“<\/em> ein und klicken Sie auf das Diskettensymbol (💾), um die Konfiguration zu speichern.<\/li>",
-        "<p>Überprüfen Sie Ihre Konfigurationen sorgfältig anhand der Vorschautabelle und klicken Sie anschließend auf<strong> „Import abschließen“<\/strong>, um die strukturierten Daten in die Verarbeitungsumgebung zu übertragen.<\/p>"
+        "<h3>Hilfe zum Import von Kontoauszügen<\/h3>",
+        "<p>Hier importieren Sie Bankumsätze aus einer üblichen CSV-Datei, statt sie von Hand zu buchen.<\/p>",
+        "<ul><li><strong>Gespeichertes Profil laden:<\/strong> Importieren Sie oft von derselben Bank, wählen Sie ein gespeichertes Profil, um Ihre Spaltenzuordnung sofort wiederherzustellen.<\/li>",
+        "<li><strong>Vorschau &amp; Trennzeichen:<\/strong> Nach dem Hochladen sehen Sie eine Probe mit 6 Zeilen. Das System erkennt Semikolon (;) oder Komma (,) als Trennzeichen und nennt die Spalten <em>Sp. 1, Sp. 2<\/em> usw.<\/li>",
+        "<li><strong>Spaltenzuordnung:<\/strong> Geben Sie die Spaltennummern Ihrer Daten an. Die Felder werden nach Überschriften wie <em>Date\/Datum<\/em>, <em>Text<\/em> oder <em>Amount\/Betrag<\/em> vorausgefüllt.<\/li>",
+        "<li><strong>Zeilen überspringen:<\/strong> Die meisten Bankdateien haben oben eine Kopfzeile. Setzen Sie 1 (oder mehr), damit Überschriften nicht als Buchungen gelesen werden.<\/li>",
+        "<li><strong>Profil speichern:<\/strong> Damit Sie nächstes Mal nicht neu zuordnen müssen, geben Sie unter <em>Als Profil speichern<\/em> den Banknamen ein und klicken auf das Diskettensymbol (💾).<\/li><\/ul>",
+        "<p>Prüfen Sie die Einstellungen sorgfältig an der Vorschau und klicken Sie dann auf <strong>Import abschließen<\/strong>.<\/p>",
+        "<p><strong>Nach dem Import:<\/strong> Sie landen in der Bankabstimmung, wo jede Zeile einer Rechnung zugeordnet oder als Ausgabe gebucht wird.<\/p>"
     ],
     "reconcile_list.php": [
-        "<h3>Hilfe zur Kontenabstimmung<\/h3>",
-        "<p>In diesem Arbeitsbereich können Sie die Zeilen Ihrer importierten Kontoauszüge Ihren offenen Verkaufsrechnungen zuordnen oder Betriebsausgaben schnell den richtigen Konten zuweisen.<\/p>",
-        "<ul><li><strong>Grüne Beträge (Eingehende Zahlungen):<\/strong> Diese Zeilen stehen für Kundenzahlungen. Die Engine durchsucht Ihr System automatisch nach unbezahlten Rechnungen mit identischem Gesamtbetrag. Wird eine exakte Übereinstimmung gefunden, wird das Rechnungs-Dropdown-Menü <span style='color:#2ecc71; font-weight:bold;'>grün<\/span> hervorgehoben und für Sie vorab ausgewählt.<\/li><\/ul>",
-        "<li><strong>Gebührenberechnung (⚡ Gebühr):<\/strong> Wenn eine Zahlung über einen Zahlungsdienstleister (z. B. Stripe, MobilePay) erfolgt, klicken Sie auf den Link <em>„⚡ Gebühr<\/em>“. Dadurch werden die Bearbeitungsgebühren dynamisch berechnet und direkt auf Ihr angegebenes Gebührenkonto angerechnet, wobei Ihre voreingestellten festen, relativen oder gemischten Berechnungsmodelle zur Anwendung kommen.<\/li>",
-        "<li><strong>Rote Beträge (Auszahlungen):<\/strong> Hierbei handelt es sich um Kartenausgaben, Zahlungen an Lieferanten oder Überweisungen. Wählen Sie das entsprechende Kosten- oder Aktivkonto aus der Dropdown-Liste aus, um den Buchungssatz zu kategorisieren.<\/li>",
-        "<li><strong>Datenbankaktionen nach Bestätigung:<\/strong> Wenn Sie auf <strong>„OK“<\/strong> klicken, führt die Anwendung einen dreistufigen Prozess für die doppelte Buchführung durch: Im <em>Journal<\/em> wird eine eindeutige Nachverfolgungs-ID vergeben, entsprechende Ausgleichszeilen werden in Ihr <em>Hauptbuch<\/em> aufgenommen und die temporäre Zeile wird als endgültig verarbeitet markiert.<\/li>",
-        "<li><strong>Einträge löschen:<\/strong> Klicken Sie auf das Papierkorb-Symbol (🗑️), um einzelne temporäre Buchungen zu löschen, die nicht in Ihre Buchhaltungskonten gehören.<\/li>",
-        "<p>Überprüfen Sie jede Belegzeile sorgfältig. Sobald Sie die Daten überprüft haben, klicken Sie auf die grüne Schaltfläche, um die Daten sicher zu verarbeiten und in Ihre permanenten Buchhaltungsunterlagen zu übernehmen.<\/p>"
-    ],
-    "settings_fees.php": [
-        "<h3>Hilfe zur Konfiguration der Gebührenregeln<\/h3>",
-        "<p>Über dieses Verwaltungsmodul können Sie die Berechnung der von externen Zahlungsgateways oder Händlerkonten (wie Stripe, MobilePay oder PayPal) erhobenen Bearbeitungsgebühren automatisieren.<\/p>",
-        "<ul><li><strong>Quellenname:<\/strong> Geben Sie die eindeutige Kennung des Transaktionsanbieters an (z. B. <em>„stripe“<\/em>). Dieser Wert stimmt bei der Verarbeitung von Zeilen im Abstimmungssystem mit dem Importquellen-Tag der Transaktion überein.<\/li><\/ul>",
-        "<li><strong>Berechnungsmodelle:<\/strong> Wählen Sie aus, wie die Gebühren berechnet werden: <ul><li><em>Fester Betrag:<\/em> Zieht einen Pauschalbetrag pro Transaktionszeile ab, unabhängig vom Volumen.<\/li><li><em>Prozentsatz:<\/em> Zieht einen variablen Prozentsatz ab, der sich ausschließlich nach der Bruttosumme richtet.<\/li><li><em>Kombiniert:<\/em> Kombiniert sowohl feste Komponenten als auch dynamische Prozentsätze für eine hochpräzise Transaktionszuordnung.<\/li><\/ul><\/li>",
-        "<li><strong>Felder für Prozentsätze und Festbeträge:<\/strong> Geben Sie hier die dynamischen Variablen ein, die in Ihren mathematischen Berechnungslayouts verwendet werden. Bei Prozentsätzen formatieren Sie den Betrag als Dezimalzahl (z. B. geben Sie <em>0,014<\/em> ein, um ein Berechnungslayout von 1,4 % abzubilden). Bei Pauschalbeträgen geben Sie den genauen numerischen Wert direkt ein (z. B. 1,00).<\/li>",
-        "<li><strong>Aktives Regelmanagement:<\/strong> Im unteren Bereich wird eine vollständige Übersicht über die in Ihrer aktuellen Engine-Instanz aktiven Konfigurationen angezeigt. Klicken Sie auf das Papierkorb-Symbol (🗑️), um überflüssige Regeln dauerhaft aus den Master-Systemeinstellungen zu löschen.<\/li>",
-        "<p>Klicken Sie auf<strong> „Regel speichern“,<\/strong> um die Änderungen sofort zu übernehmen. Sobald die Regeln gespeichert sind, können Sie über das Blitz-Trigger-Tool direkt in Ihrem Live-Abstimmungsbereich darauf zugreifen.<\/p>"
+        "<h3>Hilfe zur Bankabstimmung<\/h3>",
+        "<p>Hier ordnen Sie importierte Bankzeilen Ihren offenen Rechnungen zu oder buchen Ausgaben schnell auf das richtige Konto.<\/p>",
+        "<ul><li><strong>Grüne Beträge (Eingänge):<\/strong> Kundenzahlungen. Das System sucht offene Rechnungen mit genau demselben Betrag. Bei einem Treffer wird die Rechnungsauswahl <span style='color:#2ecc71; font-weight:bold;'>grün<\/span> hervorgehoben und vorausgewählt.<\/li>",
+        "<li><strong>Gebühren (⚡ Gebühr):<\/strong> Kommt eine Zahlung von einem Zahlungsdienst (z. B. Stripe, MobilePay), klicken Sie auf <em>⚡ Gebühr<\/em>. Die Gebühr wird nach Ihren Regeln (fest, prozentual oder gemischt) berechnet und auf Ihr Gebührenkonto gebucht.<\/li>",
+        "<li><strong>Rote Beträge (Ausgänge):<\/strong> Kartenausgaben, Lieferantenzahlungen oder Überweisungen. Wählen Sie das passende Aufwands- oder Bestandskonto.<\/li>",
+        "<li><strong>Beim Bestätigen:<\/strong> Ein Klick auf <strong>OK<\/strong> erzeugt eine doppelte Buchung: ein Eintrag im <em>Journal<\/em>, ausgleichende Zeilen im <em>Hauptbuch<\/em>, und die Bankzeile wird als verarbeitet markiert.<\/li>",
+        "<li><strong>Verwerfen:<\/strong> Mit dem Papierkorbsymbol (🗑️) löschen Sie Bankzeilen, die nicht in die Buchhaltung gehören.<\/li><\/ul>",
+        "<p>Prüfen Sie jede Zeile sorgfältig und klicken Sie dann auf den grünen Knopf, um sie in Ihre Bücher zu übernehmen.<\/p>",
+        "<p><strong>Periodensperre:<\/strong> Zeilen vor Ihrem Sperrdatum (Firmeneinstellungen oder Geschäftsjahr abschließen) können nicht abgestimmt werden - abgeschlossene Perioden bleiben unverändert.<\/p>",
+        "<p><strong>Teilzahlungen:<\/strong> Ist der Bankbetrag kleiner als die Rechnung, wird er als Teilzahlung erfasst - die Rechnung bleibt „versendet“ und der Restbetrag (in der Auswahl) sinkt. Erreichen die Zahlungen den vollen Betrag, wird die Rechnung automatisch „bezahlt“.<\/p>"
     ],
     "inventory_status.php": [
         "<h3>Hilfe zum Lagerbestand<\/h3>",
@@ -87,13 +78,10 @@
         "<p>Überprüfen Sie Ihre Produktzeilen regelmäßig, um sicherzustellen, dass Ihre aktiven Lagerbestände stets mit Ihren Abläufen zur Bestandserfassung übereinstimmen.<\/p>"
     ],
     "product_edit.php": [
-        "<h3>Hilfe zu Produkt- und Bestandsverwaltung<\/h3>",
-        "<p>Mit diesem Formular können Sie einen neuen Artikel anlegen oder die Details, Preise und Bestandsgrenzen eines bestehenden Katalogdatensatzes aktualisieren.<\/p>",
-        "<ul><li><strong>Verkaufspreis &amp; Nettobetrag:<\/strong> Geben Sie den Basisverkaufspreis ohne Mehrwertsteuer ein. Das System verarbeitet Eingaben sowohl mit Komma (,) als auch mit Punkt (.) automatisch, um saubere Datensätze zu erstellen.<\/li><\/ul>",
-        "<li><strong>Zuordnung von Umsatzkonten:<\/strong> Wählen Sie die entsprechende Umsatzkategorie aus Ihrem Kontenplan aus. Dieses Dropdown-Menü filtert ausschließlich Umsatzkonten heraus. Durch die Änderung dieses Kontos werden die Mehrwertsteuerberechnungen dynamisch an die aktive Steuerstufe des Kontos angepasst.<\/li>",
-        "<li><strong>Dynamische Bruttopreisberechnung (Preis inkl. MwSt.):<\/strong> Das untere Übersichtsfenster berechnet und zeigt den Endkundenpreis in Echtzeit an. Es gleicht den von Ihnen eingegebenen Nettopreis mit dem für das ausgewählte Umsatzkonto hinterlegten Steuersatz ab.<\/li>",
-        "<li><strong>Bestandsverfolgung und Warnschwellenwerte:<\/strong> <ul><li><em>Auf Lager:<\/em> Legt die aktuell in Ihrem Lager verfügbare physische Menge fest.<\/li><li><em>Mindestbestand:<\/em> Legt die kritische Bestandsgrenze fest. Wenn Ihr aktueller Lagerbestand auf oder unter diesen Wert fällt, werden automatische Warnanzeigen auf Ihrem Dashboard ausgelöst, um Sie auf Nachschubaufgaben hinzuweisen.<\/li><\/ul><\/li>",
-        "<p>Klicken Sie auf <strong>„Änderungen speichern“<\/strong> oder <strong>„Produkt anlegen“,<\/strong> um die Konfigurationsdaten an Ihr zentrales Verarbeitungsmodul zu übermitteln. Mit der Schaltfläche <strong>„Abbrechen“<\/strong> können Sie die Änderungen verwerfen und sicher zur Hauptansicht des Lagerbestands zurückkehren.<\/p>"
+        "<h3>Hilfe zu Artikeln &amp; Lager<\/h3>",
+        "<p>Hier legen Sie einen neuen Artikel an oder ändern Angaben, Preise und Bestandsgrenzen eines bestehenden.<\/p>",
+        "<ul><li><strong>Verkaufspreis netto:<\/strong> Geben Sie den Verkaufspreis ohne USt. ein. Komma (,) und Punkt (.) werden beide automatisch erkannt.<\/li><li><strong>Kontozuordnung:<\/strong> Wählen Sie das Konto aus dem Kontenplan, auf das der Verkauf dieses Artikels gebucht wird. Ein Konto mit USt.-Code bestimmt den USt.-Satz des Artikels.<\/li><li><strong>Bruttopreis (Preis inkl. USt.):<\/strong> Das Feld unten berechnet laufend den Endpreis für den Kunden aus Ihrem Nettopreis und dem USt.-Satz des gewählten Kontos.<\/li><li><strong>Bestand &amp; Warngrenzen:<\/strong> <ul><li><em>Auf Lager:<\/em> die aktuell vorhandene Menge.<\/li><li><em>Mindestbestand:<\/em> die kritische Grenze - fällt der Bestand darauf oder darunter, erscheinen Warnhinweise im Dashboard.<\/li><\/ul><\/li><\/ul>",
+        "<p>Klicken Sie auf <strong>Änderungen speichern<\/strong> oder <strong>Artikel anlegen<\/strong>. Mit <strong>Abbrechen<\/strong> verwerfen Sie die Änderungen und kehren zur Lagerübersicht zurück.<\/p>"
     ],
     "expense_list.php": [
         "<h3>Hilfe zur Ausgabenübersicht<\/h3>",
@@ -104,60 +92,35 @@
         "<li><strong>Aktionsleiste:<\/strong> Verwenden Sie die Aktionsauslöser, um Elemente zu ändern oder zu löschen. Ein Klick auf das Papierkorb-Symbol löst eine Sicherheitsabfrage aus, bevor der Löschvorgang in der Daten-Engine ausgeführt wird.<\/li>",
         "<p>Überprüfen Sie dieses Indexraster regelmäßig, um sicherzustellen, dass Ihre Belege vollständig sind, die Konten korrekt zugeordnet sind und die Ausgaben mit Ihren Zahlungsabflüssen übereinstimmen.<\/p>"
     ],
-    "expense_edit.php": [
-        "<h3>Hilfe zur Erfassung von Ausgaben<\/h3>",
-        "<p>Auf diesem Bildschirm können Sie eine Betriebsausgabe erfassen oder bearbeiten. Über das Dokumenten-Depot im geteilten Bildschirm auf der linken Seite können Sie während der Eingabe Dateien anzeigen und anhängen.<\/p>",
-        "<ul><li><strong>Belegnummer (Belegnummer):<\/strong> Geben Sie die Referenznummer der Rechnung oder Quittung (Belegnummer) ein. Dadurch wird Ihr physisches oder digitales Dokumentenarchiv mit dem Buchungssatz verknüpft. Wenn das Feld leer gelassen wird, bleibt es unbesetzt.<\/li><\/ul>",
-        "<li><strong>Workflow im Dokumenten-Depot:<\/strong> Klicken Sie auf eine beliebige Datei in der linken Spalte, um eine scrollbare Live-Vorschau zu öffnen. Klicken Sie auf die Schaltfläche <em>„Tilknyt“<\/em> (Anhängen), um dieses bestimmte Dokument mit diesem Spesenbeleg zu verknüpfen.<\/li>",
-        "<li><strong>Herkömmlicher Upload:<\/strong> Falls sich die Datei nicht in Ihrem Depot befindet, können Sie dennoch die herkömmliche Dateiauswahl am unteren Rand des Formulars verwenden, um ein Dokument direkt von Ihrem Computer hochzuladen.<\/li>",
-        "<p>Sobald Sie auf „Speichern“ klicken, kopiert das System die Datei automatisch in Ihr dauerhaftes Upload-Archiv, bereinigt den Quell-Depot-Ordner und erstellt die Ausgleichsbuchungen.<\/p>"
-    ],
     "ledger_view.php": [
         "<h3>Hilfe zum Hauptbuch<\/h3>",
-        "<p>Dieser Bildschirm bietet einen Prüfpfad Ihres gesamten Finanzverlaufs und zeigt die Rohdaten der Transaktionen, gruppiert nach den entsprechenden Betriebsprotokolleinträgen.<\/p>",
-        "<ul><li><strong>Journalgruppierung (Nr.):<\/strong> Finanzdaten werden nach den Grundsätzen der doppelten Buchführung gespeichert. Mehrere Zeilen, die dieselbe eindeutige <em>Journalnummer<\/em> aufweisen, gehören genau derselben Buchungssequenz an.<\/li><\/ul>",
-        "<li><strong>Belegreferenz (Belegnummer):<\/strong> Geben Sie die Rechnungs- oder Quittungsnummer ein. Dadurch wird Ihr physisches Dokumentenarchiv mit dem System verknüpft. Wenn dieses Feld leer bleibt, wird der Vorgang ohne externe Belegreferenz erfasst.<\/li>",
-        "<li><strong>Regeln für Soll und Haben:<\/strong> <ul><li><em>Soll (+):<\/em> Wird <span style='color:green; font-weight:bold;'>grün<\/span> dargestellt und steht für eingehende Vermögensveränderungen oder Betriebskosten.<\/li><li><em>Gutschrift (-):<\/em> Wird <span style='color:red; font-weight:bold;'>rot<\/span> dargestellt und zeigt Abnahmen im Vermögensbestand, Eigenkapitalveränderungen oder Umsatzbewegungen an.<\/li><\/ul><\/li>",
-        "<li><strong>Kaskadierende Löschungen:<\/strong> Das Papierkorb-Symbol (🗑️) befindet sich ausschließlich in der Kopfzeile eines Journalpakets. Ein Klick darauf löst ein geschütztes Rollback-Skript innerhalb eines Datenbanktransaktionsrahmens aus, wodurch der strukturelle Journaleintrag und alle zugehörigen Saldenzeilen <em>im Hauptbuch<\/em> gleichzeitig sicher gelöscht werden.<\/li>",
-        "<p>Nutzen Sie diese Tabellenoberfläche, um Unregelmäßigkeiten in der Buchhaltung aufzuspüren, die Ausgeglichenheit der Buchungen zu überprüfen und sicherzustellen, dass Ihr gesamter Doppelbuchungsstapel transparent geprüft wird.<\/p>"
+        "<p>Hier sehen Sie die vollständige Prüfspur Ihrer Buchhaltung, gruppiert nach Buchungssatz.<\/p>",
+        "<ul><li><strong>Gruppierung (#):<\/strong> Zeilen mit derselben Journal-Nr. gehören zur selben doppelten Buchung.<\/li><li><strong>Belegnummer:<\/strong> vorhanden, sobald gebucht wurde (automatisch vergeben, Teil der lückenlosen Belegnummerierung). Eine gebuchte Buchung mit Belegnummer kann nicht mehr direkt geändert oder gelöscht werden.<\/li><li><strong>Soll und Haben:<\/strong> Soll-Beträge erscheinen <span style='color:green; font-weight:bold;'>grün<\/span>, Haben-Beträge <span style='color:red; font-weight:bold;'>rot<\/span>.<\/li><li><strong>Buchung stornieren:<\/strong> Das Papierkorbsymbol in der Kopfzeile eines Buchungssatzes storniert ihn mit einer ordentlichen Gegenbuchung statt ihn zu löschen - Original und Storno bleiben sichtbar (durchgestrichen), die Prüfspur bleibt erhalten.<\/li><\/ul>",
+        "<p>Nutzen Sie diese Tabelle, um Unstimmigkeiten zu finden, Salden zu prüfen und Ihre Bücher prüfbar zu halten.<\/p>"
     ],
     "vat_report.php": [
         "<h3>Hilfe zum Umsatzsteuerbericht<\/h3>",
-        "<p>Dieses Analyse-Panel fasst Ihre Steuerverbindlichkeiten und erstattungsfähigen Beträge auf der Grundlage der Buchungsvorgänge des laufenden Geschäftsjahres zusammen und berechnet diese.<\/p>",
-        "<ul><li><strong>Jahresfilterung:<\/strong> Die Abfrage verarbeitet Werte dynamisch auf Grundlage der in der URL-Abfragezeichenfolge angegebenen Jahresvariablen. Wenn kein Jahr explizit angegeben wird, filtert die Berechnungsengine Daten aus dem aktuellen Kalenderjahr heraus.<\/li><\/ul>",
-        "<li><strong>Kontenbasierte Zuordnung:<\/strong> Anstatt auf starre Transaktionskennungen zurückzugreifen, gleicht die Abfrage Werte ab, indem sie die Parameter <em>„vat_code“<\/em> und <em>„vat_rate“<\/em> ausliest, die direkt in Ihre Kontenplan-Einstellungen integriert sind.<\/li>",
-        "<li><strong>Nettobetragsbasis:<\/strong> Das System summiert den gesamten Nettoumsatz oder die Bruttokostenbasis innerhalb identischer Steuergruppen, um daraus den Ausgangswert für die Auswertung zu bilden.<\/li>",
-        "<li><strong>Modul zur Mehrwertsteuerberechnung:<\/strong> Der Steuerbetrag wird Zeile für Zeile anhand standardmäßiger prozentualer Berechnungsparameter ermittelt ($Nettobetrag \\times \\frac{Mehrwertsteuersatz}{100}$). Dieser Wert dient Ihnen als Grundlage bei der Überprüfung von Daten für Berichte an die Steuerbehörden oder bei der Erstellung öffentlicher Bilanzen.<\/li>",
-        "<p>Überprüfen Sie, ob Ihren zugrunde liegenden Konten die richtigen Codes zugewiesen sind, falls Zahlen nicht korrekt ausgerichtet erscheinen. Nutzen Sie diese Datenzusammenfassung, um Ihre laufenden Aufgaben im Rahmen der Körperschaftsteuererklärung korrekt zu erledigen.<\/p>"
+        "<p>Die geschuldete oder zu erstattende USt. für einen Zeitraum, gelesen aus Ihrer tatsächlichen Buchhaltung - nicht aus den Kontosätzen neu berechnet.<\/p>",
+        "<ul><li><strong>Zeitraum:<\/strong> Wählen Sie das Jahr und die Periodenart Ihres Landes (Monat, zwei Monate, Quartal, Halbjahr oder Jahr).<\/li><li><strong>Umsatzsteuer \/ Vorsteuer:<\/strong> die tatsächlich auf Ihren USt.-Konten (Firmeneinstellungen) gebuchten Beträge - der Bericht stimmt daher immer mit dem Hauptbuch überein.<\/li><li><strong>Felder der USt.-Erklärung:<\/strong> die Felder der Erklärung Ihres Landes (aus dem Länderpaket), berechnet aus den USt.-Codes Ihrer Konten und so gerundet, wie es die Steuerbehörde verlangt. Tragen Sie diese Zahlen im USt.-Portal ein.<\/li><li><strong>Warnung: weicht vom Hauptbuch ab:<\/strong> erscheint, wenn die Zahllast der Erklärung um 1 oder mehr von den USt.-Konten abweicht - meist ein Konto mit falschem oder fehlendem USt.-Code.<\/li><li><strong>Aufschlüsselung:<\/strong> Nettobeträge pro USt.-Code, nur zur Kontrolle.<\/li><\/ul>",
+        "<p>Wirkt eine Zahl falsch, prüfen Sie die USt.-Codes Ihrer Konten im Kontenplan und unter USt.-Codes.<\/p>"
     ],
     "report_income.php": [
-        "<h3>Hilfe zu Gewinn- und Verlustrechnung und Mehrwertsteuer<\/h3>",
-        "<p>Dieses Analyse-Dashboard fasst Ihre finanziellen Leistungsindikatoren in zwei operative Übersichten zusammen: die offizielle Struktur für Leistungskennzahlen und eine übersichtliche Bilanz, die Ihren Netto-Steuerstatus abbildet.<\/p>",
-        "<ul><li><strong>Berechnungen zur Umsatzermittlung:<\/strong> Die Engine fragt ausschließlich Einzelposten ab, die mit als <em>bezahlt<\/em> gekennzeichneten Kundendokumenten verknüpft sind. Unbezahlte oder vorläufige Salden werden vollständig aus diesen Umsatzberechnungen ausgeschlossen, um die Transparenz der Datenbank zu gewährleisten.<\/li><\/ul>",
-        "<li><strong>Indexierung der Betriebskosten:<\/strong> Die Ausgaben werden gruppiert, indem lokale Kontierungen mit Referenznummern aus dem Standard-Stammregister (<em>std_ref_id<\/em>) abgeglichen werden. Dadurch wird sichergestellt, dass Ihre lokalen Kostenstellen nahtlos in strukturierte konzernweite Kostengruppen überführt werden.<\/li>",
-        "<li><strong>Jährliche Leistungskennzahlen:<\/strong> Die Bewertung Ihrer Nettomarge wird am unteren Rand des Layoutrasters angezeigt ($Umsatz – Gesamtkosten$). Bei einem positiven Finanzergebnis wird der Text automatisch <span style='color:#2ecc71; font-weight:bold;'>grün<\/span> dargestellt; Nettoverluste werden <span style='color:#ff7675; font-weight:bold;'>rot<\/span> angezeigt.<\/li>",
-        "<li><strong>Detaillierte Aufschlüsselung der Umsatzsteuerabrechnungen:<\/strong> <ul><li><em>Fällige Umsatzsteuer:<\/em> Gesamtsteuerverbindlichkeiten, die dynamisch aus den endgültigen Rechnungsbeträgen ermittelt werden.<\/li><li><em>Abzugsfähige Vorsteuer:<\/em> Aggregierte abzugsfähige Vorsteuerbeträge, die aus den Protokollen der verbuchten Transaktionen stammen.<\/li><li><em>Nettosaldo:<\/em> Zieht die Tracking-Pools ab, um festzustellen, ob eine aktive Steuerverbindlichkeit (<span style='color:#e67e22; font-weight:bold;'>zu zahlende Mehrwertsteuer<\/span>) oder eine Gutschrift (<span style='color:#27ae60; font-weight:bold;'>zu erhaltende Mehrwertsteuer<\/span>) vorliegt.<\/li><\/ul><\/li>",
-        "<p>Verwenden Sie diese Werte für die Berichterstattung an die Geschäftsleitung, für regelmäßige Prüfungen und zur Aufbereitung der Zahlen vor der Einreichung der vorgeschriebenen Steuererklärungen bei den Behörden.<\/p>"
+        "<h3>Hilfe zur Gewinn- und Verlustrechnung &amp; USt.<\/h3>",
+        "<p>Dieser Bericht erstellt Ihre Gewinn- und Verlustrechnung und eine genaue USt.-Abrechnung direkt aus Ihrer gebuchten Buchhaltung (Journal und Hauptbuch) - nicht direkt aus Rechnungen oder Ausgaben.<\/p>",
+        "<ul><li><strong>Umsatz:<\/strong> die Summe aller Buchungen auf Ertragskonten (doppelte Buchführung), unabhängig vom Rechnungsstatus - also Ihre tatsächliche Buchhaltung, nicht nur bezahlte Rechnungen.<\/li><li><strong>Kosten:<\/strong> gruppiert nach dem Aufwandskonto, auf das gebucht wurde, direkt aus dem Hauptbuch.<\/li><li><strong>Jahresergebnis:<\/strong> Umsatz minus Kosten, grün bei Überschuss, rot bei Fehlbetrag.<\/li><li><strong>Genaue USt.-Abrechnung:<\/strong> geschuldete Umsatzsteuer und abziehbare Vorsteuer stammen von Ihren beiden USt.-Konten (Firmeneinstellungen) und ergeben die zu zahlende oder zu erstattende USt.<\/li><\/ul>",
+        "<p>Dieser Bericht summiert Ihre gesamte Buchhaltung über alle Daten. Für ein einzelnes Geschäftsjahr nutzen Sie stattdessen <strong>Geschäftsjahr abschließen<\/strong>.<\/p>"
     ],
     "chart_of_accounts.php": [
         "<h3>Hilfe zum Kontenplan<\/h3>",
-        "<p>Dieses Stammregister steuert die Finanzarchitektur Ihres Unternehmens und legt fest, wie Posten im doppelten Buchhaltungssystem über die verschiedenen Berichtsmodule hinweg klassifiziert, nachverfolgt und aggregiert werden.<\/p>",
-        "<ul><li><strong>Zuordnung der Kontotypen:<\/strong> Jeder Geschäftsvorfall ist einer von vier grundlegenden Finanzgruppen zugeordnet: <ul><li><em>Einnahmen:<\/em> Umsatz und Ertragsströme.<\/li><li><em>Aufwendungen:<\/em> Betriebsausgaben und allgemeine Gemeinkosten.<\/li><li><em>Vermögenswerte:<\/em> Unternehmensressourcen, Bargeldbestände und Forderungen.<\/li><li><em>Verbindlichkeiten:<\/em> Unternehmensverpflichtungen, Schulden und Eigenkapitalpools.<\/li><\/ul><\/li><\/ul>",
-        "<li><strong>Steuerangaben (USt.-Code und -Satz):<\/strong> Zeigt die aktiven Steuerparameter an, die direkt aus Ihrem verknüpften <em>„vat_codes<\/em>“-Register übernommen werden. Ist ein Konto von der Berechnung ausgenommen, wird dies als <em>„Keine“<\/em> mit einem leeren Eintrag (-) im Dashboard angezeigt.<\/li>",
-        "<li><strong>Standard-Referenzzuordnung (Std Ref):<\/strong> Ordnet Ihre benutzerdefinierten lokalen Finanzkonfigurationen direkt den Master-Layout-Definitionen (<em>std_accounts<\/em>) zu. Diese strukturierte Zuordnung stellt sicher, dass lokalisierte Geschäftskonten korrekt in einheitliche Unternehmensertrags- und Steuerübersichten übernommen werden.<\/li>",
-        "<li><strong>Dynamische Tool-Optionen:<\/strong> Klicken Sie auf die Schaltfläche <strong>„Neues Konto hinzufügen“<\/strong> (➕), um einen neuen Finanzknoten hinzuzufügen. Verwenden Sie die lokalisierten Auslöser in der Aktionszeile, um Kernparameter zu bearbeiten oder überflüssige Konten sicher aus der Datenbankstruktur zu löschen.<\/li>",
-        "<p>Nehmen Sie Änderungen an Ihren Konten mit Bedacht vor. Strukturelle Änderungen wirken sich unmittelbar darauf aus, wie sich Transaktionsbuchungen auf die Saldenbewegungen in Ihrem Hauptbuch und auf Ihre historischen Buchhaltungsunterlagen auswirken.<\/p>"
+        "<p>Dieses Register bestimmt die finanzielle Struktur Ihres Unternehmens. Jede Buchung in Journal und Hauptbuch gehört zu einem dieser Konten.<\/p>",
+        "<ul><li><strong>USt.-Code &amp; Satz:<\/strong> Code und Satz aus dem verknüpften USt.-Code. Konten ohne USt.-Code zeigen „-“.<\/li><li><strong>Sonderkonten:<\/strong> Konten, die in den Firmeneinstellungen für automatische Buchungen festgelegt sind (Bank, Debitoren, Verkauf, Umsatzsteuer, Vorsteuer), tragen ein farbiges Abzeichen. Umbenennen oder löschen Sie sie vorsichtig - ändern Sie zuerst die Rolle in den Firmeneinstellungen.<\/li><li><strong>Anlegen &amp; Bearbeiten:<\/strong> Mit <strong>Neues Konto<\/strong> legen Sie ein Konto an. Mit den Zeilenaktionen bearbeiten oder löschen Sie ein bestehendes.<\/li><\/ul>",
+        "<p>Ändern Sie Konten mit Bedacht - Strukturänderungen wirken sich auf Journal, Hauptbuch und Berichte aus.<\/p>"
     ],
     "about.php": [
-        "<h3>Über TinyCash – Hilfe &amp; Sicherheitsüberprüfung – Hilfe<\/h3>",
-        "<p>Diese zusammenfassende Übersicht erfasst Metadatenkennzahlen, Basisdaten zur Laufzeit aktiver Architekturen sowie Überprüfungen der Zugriffsgrenzen der Infrastruktur im gesamten Anwendungsökosystem.<\/p>",
-        "<ul><li><strong>Kernversionsparameter:<\/strong> Diese werden dynamisch aus den Systemkonfigurationsdefinitionen abgerufen. Das Panel registriert die Zeichenfolge <em>„APP_VERSION<\/em>“ zusammen mit dem Zeitstempel des aktuellsten strukturellen Release-Kontexts (<em>APP_DATE<\/em>).<\/li><\/ul>",
-        "<li><strong>Umgebungs-Laufzeit-Telemetrie:<\/strong> Das Präsentationsarray fasst direkte Konfigurationsmetadaten aus den Kernkonfigurationsmatrizen zusammen und gibt aktive Engine-Versionen (<em>APP_VERSION<\/em>), Sprachumschaltungen für die Lokalisierung sowie dynamische Engine-Statistiken (<em>phpversion<\/em>) übersichtlich im aktiven Ansichtsbereich aus.<\/li>",
-        "<li><strong>Automatisierte Überprüfungen der Verzeichnisabfrage:<\/strong> Das Seitenskript instanziiert ein Sicherheitsüberprüfungsmodul (<em>check_security_lock<\/em>), um eine lokale Netzwerkabfrage auf geschützte Abhängigkeitsskripte (<em>db_connect.inc.php<\/em>) durchzuführen. Diese Diagnoseschleife untersucht das zurückgegebene HTTP-Header-Paket auf Serverausnahmen.<\/li>",
-        "<li><strong>Überprüfung der Zugriffsbeschränkungen (Status 403\/404):<\/strong> Wenn die Regeln für den Schutzpfad (<em>.htaccess<\/em>) aktiv sind, wird die Zielanfrage vom Server-Container blockiert, was zu einer Ausnahme wegen „Zugriff verweigert“ oder „Ressource fehlt“ führt. Das Modul wertet diesen Ausnahmestatus aus, um zu bestätigen, dass die Zugriffsbeschränkungen für das Verzeichnis aktiv sind.<\/li>",
-        "<li><strong>Warnungen zu Sicherheitslücken:<\/strong> Wenn die Abfangschleife anstelle einer Barriereausnahme eine standardmäßige gültige Antwort abfängt, setzt die Engine den Sicherheitsstatus-Indikator zurück und gibt eine lokalisierte Warnmeldung zu einer Sicherheitslücke aus, um Administratoren darauf hinzuweisen, dass Ressourcen des Kerncodes derzeit ungeschützt sind.<\/li>",
-        "<li><strong>Spezifikationen für Ökosystemziele:<\/strong> Das System erfasst Umweltprofile als einwährungsbezogene Buchhaltungskontexte, die so konzipiert sind, dass die Geschwindigkeit der Strukturverfolgung gewahrt bleibt und gleichzeitig sichergestellt wird, dass die Isolierung lokaler Strukturdaten vollständig unter der Kontrolle des Administrators bleibt.<\/li>",
-        "<p>Sollte auf Produktionsknoten eine Warnung wegen einer Sicherheitslücke ausgelöst werden, überprüfen Sie umgehend Ihre Server-Regelüberschreibungen, um zu verhindern, dass kritische Konfigurationsdateien von Dritten analysiert werden.<\/p>"
+        "<h3>Hilfe zu Über &amp; Systemstatus<\/h3>",
+        "<p>Diese Seite zeigt Grundinformationen über Ihre TinyCash-Installation und einen schnellen Systemcheck.<\/p>",
+        "<ul><li><strong>Version &amp; Systemstatus:<\/strong> zeigt Programmversion, PHP-Version, Webserver, Datenbank-Engine und aktuelle Sprache.<\/li><li><strong>Sicherheitsprüfung:<\/strong> prüft, ob zentrale Dateien (wie Ihre Datenbankkonfiguration) per .htaccess vor direktem Webzugriff geschützt sind. Eine rote Warnung heißt, dass Ihr Server diesen Schutz womöglich nicht durchsetzt - prüfen Sie die Serverkonfiguration.<\/li><li><strong>Letzter Fehler (nur Administratoren):<\/strong> Wurde in den letzten 24 Stunden ein Fehler protokolliert, steht hier eine Kurzfassung, die volle Meldung beim Darüberfahren - praktisch, um Probleme schnell zu sehen, ohne Protokolle zu durchsuchen.<\/li><\/ul>",
+        "<p>Zeigt die Sicherheitsprüfung auf einem Live-Server eine Warnung, ist das dringend - prüfen Sie, ob Ihre .htaccess-Dateien aktiv sind.<\/p>"
     ],
     "login.php": [
         "<h3>Hilfe zu Authentifizierung und Gatekeeping<\/h3>",
@@ -171,11 +134,573 @@
         "<p>Gehen Sie bei der Verwaltung von Anmeldedaten mit Bedacht vor. Stellen Sie sicher, dass Fallback-Installationsdateien nach der Bereitstellung auf Produktionssystemen automatisch gelöscht oder gesperrt werden, um unbefugten Zugriff von außen zu verhindern.<\/p>"
     ],
     "user_list.php": [
-        "<h3>Hilfe zur Benutzerverwaltung und Zugriffskontrolle<\/h3>",
-        "<p>Über diesen Arbeitsbereich können Administratoren Systemprofile und Zugriffsrechte im gesamten Anwendungsökosystem überprüfen, ändern und verwalten.<\/p>",
-        "<ul><li><strong>Gateway-Schutz nur für Administratoren:<\/strong> Die Laufzeit-Engine führt vor der Darstellung von Elementen eine lokalisierte Sicherheitsprüfung durch (<em>_SESSION[&#x27;user_role&#x27;]<\/em>). Verfügt das aktive Profil nicht über die erforderlichen Administratorrechte, wird die Ausführung sofort durch eine Ausnahme beim Terminalzugriff unterbrochen.<\/li><\/ul>",
-        "<li><strong>Dynamische Rollenidentifizierung:<\/strong> Benutzerrollen werden direkt anhand von Datenbank-Arrays ausgewertet. Als <em>„Admin“<\/em> identifizierte Profile erhalten ein unverwechselbares, gut sichtbares Badge-Layout, während sekundäre Profile als Standardbenutzer gekennzeichnet werden.<\/li>",
-        "<li><strong>Logische Schutzmechanismen gegen unbeabsichtigte Selbstausschluss:<\/strong> Das aktive Benutzerprofil wird durch logische Bedingungen geschützt. Administratoren können ihre eigenen aktiven Konten weder löschen noch herabstufen, wodurch ein versehentlicher vollständiger Ausschluss von Verwaltungsrechten verhindert wird.<\/li>",
-        "<p>Überprüfen Sie die Benutzertabellen systematisch, um in Ihrem gesamten lokalen Betriebsnetzwerk genaue Nachweise zu führen.<\/p>"
+        "<h3>Hilfe zur Benutzerverwaltung<\/h3>",
+        "<p>Diese Seite listet alle Benutzerkonten und lässt Administratoren festlegen, wer Zugang zu TinyCash hat.<\/p>",
+        "<ul><li><strong>Rollen:<\/strong> Administratoren tragen ein eigenes Abzeichen. Die Rollen sind <em>Administrator<\/em> (voller Zugriff), <em>Benutzer<\/em> (tägliche Arbeit) und <em>Buchhalter<\/em> (beim Bearbeiten eines bestehenden Benutzers wählbar).<\/li><li><strong>Bearbeiten \/ Löschen:<\/strong> Mit den Zeilenaktionen ändern Sie die Angaben eines Benutzers oder entfernen sein Konto. Ihr eigenes Konto können Sie weder löschen noch herabstufen, damit Sie sich nicht aussperren.<\/li><li><strong>Neuer Benutzer:<\/strong> Klicken Sie auf <strong>Neuer Benutzer<\/strong>, um ein weiteres Konto anzulegen.<\/li><\/ul>",
+        "<p>Nur Administratoren sehen und nutzen diese Seite.<\/p>"
+    ],
+    "account_card.php": [
+        "<h3>Kontokarte<\/h3>",
+        "<p>Alle Buchungen auf einem Konto in chronologischer Reihenfolge mit einem laufenden Saldo.<\/p>",
+        "<ul><li><strong>Zeitraum:<\/strong> Buchungen vor dem Zeitraum werden in einer Eröffnungszeile summiert.<\/li><li><strong>Belege:<\/strong> Jede Zeile ist mit dem Beleg verlinkt, aus dem sie stammt.<\/li><\/ul>"
+    ],
+    "account_edit.php": [
+        "<h3>Konto erstellen\/bearbeiten Hilfe<\/h3>",
+        "<p>Dieses Formular erstellt ein neues Konto oder bearbeitet ein vorhandenes in Ihrem Kontenrahmen.<\/p>",
+        "<ul><li><strong>Konto-Nr.:<\/strong> Kann nach der Erstellung nicht geändert werden - es ist der dauerhafte Identifikator des Kontos, der im gesamten Hauptbuch verwendet wird.<\/li><li><strong>Kontoart:<\/strong> Bestimmt, wie sich das Konto in Berichten und Buchungen verhält: Einnahmen, Ausgaben, Bank\/Bargeld, MwSt, Vermögenswert, Verbindlichkeit oder Eigenkapital. Die Wahl des falschen Typs kann Ihre Berichte falsch klassifizieren.<\/li><li><strong>Standard Kontozuordnung:<\/strong> Optional können Sie dieses Konto einer standardisierten Referenzkategorie zuordnen, die für aggregierte Steuer\/statistische Berichterstattung verwendet wird.<\/li><li><strong>USt-IdNr. &amp; Satz:<\/strong> Fügen Sie einen MwSt-Code aus Ihren vorhandenen Codes hinzu (oder geben Sie einen neuen ein), um diesen MwSt-Satz automatisch auf Buchungen zu diesem Konto anzuwenden.<\/li><\/ul>",
+        "<p>Spezialkonten, die für automatische Buchungen verwendet werden (Bank, Schuldner, Verkäufe, MwSt), werden separat in den Unternehmenseinstellungen konfiguriert - deren Bearbeitung hier ändert nur ihren Namen\/Typ, nicht ihre spezielle Rolle.<\/p>"
+    ],
+    "account_manage.php": [
+        "<h3>Hauptbücher<\/h3>",
+        "<p>Mehrere Hauptbücher in einer Installation - jedes mit seiner eigenen Datenbank.<\/p>",
+        "<ul><li><strong>Erstellen:<\/strong> ein neues Demohauptbuch oder eine vorhandene Datenbank registrieren.<\/li><li><strong>Konvertieren:<\/strong> ein Demohauptbuch wird von Demodaten geleert und wird zu einem echten Hauptbuch.<\/li><li><strong>Deaktivieren:<\/strong> verbirgt ein Hauptbuch aus der Anmeldeliste; die zugehörige Datenbank bleibt erhalten.<\/li><\/ul>"
+    ],
+    "account_std_mapping.php": [
+        "<h3>Karte zu Standardkonten<\/h3>",
+        "<p>Verknüpfen Sie jedes Konto mit einem Konto des dänischen Standardkontenrahmens - verwendet für den SAF-T-Export.<\/p>",
+        "<ul><li><strong>Vorschläge:<\/strong> markierte Vorschläge werden nicht gespeichert, bis Sie auf Speichern drücken.<\/li><\/ul>"
+    ],
+    "aging_report.php": [
+        "<h3>Altersbericht<\/h3>",
+        "<p>Offene Forderungen und Verbindlichkeiten nach der Anzahl der Tage, die sie überfällig sind.<\/p>",
+        "<ul><li><strong>Debitoren:<\/strong> unbezahlte gebuchte Rechnungen.<\/li><li><strong>Kreditoren:<\/strong> unbezahlte gebuchte Ausgaben mit einem Fälligkeitsdatum.<\/li><\/ul>"
+    ],
+    "annual_report.php": [
+        "<h3>Hilfe zum Jahresbericht<\/h3>",
+        "<p>Diese Seite erstellt einen Entwurf des Jahresberichts (Bilanz, Gewinn- und Verlustrechnung und Anmerkungen) für ein ausgewähltes Geschäftsjahr in einem druckbaren A4-Layout mit PDF-Download.<\/p>",
+        "<ul><li><strong>Nur Entwurf:<\/strong> Dieses Dokument ist ein Entwurf und keine Einreichung. Offizielle Jahresberichte für Unternehmen müssen digital über XBRL über virk.dk eingereicht werden, nicht als PDF - verwenden Sie dies als Ausgangspunkt für diesen Prozess oder für Ihren Buchhalter.<\/li><li><strong>Hinweis zur Rechnungslegung:<\/strong> Eine Freitextnotiz, die Ihre Rechnungslegungsgrundsätze beschreibt, bearbeitbar und pro Installation gespeichert.<\/li><li><strong>Auswahl des Geschäftsjahres:<\/strong> Wählen Sie aus dem Dropdown-Menü, über welches Geschäftsjahr berichtet werden soll - es sind nur Jahre verfügbar, die unter Close Fiscal Year registriert sind.<\/li><\/ul>",
+        "<p>Gerichtet an Regnskabsklasse B (kleine Unternehmen) - die Managementbewertung ist absichtlich weggelassen, da sie für diese Klasse ausgenommen ist.<\/p>"
+    ],
+    "audit_log.php": [
+        "<h3>Audit-Protokoll Hilfe<\/h3>",
+        "<p>Diese Seite zeigt eine schreibgeschützte Aufzeichnung sensibler Aktionen - Stornierungen, Löschungen und Buchungen - im System: wer es getan hat, wann und genau was geändert wurde.<\/p>",
+        "<ul><li><strong>Filter:<\/strong> Verengen Sie die Liste nach Aktion, Tabelle, Benutzer oder Datumsbereich - kombinieren Sie so viele wie nötig.<\/li><li><strong>Details:<\/strong> Fahren Sie mit der Maus über den unterstrichenen Text in der Spalte Details, um die vollständigen Vorher-\/Nachher-Werte zu sehen, wie sie zum Zeitpunkt aufgezeichnet wurden.<\/li><li><strong>Nicht alles wird protokolliert:<\/strong> Nur bestimmte sensible Aktionen werden in dieses Protokoll geschrieben (z. B. Stornierung einer Ausgabe, Buchung einer Rechnung, Löschen eines Buchungssatzes) - es ist kein vollständiges Aktivitätsprotokoll jedes Klicks.<\/li><\/ul>",
+        "<p>Nur Administratoren können diese Seite sehen, da die Einträge Details aus den Aufzeichnungen anderer Benutzer enthalten können.<\/p>"
+    ],
+    "balance_sheet.php": [
+        "<h3>Hilfe zur Bilanz<\/h3>",
+        "<p>Dies zeigt eine Momentaufnahme Ihrer Vermögenswerte, Verbindlichkeiten und Eigenkapital zu einem gewählten Datum, das direkt aus Ihrer Buchhaltung berechnet wird.<\/p>",
+        "<ul><li><strong>Status zum:<\/strong> Wählen Sie ein beliebiges Datum - die Bilanz wird für diesen genauen Zeitpunkt neu berechnet.<\/li><li><strong>Bilanzprüfung:<\/strong> Eine grüne Nachricht bestätigt, dass Vermögen gleich Verbindlichkeiten + Eigenkapital sind. Eine rote Warnung bedeutet, dass etwas außerhalb der normalen Flüsse gebucht wurde und untersucht werden muss.<\/li><li><strong>Nur Entwurf:<\/strong> Wie der Jahresbericht ist dies ein Entwurf zur internen Überprüfung oder für Ihren Buchhalter - nicht geeignet für die direkte Einreichung.<\/li><\/ul>",
+        "<p>Nutzen Sie dies, um die Gesundheit Ihrer Buchhaltung zu jedem Zeitpunkt im Jahr zu überprüfen, nicht nur am Jahresende.<\/p>",
+        "<p><strong>Wichtige Finanzkennzahlen:<\/strong> die Solvenzquote (Eigenkapital \/ Gesam_assets) und eine vereinfachte Liquiditätsquote ((Bank + Forderungen) \/ Verbindlichkeiten). Die Liquiditätsquote verwendet nur die konfigurierten Bank-, Schuldner- und Gläubigerkonten - der Kontenrahmen unterscheidet nicht zwischen kurzfristigen und langfristigen Posten.<\/p>"
+    ],
+    "bank_balance_check.php": [
+        "<h3>Bankguthabenprüfung<\/h3>",
+        "<p>Vergleichen Sie das Bankkonto in den Büchern mit dem Saldo auf dem Kontoauszug zu einem bestimmten Datum.<\/p>",
+        "<ul><li><strong>Eingeben:<\/strong> den Saldo aus dem Kontoauszug und das Datum.<\/li><li><strong>Unterschied:<\/strong> nicht abgestimmte Bankzeilen oder Buchungen außerhalb der Bankflüsse.<\/li><\/ul>",
+        "<p><strong>Reconciliation speichern:<\/strong> zeichnet auf, dass das Konto an diesem Datum abgestimmt wurde, mit dem Buchungssaldo, dem Auszugssaldo, dem Unterschied und Ihrer Notiz. Eine gespeicherte Abstimmung ist dauerhaft - sie kann nicht bearbeitet oder gelöscht werden - und die neuesten werden in der untenstehenden Historie angezeigt.<\/p>"
+    ],
+    "bank_integration.php": [
+        "<p><strong>Bankintegration (PSD2):<\/strong> Verbindet TinyCash direkt mit Ihrer Bank über Enable Banking (Open Banking) - eine Alternative zum manuellen Export und Import einer CSV-Datei. Erfordert ein Enable Banking-Konto und API-Schlüssel, die in inc\/data\/env.ini konfiguriert sind. (GoCardless, das hier zuvor verwendet wurde, hat im Juli 2025 keine neuen Anmeldungen mehr akzeptiert.)<\/p>",
+        "<p>Die Verbindung zu einer Bank leitet Sie zur eigenen Anmeldeseite Ihrer Bank weiter, um die Zustimmung zu geben - TinyCash sieht niemals Ihr Online-Banking-Passwort, sondern nur die schreibgeschützten Konto-\/Transaktionsdaten, sobald Sie dies genehmigen.<\/p>",
+        "<p><strong>Jetzt synchronisieren<\/strong> ruft aktuelle Transaktionen ab und fügt sie in dieselbe Warteschlange ein, die auch beim CSV-Import verwendet wird - öffnen Sie danach <strong>Bankabstimmung<\/strong>, um sie abzugleichen und zu posten, genau wie bei einem manuellen Import.<\/p>",
+        "<p>Der Zugriff wird von Ihrer Bank für einen begrenzten Zeitraum gewährt - wenn dieser abläuft, wird die Verbindung als \"Abgelaufen\" angezeigt und muss erneut verbunden werden.<\/p>",
+        "<p><strong>Hinweis:<\/strong> Die Preisinformationen von Enable Banking für die tatsächliche Produktionsnutzung sind nicht veröffentlicht und erfordern die Kontaktaufnahme mit ihrem Vertriebsteam - eine Anwendung und eine Sandbox können ohne ein Verkaufsgespräch erstellt werden, sodass Sie den Verbindungsablauf testen können, bevor Sie sich verpflichten.<\/p>"
+    ],
+    "bank_rules.php": [
+        "<h3>Bankregeln<\/h3>",
+        "<p>\"Wenn der Text X enthält, auf das Konto Y buchen\" - automatisch in der Bankabstimmung vorgeschlagen.<\/p>",
+        "<ul><li><strong>Erstellen:<\/strong> hier oder mit \"Diese Regel merken\", wenn Sie eine Bankzeile abstimmen.<\/li><li><strong>Aufräumen:<\/strong> löschen Sie Regeln, die Sie nicht mehr benötigen.<\/li><\/ul>"
+    ],
+    "budget_edit.php": [
+        "<h3>Kontenbudget<\/h3>",
+        "<p>Ein jährlicher Budgetbetrag pro Einkommen und Ausgaben-Konto.<\/p>",
+        "<ul><li><strong>Vergleich:<\/strong> die Ertragsrechnung zeigt Budget und Abweichung für dasselbe Jahr.<\/li><li><strong>Leeres Feld:<\/strong> kein Budget für das Konto (nicht dasselbe wie 0).<\/li><\/ul>"
+    ],
+    "chart_import.php": [
+        "<h3>Kontenplan importieren<\/h3>",
+        "<p>Importieren Sie Konten aus einer Exceldatei (.xlsx) oder einer CSV-Datei, die Sie selbst heruntergeladen haben - zum Beispiel den BAS-Kontenplan (Schweden) oder NS 4102 (Norwegen).<\/p>",
+        "<ul><li><strong>Schritt 1 - Vorschau:<\/strong> Laden Sie die Datei hoch und sehen Sie sich ihre Konten an, den Kontotyp, den TinyCash für jedes ableitet, und welche Kontonummern bereits existieren.<\/li><li><strong>Schritt 2 - erstellen:<\/strong> Die neuen Konten werden erstellt. Bestehende Konten werden niemals geändert.<\/li><li><strong>Kontotypen:<\/strong> Wenn die Datei keine Typ-Spalte hat und das Länderpaket die Kontenklassen nicht kennt, werden die Konten als Aufwandskonten importiert - überprüfen Sie die Typen anschließend im Kontenplan.<\/li><\/ul>"
+    ],
+    "chart_switch.php": [
+        "<h3>Wechsel zum Standardkontenrahmen<\/h3>",
+        "<p>Ersetzen Sie Ihre Konten durch Standardkonten ab einem bestimmten Datum. Buchen Einträge werden niemals verschoben.<\/p>",
+        "<ul><li><strong>Ersetzungen:<\/strong> Jedes Ihrer Konten erhält ein vorgeschlagenes Standardkonto (Rolle, SAF-T-Zuordnung oder Name) - ändern Sie es in der Liste oder belassen Sie das Konto.<\/li><li><strong>Konflikte:<\/strong> Ein Konto von Ihnen mit einer Standardnummer: verschieben Sie es (keine Buchungen), lassen Sie es das Standardkonto werden (gleiche Art), importieren Sie das Standardkonto unter einer freien Nummer oder tun Sie nichts.<\/li><li><strong>Der Plan:<\/strong> \"Plan anzeigen\" listet die Salden auf, die mit einem Beleg am Wechseltermin übertragen werden - nichts wird gebucht, bevor Sie bestätigen.<\/li><li><strong>Danach:<\/strong> Einstellungen, Mehrwertsteuercodes, Produkte, Bankenregeln, Webshops, Anlagevermögen, Budgets und Entwürfe verweisen auf die Ersetzungen; die alten Konten sind deaktiviert und behalten ihre Historie.<\/li><\/ul>",
+        "<p>Wählen Sie den ersten Tag eines Geschäftsjahres nach dem Jahresabschluss, damit das Jahr nicht zwischen alten und neuen Konten aufgeteilt wird.<\/p>"
+    ],
+    "company_settings.php": [
+        "<h3>Hilfe zu Unternehmenseinstellungen<\/h3>",
+        "<p>Ihr Unternehmensprofil, Bankdetails, Buchungskonten und systemweite Optionen. Nur ein Administrator kann diese ändern.<\/p>",
+        "<ul><li><strong>Unternehmensdetails:<\/strong> Name, Adresse, Unternehmens-ID und Kontaktinformationen - verwendet auf Rechnungen, Angeboten und dem Jahresbericht. Mit der Unternehmensregistersperre (Dänemark) können Name und Adresse nur über die offizielle Abfrage aktualisiert werden.<\/li><li><strong>Logo:<\/strong> wird oben auf Rechnungen und Angeboten angezeigt.<\/li><li><strong>Bankdetails:<\/strong> Kontonummer \/ IBAN und Zahlungsreferenz, die auf Rechnungen angezeigt werden, damit Kunden Sie bezahlen können.<\/li><li><strong>Land und Währung:<\/strong> Das Länderpaket bestimmt die Mehrwertsteuersätze, die Mehrwertsteuererklärung, das Datums- und Nummernformat sowie die elektronische Rechnungsstellung. Die Basiswährung kann nicht geändert werden, sobald Buchungen vorliegen.<\/li><li><strong>Automatische Buchung:<\/strong> die Konten, auf die TinyCash selbst buchst. Bank, Debitoren, Kreditoren, Umsatzsteuer und Vorsteuer müssen sechs verschiedene Konten sein - beispielsweise würde ein Konto sowohl für Umsatzsteuer als auch für Vorsteuer die zu zahlende Mehrwertsteuer verdoppeln.<\/li><li><strong>Sperrdatum:<\/strong> Nichts kann an oder vor diesem Datum gebucht werden. Es kann nicht vor dem Ende eines geschlossenen Geschäftsjahres zurückgesetzt werden.<\/li><li><strong>Programm - Moduleinstellungen:<\/strong> das Modul für Fremdwährungen und das Projektmodul ein- oder ausschalten.<\/li><li><strong>SAF-T:<\/strong> exportieren Sie Ihre Buchhaltung als SAF-T-Datei oder laden Sie eine SAF-T-Datei aus einem anderen System als schreibgeschützte Übersicht hoch.<\/li><\/ul>",
+        "<p>Überprüfen Sie Ihre Änderungen, bevor Sie speichern - sie betreffen Rechnungen, Berichte und alle automatischen Buchungen.<\/p>"
+    ],
+    "customer_statements.php": [
+        "<h3>Kundenabrechnungen<\/h3>",
+        "<p>Versenden Sie eine Kontoabrechnung an alle Kunden mit einem offenen Saldo in einem Rutsch.<\/p>",
+        "<ul><li><strong>Auswählen:<\/strong> Wählen Sie die Kunden aus - einer ohne E-Mail-Adresse wird angezeigt, kann aber nicht angesprochen werden.<\/li><li><strong>Protokoll:<\/strong> Jede E-Mail wird im E-Mail-Protokoll erfasst.<\/li><\/ul>"
+    ],
+    "entry_balance_check.php": [
+        "<h3>Gutschein-Bilanzprüfung<\/h3>",
+        "<p>Überprüft, dass jeder einzelne Gutschein auf null ausgeglichen ist.<\/p>",
+        "<ul><li><strong>Unausgeglichene Gutscheine:<\/strong> aufgeführt mit ihrer Differenz - zwei Fehler können sich ansonsten in den Gesamtsummen gegenseitig verbergen.<\/li><li><strong>Fehlende Konten:<\/strong> Buchungen auf Konten, die nicht im Kontenplan enthalten sind, werden ebenfalls angezeigt.<\/li><\/ul>"
+    ],
+    "eu_sales_list.php": [
+        "<h3>EU-Verkaufsliste<\/h3>",
+        "<p>Verkäufe ohne MwSt. an Unternehmen in anderen EU-Ländern, aufgeschlüsselt nach Käufer-USt-IdNr., unterteilt in Waren und Dienstleistungen, für einen Monat oder ein Quartal. Der Name der Liste folgt Ihrem Länderpaket (Dänemark: \"EU-salg uden moms\", Schweden: periodisk sammanställning, Finnland: yhteenvetoilmoitus).<\/p>",
+        "<ul><li><strong>Fehlende USt-IdNr.:<\/strong> Rechnungen an EU-Kunden ohne USt-IdNr. werden separat aufgeführt - fügen Sie die USt-IdNr. auf der Kundendatenkarte hinzu.<\/li><li><strong>Überprüfung gegen die USt-Erklärung:<\/strong> Die Liste wird mit den entsprechenden Feldern in der USt-Erklärung verglichen, sodass ein Posting auf einem EU-Konto ohne Rechnung gefunden wird.<\/li><li><strong>CSV:<\/strong> Die CSV-Datei ist ein Arbeitsblatt für Sie - nicht das Upload-Format der Steuerbehörde.<\/li><\/ul>"
+    ],
+    "fixed_asset_edit.php": [
+        "<h3>Sachanlage<\/h3>",
+        "<p>Registrieren Sie einen Vermögenswert - die Anschaffung wird sofort gebucht (Vermögenskonto gegen Bank).<\/p>",
+        "<ul><li><strong>Gesperrt:<\/strong> einmal gebucht, können die Finanzfelder nicht geändert werden - werfen Sie den Vermögenswert ab und registrieren Sie ihn erneut.<\/li><\/ul>"
+    ],
+    "fixed_asset_list.php": [
+        "<h3>Anlagevermögen<\/h3>",
+        "<p>Das Anlageverzeichnis: Kosten, kumulierte Abschreibungen und Buchwert.<\/p>",
+        "<ul><li><strong>Abschreibunglauf:<\/strong> bucht die bis heute fälligen Abschreibungen für alle aktiven Vermögenswerte auf einmal.<\/li><\/ul>"
+    ],
+    "ioss_report.php": [
+        "<h3>IOSS Rückgabe<\/h3>",
+        "<p>Die monatliche IOSS-Rückgabe (das Importprogramm): Distanzverkäufe von Waren, die aus einem Land außerhalb der EU an Verbraucher in der EU versendet werden, nach Zielland und Mehrwertsteuersatz, in Ihrer eigenen Währung und in EUR (EZB-Kurs am letzten Tag des Monats).<\/p>",
+        "<ul><li><strong>Frist:<\/strong> im IOSS-Portal bis Ende des folgenden Monats eingereicht und bezahlt. Ein Monat ohne Verkäufe muss dennoch eingereicht werden (eine Nullrückgabe).<\/li><li><strong>Überprüfung:<\/strong> die Mehrwertsteuer wird pro Rechnung aus dem Nettobetrag und dem Satz berechnet. Vergleichen Sie den Gesamtsumme mit dem Saldo des IOSS-MWST-Kontos.<\/li><li><strong>Korrekturen:<\/strong> Gutschriften für Rechnungen eines früheren Monats werden als Korrekturen dieses Monats angezeigt.<\/li><\/ul>"
+    ],
+    "login_history.php": [
+        "<h3>Login-Verlauf<\/h3>",
+        "<p>Alle Anmeldeversuche - erfolgreich und fehlgeschlagen.<\/p>",
+        "<ul><li><strong>Fehlgeschlagene Versuche:<\/strong> Viele Fehlversuche hintereinander können bedeuten, dass jemand ein Passwort errät.<\/li><\/ul>"
+    ],
+    "mail_log.php": [
+        "<h3>Mailprotokoll<\/h3>",
+        "<p>Jede E-Mail, die TinyCash gesendet hat - Rechnungen, Erinnerungen, Abrechnungen, Nachverfolgungen.<\/p>",
+        "<ul><li><strong>Filter:<\/strong> nach Typ, Empfänger und Zeitraum.<\/li><\/ul>"
+    ],
+    "menu_visibility.php": [
+        "<p><strong>Menüansicht:<\/strong> Eine vollständige Liste aller Menüelemente mit einem Kontrollkästchen pro Benutzerlevel (1 Anfänger, 2 Erfahrener, 3 Entwickler), das steuert, ob es im Menü für dieses Level angezeigt wird.<\/p>",
+        "<p><strong>Dies ist ein Entwirrungswerkzeug, kein Zugangskontrollwerkzeug.<\/strong> Das Ausblenden eines Elements hier entfernt es nur aus dem Menü - es verhindert nicht, dass jemand die Adresse der Seite direkt eingibt, es sei denn, die Seite selbst hat auch ihre eigenen Zugangsrestriktionen für dieses Level. Verwenden Sie es, um das Menü einfach für Anfänger zu halten, nicht um sensible Seiten zu schützen.<\/p>",
+        "<p>Elemente ohne gespeicherte Zeile verwenden die ursprünglichen integrierten Vorgaben (vorab ausgefüllt angezeigt). <strong>Alle auf Standard zurücksetzen<\/strong> löscht jede gespeicherte Einstellung und gibt die integrierten Vorgaben zurück.<\/p>"
+    ],
+    "oss_report.php": [
+        "<h3>EU-OSS Rückgabe<\/h3>",
+        "<p>Die vierteljährliche EU-OSS Rückgabe (das EU-System): Verkäufe an Privatkunden in anderen EU-Ländern, nach Land und Mehrwertsteuersatz, mit dem Umsatz und der Mehrwertsteuer in Ihrer eigenen Währung und in EUR (ECB-Kurs am letzten Tag des Quartals, wie es die OSS-Regeln vorschreiben).<\/p>",
+        "<ul><li><strong>Standardzeitraum:<\/strong> das letzte abgeschlossene Quartal - das, das jetzt eingereicht werden muss.<\/li><li><strong>Schwelle (10.000 EUR):<\/strong> zeigt Ihre EU-Distanzverkäufe in diesem Jahr im Vergleich zur Schwelle. Kunden ohne Land zählen als inländisch.<\/li><li><strong>Überprüfen:<\/strong> vergleichen Sie die gesamte Mehrwertsteuer mit dem Saldo des OSS-Mehrwertsteuerkontos. Korrekturen vorheriger Quartale werden separat angezeigt.<\/li><\/ul>"
+    ],
+    "picking_list.php": [
+        "<h3>Packliste<\/h3>",
+        "<p>Ein internes Dokument für das Lager. Wählen Sie die Bestellungen - Entwurfsrechnungen, akzeptierte Angebote und Rechnungen, die in den letzten 14 Tagen gesendet wurden.<\/p>",
+        "<ul><li><strong>Kommissionierliste:<\/strong> alle Produkte der gewählten Bestellungen in einer Liste, sortiert nach Kategorie und Produktnummer, sodass das Lager einmal durchlaufen wird - mit Bestand und Fehlbeständen.<\/li><li><strong>Fehlend:<\/strong> was die nicht gebuchten Bestellungen über den Bestand hinaus benötigen. Gebuchte Rechnungen wurden bereits vom Bestand abgezogen.<\/li><li><strong>Packlisten:<\/strong> eine pro Bestellung, jede auf ihrer eigenen Seite beim Drucken.<\/li><\/ul>"
+    ],
+    "project_edit.php": [
+        "<h3>Projekt erstellen\/bearbeiten Hilfe<\/h3>",
+        "<p>Dieses Formular erstellt ein neues Projekt oder bearbeitet ein bestehendes.<\/p>",
+        "<ul><li><strong>Projektcode:<\/strong> Ein erforderlicher, eindeutiger Identifikator für das Projekt - wird verwendet, um Ausgaben und Rechnungen damit zu kennzeichnen.<\/li><li><strong>Kunde:<\/strong> Optional das Projekt mit einem bestimmten Kunden verknüpfen.<\/li><li><strong>Start\/Enddatum:<\/strong> Optionale Daten, die in Berichten und der Projektübersicht angezeigt werden.<\/li><li><strong>Rechnungskonzept:<\/strong> Ein vorgeschlagener Rechnungstext, den Sie bei der Abrechnung dieses Projekts wiederverwenden können.<\/li><li><strong>Projektmodul-Umschaltung:<\/strong> Eine separate Karte oben ermöglicht es Ihnen, das gesamte Projektmodul zu aktivieren oder zu deaktivieren, was steuert, ob das Feld Projektcode auf Ausgaben- und Rechnungsformularen angezeigt wird.<\/li><\/ul>",
+        "<p>Das Löschen eines Projekts kann nicht rückgängig gemacht werden - es löscht keine verknüpften Ausgaben oder Rechnungen, sondern nur den Projektverlauf selbst.<\/p>"
+    ],
+    "quote_edit.php": [
+        "<h3>Quote bearbeiten<\/h3>",
+        "<p>Zeilen, Preise und Gültigkeit eines Angebots - nur ein Entwurf kann bearbeitet werden.<\/p>",
+        "<ul><li><strong>Zeilen:<\/strong> der gleiche Produktwähler und die Mehrwertsteuerbehandlung wie bei Rechnungen.<\/li><li><strong>Gültigkeit:<\/strong> das Datum bis zu dem das Angebot bindend ist.<\/li><\/ul>"
+    ],
+    "quote_followup.php": [
+        "<h3>Angebotsnachverfolgung<\/h3>",
+        "<p>Gesendete Angebote, die entweder abgelaufen sind oder bald ohne Antwort ablaufen.<\/p>",
+        "<ul><li><strong>Versenden:<\/strong> Eine Nachverfolgungs-E-Mail an einen oder mehrere Kunden - höchstens eines pro Angebot und Tag.<\/li><\/ul>"
+    ],
+    "quote_list.php": [
+        "<h3> Angebote <\/h3>",
+        "<p> Alle Angebote mit dem Status: Entwurf, gesendet, akzeptiert, abgelehnt, umgewandelt. <\/p>",
+        "<ul><li><strong> Abgelaufen: <\/strong> Ein gesendetes Angebot, das nach seinem Gültigkeitsdatum abläuft, wird markiert - verlängern Sie es, bevor es akzeptiert werden kann. <\/li><li><strong> Umwandeln: <\/strong> Ein akzeptiertes Angebot wird zu einer Entwurf-Rechnung mit denselben Positionen. <\/li><\/ul>"
+    ],
+    "recurring_expense_edit.php": [
+        "<h3>Vorlagen für wiederkehrende Ausgaben<\/h3>",
+        "<p>Lieferant, Konto, Betrag, Intervall und das nächste Datum einer wiederkehrenden Ausgabe.<\/p>",
+        "<ul><li><strong>Nächstes Datum:<\/strong> das Datum, an dem die nächste Lastschrift erfolgt.<\/li><li><strong>Betrag:<\/strong> der Bruttobetrag inkl. MwSt., wie auf dem Beleg angegeben.<\/li><\/ul>"
+    ],
+    "recurring_expenses.php": [
+        "<h3>Wiederkehrende Ausgaben<\/h3>",
+        "<p>Vorlagen für Ausgaben, die wiederkommen - Miete, Abonnements, Versicherungen.<\/p>",
+        "<ul><li><strong>Generierung:<\/strong> Wenn eine Vorlage fällig ist, erstellt TinyCash eine UNPOSTED-Ausgabe (Entwurf) - Sie überprüfen sie, fügen den Beleg hinzu und speichern sie, um sie zu verbuchen.<\/li><li><strong>Aktionen:<\/strong> pausieren \/ fortsetzen, einen Zeitraum überspringen, jetzt generieren, eine Vorlage bearbeiten oder löschen.<\/li><\/ul>"
+    ],
+    "recurring_invoice_edit.php": [
+        "<p><strong>Wiederkehrende Rechnungs-Vorlage:<\/strong> Legen Sie den Kunden, das Wiederholungsintervall und das nächste Ausführungsdatum fest, sowie die Rechnungszeilen, die in jeden generierten Entwurf kopiert werden.<\/p>",
+        "<p><strong>Zahlungstage<\/strong> werden automatisch aus den Zahlungskonditionen des Kunden ausgefüllt, wenn Sie diese auswählen, können jedoch nur für diese Vorlage geändert werden. Fremdwährung wird für wiederkehrende Rechnungen nicht unterstützt - generierte Entwürfe sind immer in DKK.<\/p>"
+    ],
+    "recurring_invoices.php": [
+        "<p><strong>Wiederkehrende Rechnungen:<\/strong> Vorlagen für Rechnungen, die automatisch wiederholt werden - z. B. monatliche Miete, ein Abonnement oder eine feste Pauschale. Jede Vorlage hat einen Kunden, ein Wiederholungsintervall (monatlich\/vierteljährlich\/jährlich) und eigene Rechnungszeilen.<\/p>",
+        "<p>Eine neue <strong>Entwurf<\/strong> Rechnung wird automatisch erstellt, sobald das geplante Datum erreicht ist - sie wird auf jeder Seite überprüft, die Sie besuchen, während Sie angemeldet sind (es gibt keinen echten Hintergrundzeitplaner bei typischen Webhosting-Diensten). Der Entwurf wird nie automatisch gepostet; Sie überprüfen und posten ihn dennoch selbst, genau wie jede manuell erstellte Rechnung.<\/p>",
+        "<p>Verwenden Sie <strong>Jetzt Generieren<\/strong>, um die nächste Rechnung sofort zu erstellen, ohne auf das geplante Datum zu warten. Verwenden Sie <strong>Pause<\/strong>, um eine Vorlage vorübergehend daran zu hindern, Rechnungen zu generieren, ohne sie zu löschen.<\/p>"
+    ],
+    "reminders.php": [
+        "<h3>Hilfebereich für Zahlungserinnerungen<\/h3>",
+        "<p>Diese Seite listet die versendeten Rechnungen (Status \"gesendet\"), deren Fälligkeitsdatum überschritten ist und die noch nicht als bezahlt markiert wurden.<\/p>",
+        "<ul><li><strong>Überfällige Tage:<\/strong> In orange dargestellt nach 7 Tagen und in rot nach 14 - ein schneller visueller Eindruck, wie dringend jede einzelne ist.<\/li><li><strong>Erinnerung senden:<\/strong> Sendet eine E-Mail direkt an den Kunden unter Verwendung der Rechnungs-Kontaktadresse, mit dem Betrag, dem Fälligkeitsdatum und den überfälligen Tagen automatisch ausgefüllt.<\/li><li><strong>Letzte Erinnerung:<\/strong> Zeigt an, wann eine Erinnerung zuletzt für diese Rechnung gesendet wurde und wie oft - so können Sie auf einen Blick sehen, wer bereits erinnert wurde.<\/li><\/ul>",
+        "<p>Nur Rechnungen mit einem tatsächlichen Fälligkeitsdatum und dem Status \"gesendet\" werden hier angezeigt - Entwürfe und bereits bezahlte Rechnungen sind automatisch ausgeschlossen.<\/p>"
+    ],
+    "run_migrate.php": [
+        "<p><strong>Datenbankmigration:<\/strong> Listet jedes bekannte Datenbankmigrationsskript auf und prüft live, ob jedes bereits auf diese spezifische Installation angewendet wurde - \"Angewendet\" oder \"Ausstehend\".<\/p>",
+        "<p>Alle Migrationen sind idempotent (sicher mehr als einmal auszuführen - eine Migration, die bereits ausgeführt wurde, wird einfach \"existiert bereits\" melden und nichts tun). Ein Klick auf \"Jetzt ausführen\" \/ \"Erneut ausführen\" öffnet das individuelle Migrationsskript in einem neuen Tab; laden Sie diese Seite danach neu, um die Statusaktualisierung zu sehen.<\/p>",
+        "<p>Diese Seite führt nicht alles auf einmal mit einem Klick aus - jedes Migrationsskript hat seine eigene unabhängige Ergebnis-Seite, sodass Sie genau sehen können, was bei jedem einzelnen passiert ist, anstatt ein kombiniertes, schwerer lesbares Protokoll.<\/p>"
+    ],
+    "saft_import.php": [
+        "<h3>SAF-T-Import<\/h3>",
+        "<p>Lesen Sie eine SAF-T-Datei aus einem anderen System und durchsuchen Sie sie - Datenportabilität.<\/p>",
+        "<ul><li><strong>Nur lesen:<\/strong> Die Datei wird angezeigt und archiviert; sie wird nicht in Ihre Buchhaltung verbucht.<\/li><\/ul>"
+    ],
+    "saft_no_mapping.php": [
+        "<h3>SAF-T-Zuordnung (Norwegen)<\/h3>",
+        "<p>Im norwegischen SAF-T-Dateiformat muss jedes Konto einen Code aus der Geschäftsspezifikation (næringsspesifikasjon) haben.<\/p>",
+        "<ul><li><strong>Vorschlag:<\/strong> Jedes Konto erhält einen vorgeschlagenen Code - die Kontonummer selbst, den nächstgelegenen Code oder den Standard für den Kontotyp.<\/li><li><strong>Ihre Wahl:<\/strong> Nur Entscheidungen, die von dem Vorschlag abweichen, werden gespeichert, sodass ein besserer Vorschlag später (zum Beispiel nach einer Neunummerierung) weiterhin für den Rest gilt.<\/li><\/ul>"
+    ],
+    "search.php": [
+        "<h3>Suche<\/h3>",
+        "<p>Durchsuchen Sie Kunden, Rechnungen, Ausgaben, Lieferanten, Produkte, Angebote, Anlagevermögen und Zeiteinträge.<\/p>",
+        "<ul><li><strong>Mindestens 2 Zeichen:<\/strong> jedes Ergebnis verlinkt direkt auf den Datensatz.<\/li><\/ul>"
+    ],
+    "segregation_audit.php": [
+        "<h3>Trennung von Aufgaben<\/h3>",
+        "<p>Zeigt, wer jede Ausgabe und Rechnung erstellt und veröffentlicht hat - und wo es sich um die gleiche Person handelte.<\/p>",
+        "<ul><li><strong>Nur lesen:<\/strong> ein Kontrollbericht; er blockiert nichts.<\/li><li><strong>Gleicher Benutzer:<\/strong> ein rotes Zeichen, wo eine Person beides gemacht hat - das Vier-Augen-Prinzip wurde nicht angewendet.<\/li><\/ul>"
+    ],
+    "sequence_check.php": [
+        "<h3>Sequenzprüfung<\/h3>",
+        "<p>Überprüft, dass Gutscheinnummern und Rechnungsnummern eine ununterbrochene Serie bilden.<\/p>",
+        "<ul><li><strong>Lücken:<\/strong> eine fehlende Nummer wird aufgelistet - das erste, wonach ein Prüfer sucht.<\/li><li><strong>Nur lesen:<\/strong> nichts wird geändert.<\/li><\/ul>"
+    ],
+    "shop_connections.php": [
+        "<h3>Webshops<\/h3>",
+        "<p>Verbinden Sie einen Webshop und wählen Sie aus, was seine Bestellungen in TinyCash werden.<\/p>",
+        "<ul><li><strong>Plattformen:<\/strong> TinyCash JSON (API-Schlüssel), WooCommerce und Shopify (eigene signierte Webhooks), PrestaShop (TinyCash holt die Bestellungen ab - Button- oder Cron-Adresse).<\/li><li><strong>Buchungsmodell:<\/strong> A: eine Rechnung pro Bestellung (Entwurf oder gebucht und bezahlt). B: die Verkäufe eines Tages werden als ein Eintrag gebucht - die Belege des Shops sind die Gutscheine.<\/li><li><strong>Verrechnungskonto:<\/strong> bezahlte Bestellungen werden hier verbucht; die Auszahlung vom Zahlungsanbieter wird damit in der Bankabstimmung mit der Gebühr abgeglichen.<\/li><li><strong>Einrichtung:<\/strong> Die Schaltfläche „Einrichtung“ zeigt die Adresse und das Geheimnis, die in den Shop eingegeben werden sollen.<\/li><\/ul>",
+        "<p>Nur bezahlte Bestellungen werden gebucht. Eine Rückerstattung von Shopify wird zu einer Gutschrift; von anderen Plattformen erstellen Sie die Gutschrift in TinyCash.<\/p>"
+    ],
+    "stock_count.php": [
+        "<h3>Bestandszählung<\/h3>",
+        "<p>Geben Sie die gezählte Menge für die Produkte ein, die Sie gezählt haben. Ein leeres Feld bleibt unverändert - nur Unterschiede werden angepasst und als Bestandsbewegungen protokolliert.<\/p>",
+        "<ul><li><strong>Zähltermin:<\/strong> Eine Zählung kann rückdatiert werden; sie wird mit dem Bestand an diesem Datum verglichen (Verkäufe und Eingänge seitdem werden berücksichtigt).<\/li><li><strong>Inventarwert buchen:<\/strong> optional (Administrator): Das Bestandskonto wird zum Zeitpunkt der Zählung auf Bestand x Einkaufspreis gesetzt, gegenüber dem Bestandsanpassungskonto - typischerweise zum Jahresende, damit der Bestand in der Bilanz erscheint.<\/li><li><strong>Bereits gebuchter späterer Wert:<\/strong> Ein Wert kann nicht vor einem bereits für ein späteres Datum gebuchten Inventarwert gebucht werden - buchen Sie es stattdessen zum späteren Datum.<\/li><\/ul>"
+    ],
+    "stock_receipt.php": [
+        "<h3>Warenannahme<\/h3>",
+        "<p>Waren, die im Lager ankommen: der Lagerbestand wird gezählt und der Kostenpreis wird aktualisiert. Jede Zeile wird als Lagerbewegung protokolliert.<\/p>",
+        "<ul><li><strong>Kostenpreis:<\/strong> gewichteter Durchschnitt, letzter Preis oder unverändert. Eine Zeile ohne Einkaufspreis lässt den Kostenpreis unverändert.<\/li><li><strong>Einkaufsrechnung:<\/strong> die Lieferantenrechnung wie gewohnt als Aufwand buchen - der Empfang bewegt nur Mengen und Kostenpreise.<\/li><li><strong>Lieferant und Referenz:<\/strong> optional - wird in der Bestandsgeschichte des Produkts angezeigt.<\/li><\/ul>"
+    ],
+    "subledger_reconciliation.php": [
+        "<h3>Sub-Ledger-Abstimmung<\/h3>",
+        "<p>Überprüft, ob die offenen Rechnungen mit dem Debitorenkonto und die unbezahlten Aufwendungen mit dem Kreditorenkonto übereinstimmen.<\/p>",
+        "<ul><li><strong>Abgestimmt:<\/strong> grün, wenn das Sub-Ledger und das Kontrollkonto übereinstimmen.<\/li><li><strong>Differenz:<\/strong> normalerweise eine Buchung direkt auf dem Kontrollkonto - siehe das Kontokarten.<\/li><\/ul>"
+    ],
+    "supplier_edit.php": [
+        "<h3>Lieferant<\/h3>",
+        "<p>Name, CVR, Kontakt- und Bankdaten eines Lieferanten.<\/p>",
+        "<ul><li><strong>Bankdaten:<\/strong> werden für den Zahlungsexport des Lieferanten verwendet.<\/li><\/ul>"
+    ],
+    "supplier_list.php": [
+        "<h3>Lieferanten<\/h3>",
+        "<p>Das Lieferantenverzeichnis mit dem geschuldeten Betrag an jeden.<\/p>",
+        "<ul><li><strong>Geschuldet:<\/strong> erfasste, nicht stornierte Ausgaben, die nicht als bezahlt markiert sind.<\/li><li><strong>Auszug:<\/strong> einen Lieferantenauszug aus der Liste öffnen.<\/li><\/ul>"
+    ],
+    "time_list.php": [
+        "<h3>Zeitverfolgung<\/h3>",
+        "<p>Stunden pro Projekt - abrechenbar oder nicht - und Rechnungsstellung der nicht abgerechneten Stunden.<\/p>",
+        "<ul><li><strong>Rechnungsstunden:<\/strong> erstellt einen Entwurf der Rechnung mit einer Zeile pro nicht abgerechneter Eintragung des Projekts.<\/li><li><strong>Gesperrt:<\/strong> Eine in Rechnung gestellte Eintragung kann nicht geändert werden - korrigieren Sie stattdessen die Rechnung.<\/li><\/ul>",
+        "<p>Erfordert das Projektmodul.<\/p>"
+    ],
+    "trash_bin.php": [
+        "<h3>Mülltonne<\/h3>",
+        "<p>Gelöschte Kunden und Lieferanten.<\/p>",
+        "<ul><li><strong>Wiederherstellen:<\/strong> bringt den Datensatz zurück.<\/li><li><strong>Permanently löschen:<\/strong> nur möglich, wenn keine Rechnungen oder Ausgaben ihn verwenden.<\/li><\/ul>"
+    ],
+    "user_create.php": [
+        "<h3>Benutzerhilfe erstellen<\/h3>",
+        "<p>Dieses Formular erstellt ein neues Benutzerkonto für TinyCash.<\/p>",
+        "<ul><li><strong>Benutzername &amp; Passwort:<\/strong> Wählen Sie einen eindeutigen Benutzernamen; das Passwort wird sicher gehasht und niemals im Klartext gespeichert oder angezeigt.<\/li><li><strong>Rolle:<\/strong> <em>Administrator<\/em> hat vollen Zugriff, einschließlich Benutzerverwaltung und Systemeinstellungen. <em>Benutzer<\/em> hat normalen Zugriff im Alltag. Gewähren Sie Administratorrechte nur vertrauenswürdigen Personen.<\/li><\/ul>",
+        "<p>Nur Administratoren können neue Benutzerkonten erstellen.<\/p>"
+    ],
+    "vat_codes.php": [
+        "<h3>Hilfe zu Mehrwertsteuercodes &amp; -sätzen<\/h3>",
+        "<p>Diese Seite verwaltet die verfügbaren Mehrwertsteuercodes beim Einrichten von Konten in Ihrem Kontenrahmen.<\/p>",
+        "<ul><li><strong>ID:<\/strong> Ein kurzer Code (z. B. S25 für 25% Umsatzsteuer), der verwendet wird, um diesen Mehrwertsteuersatz an anderer Stelle im System zu identifizieren.<\/li><li><strong>Satz:<\/strong> Der Mehrwertsteuerprozentsatz, den dieser Code darstellt.<\/li><li><strong> Konto:<\/strong> Optional können Sie diesen Mehrwertsteuercode mit einem bestimmten Konto zur Referenz verknüpfen.<\/li><\/ul>",
+        "<p>Klicken Sie auf das Papierkorb-Symbol, um einen Code zu löschen, der nicht mehr benötigt wird. Beachten Sie, dass die tatsächlich verwendeten Mehrwertsteuerkonten für die Berichterstattung separat unter den Unternehmensparametern festgelegt werden.<\/p>"
+    ],
+    "vat_reconciliation.php": [
+        "<h3>Umsatzsteuer-Abstimmung<\/h3>",
+        "<p>Vergleicht die aus Rechnungen und Ausgaben berechnete Umsatzsteuer mit der tatsächlich auf den Umsatzsteuerkonten gebuchten Umsatzsteuer.<\/p>",
+        "<ul><li><strong>Abweichung:<\/strong> Eine Abweichung weist auf eine Buchung hin, die außerhalb der normalen Abläufe erfolgt ist - finden Sie sie auf der Kontokarte.<\/li><li><strong>Periode:<\/strong> die gleichen Zeiträume wie im Umsatzsteuerbericht.<\/li><\/ul>"
+    ],
+    "year_end_close.php": [
+        "<h3>Hilfe zum Abschluss des Geschäftsjahres<\/h3>",
+        "<p>Dies schließt ein Geschäftsjahr ab: Es löscht Ihre Einnahmen- und Ausgaben-Konten und überträgt das Nettoergebnis auf ein gewähltes Eigenkapitalkonto in einem ausgeglichenen Buchungseintrag.<\/p>",
+        "<ul><li><strong>Vorschau Zuerst:<\/strong> Die Seite zeigt eine Vorschau des Ergebnisses des Jahres, bevor etwas gebucht wird - überprüfen Sie es sorgfältig.<\/li><li><strong>Eigenkapitalkonto:<\/strong> Wählen Sie, welches Eigenkapitalkonto das Nettoergebnis erhalten soll. Es werden nur Konten des Typs „Eigenkapital“ aufgelistet.<\/li><li><strong>Schließt den Zeitraum:<\/strong> Das Schließen eines Jahres verschiebt das Buchungsdatum nach vorne, um weitere Buchungen vor diesem Datum zu verhindern - Teil der Compliance mit dem dänischen Buchhaltungsgesetz. Es kann nicht rückgängig gemacht werden.<\/li><li><strong>Rechnungs-\/Belegnummern bleiben unberührt:<\/strong> Die Nummernfolgen werden über den Jahreswechsel hinweg ununterbrochen fortgesetzt, wie gesetzlich vorgeschrieben.<\/li><\/ul>",
+        "<p>Dies ist irreversibel. Nur Administratoren können ein Geschäftsjahr schließen - stellen Sie sicher, dass alle Transaktionen für den Zeitraum zuerst gebucht sind.<\/p>"
+    ],
+    "invoice_view.php": [
+        "<h3>Rechnungsvorschau & Versand Hilfe<\/h3>",
+        "<p>Hier können Sie das gesamte Rechnungslayout vor der Fertigstellungsvorschau ansehen.<\/p>",
+        "<ul><li>Klicken Sie auf <i class='fa-solid fa-pencil-ruler'><\/i> <b>Designmodus<\/b>, um Elemente zu entsperren und deren Positionen auf der Seite anzupassen.<\/li>",
+        "<li>Ziehen Sie Elemente frei umher, um den visuellen Abstand Ihres Rechnungslayouts anzupassen.<\/li>",
+        "<li>Ändern Sie die Größe von Elementen, indem Sie deren rechte Kante ziehen, um Ihre offizielle Geschäftsvorlage anzupassen.<\/li>",
+        "<li>Ihre Änderungen werden automatisch in der Datenbank gespeichert, sobald Sie ein Element loslassen.<\/li>",
+        "<li>Geben Sie einen benutzerdefinierten Text im Feld <b>Email-Nachricht<\/b> ein, um Ihren digitalen Versand zu personalisieren.<\/li>",
+        "<li>Klicken Sie auf <i class='fa-solid fa-envelope'><\/i> <b>Per E-Mail senden<\/b>, um automatisch ein PDF zu erstellen und es direkt an den Kunden zu senden.<\/li>",
+        "<li>Verwenden Sie die Schaltfläche <i class='fa-solid fa-file-code'><\/i> <b>OIOUBL XML<\/b>, um eine konforme dänische E-Rechnung für NemHandel zu exportieren.<\/li>",
+        "<li>Klicken Sie auf <i class='fa-solid fa-print'><\/i> <b>Drucken<\/b>, um den Druckdialog des Browsers zu öffnen; alle Systemschaltflächen werden auf Papier automatisch ausgeblendet.<\/li>",
+        "<li>Klicken Sie auf <i class='fa-solid fa-door-open'><\/i> <b>Verlassen<\/b>, um sicher zum Vertriebszentrum zurückzukehren, wenn Sie fertig sind.<\/li><\/ul>",
+        "<p><strong>Rechnungen in Fremdwährung:<\/strong> Wenn die Rechnung in einer Fremdwährung erstellt wurde, wird sie hier in dieser Währung angezeigt und gedruckt - Ihre Buchhaltung erfasst im Hintergrund weiterhin den in DKK umgerechneten Betrag.<\/p>",
+        "<p><strong>Zahlungshistorie:<\/strong> Wenn Zahlungen über die Bankabstimmung registriert wurden, werden sie hier zusammen mit dem verbleibenden Guthaben aufgeführt - oder eine \"Vollständig bezahlt\"-Bestätigung, sobald der volle Betrag eingegangen ist.<\/p>"
+    ],
+    "quote_view.php": [
+        "<h3>Zitat<\/h3>",
+        "<p>Das druckbare Zitat \/ die Bestätigung der Bestellung für den Kunden.<\/p>",
+        "<ul><li><strong>Drucken oder versenden:<\/strong> Drucken Sie es, speichern Sie es als PDF oder senden Sie es per E-Mail.<\/li><\/ul>"
+    ],
+    "customer_statement.php": [
+        "<p><strong>Kontostand:<\/strong> Eine chronologische Liste der erstellten Rechnungen und registrierten Zahlungen dieses Kunden, mit einem laufenden Saldo - die klassische \"Kontoudtog\"-Ansicht. Entwürfe von Rechnungen werden nicht angezeigt, da sie noch keine realen Transaktionen sind.<\/p>",
+        "<p>Jede Rechnung erhöht den Saldo (was der Kunde schuldet); jede Zahlung verringert ihn. Gutschriften werden als negative Rechnungen angezeigt, da sie mit negativen Beträgen gespeichert werden.<\/p>",
+        "<p><strong>Periodenfilter:<\/strong> Die Eingrenzung des Datumsbereichs ändert nicht die Berechnung des laufenden Saldos - eine Zeile \"Eröffnungsbetrag\" zeigt, was kurz vor Beginn des ausgewählten Zeitraums geschuldet war, sodass die Zahlen immer korrekt bleiben.<\/p>",
+        "<p>Verwenden Sie die CSV-Exporttaste in der Tabelle oder die Drucktaste, um eine Kopie des Kontoauszugs zu speichern oder auszuhändigen.<\/p>"
+    ],
+    "project_statement.php": [
+        "<h3>Projektbeschreibung<\/h3>",
+        "<p>Rechnungen, Zahlungen, Kosten und andere Einnahmen eines Projekts in datierter Reihenfolge mit einem laufenden Saldo.<\/p>",
+        "<ul><li><strong>Verwendung:<\/strong> die Wirtschaftlichkeit eines Projekts - was in Rechnung gestellt, bezahlt und ausgegeben wurde.<\/li><\/ul>"
+    ],
+    "reminder_view.php": [
+        "<h3>Zahlungserinnerung (Dokument)<\/h3>",
+        "<p>Die Erinnerung für eine überfällige Rechnung als A4-Dokument - zum Drucken, Versenden per Post oder Speichern als PDF. Text, fälliger Betrag und Gebühr sind dieselben wie in der Erinnerungsemail.<\/p>",
+        "<ul><li><strong>Welche Erinnerung:<\/strong> zeigt die nächste Erinnerung oder die heute versendete.<\/li><li><strong>Per Post gesendet:<\/strong> registriert die Erinnerung, als ob sie ohne E-Mail versendet wurde - sie wird gezählt und eine Erinnerungskosten werden verbucht, genau wie bei einer versendeten E-Mail-Erinnerung.<\/li><li><strong>Design-Modus:<\/strong> Erinnerungen haben ihre eigenen Layouts; das erste ist eine Kopie des standardmäßigen Rechnungslayouts.<\/li><\/ul>"
+    ],
+    "customer_statement_view.php": [
+        "<h3>Kontostand (Dokument)<\/h3>",
+        "<p>Der Kontostand des Kunden als A4-Dokument mit Ihrem Briefkopf - zum Drucken, Versenden per Post oder Speichern als PDF.<\/p>",
+        "<ul><li><strong>Zeitraum:<\/strong> derselbe Zeitraum wie auf der Seite Kontostand. Die Zahlen sind dieselben wie auf dieser Seite und in der Standmail.<\/li><li><strong>Versenden:<\/strong> sendet die Abrechnung per E-Mail an den Kunden mit diesem Dokument als PDF-Anhang.<\/li><li><strong>Designmodus:<\/strong> verschieben und ändern Sie die Größe der Blöcke. Abrechnungen haben ihre eigenen Layouts; das erste ist eine Kopie des Standard-Rechnungslayouts.<\/li><\/ul>"
+    ],
+    "mail_inbox.php": [
+        "<h3>Hilfe zum Posteingang<\/h3>",
+        "<p>Diese Seite liest eingehende E-Mails direkt aus den eingerichteten Postfächern, sodass Sie Anhänge bearbeiten können, ohne TinyCash zu verlassen.<\/p>",
+        "<ul><li><strong>Drei Postfächer:<\/strong> Wechseln Sie zwischen <em>Belege &amp; Quittungen<\/em>, <em>Lieferantenrechnungen<\/em> und <em>Rechnungskopien (Verkauf)<\/em> - jedes liest ein eigenes Postfach.<\/li><li><strong>Anhänge:<\/strong> Klicken Sie auf einen Anhang für die Vorschau oder laden Sie ihn herunter.<\/li><li><strong>Schnellerfassung:<\/strong> In den Postfächern für Belege und Lieferanten springt <em>Erfassen<\/em> direkt zu einer neuen Ausgabe mit diesem Dokument als Anhang.<\/li><\/ul>",
+        "<p>Die Zugangsdaten der Postfächer stehen in env.ini auf dem Server - wenden Sie sich an Ihren Administrator, wenn ein Postfach nicht lädt.<\/p>"
+    ],
+    "customer_data_export.php": [
+        "<h3>Kundendatenexport (DSGVO)<\/h3>",
+        "<p>Alles, was über einen Kunden gespeichert ist, in einer Datei - für ein Auskunftsersuchen.<\/p>",
+        "<ul><li><strong>Inhalt:<\/strong> Stammdaten, Kontakte, Rechnungen, Angebote, wiederkehrende Rechnungen, Webbestellungen und E-Mails.<\/li><li><strong>Keine Löschung:<\/strong> gebuchte Belege müssen 5 Jahre aufbewahrt werden - diese Seite exportiert nur.<\/li><\/ul>"
+    ],
+    "expense_edit.php": [
+        "<h3>Hilfe zur Ausgabenerfassung<\/h3>",
+        "<p>Hier erfassen oder bearbeiten Sie eine Ausgabe. Mit dem Dokumentdepot links sehen und verknüpfen Sie Dateien beim Tippen, oder Sie laden eine Datei direkt hoch.<\/p>",
+        "<ul><li><strong>Belegnummer:<\/strong> wird beim Speichern einer gebuchten Ausgabe automatisch vergeben - Teil der lückenlosen, gesetzlich vorgeschriebenen Belegnummerierung. Sie müssen sie nicht eingeben.<\/li><li><strong>Anhang ab einem Schwellenwert:<\/strong> Liegt der Betrag auf oder über Ihrer Anhangsgrenze (in den Firmeneinstellungen, Standard 500 kr), ist ein Beleg Pflicht. Darunter dürfen Sie ohne speichern, müssen aber kurz begründen.<\/li><li><strong>Dokumentdepot:<\/strong> Klicken Sie links auf eine Datei für die Vorschau und dann auf <em>Anhängen<\/em>, um sie mit der Ausgabe zu verknüpfen. Dateien kommen je nach Einrichtung von Scannern, per E-Mail oder als Handyfoto.<\/li><li><strong>KI-Belegerkennung:<\/strong> Wenn aktiviert, kann ein hochgeladenes Belegbild oder PDF (auch gescannte Bild-PDFs) Lieferant, Datum und Betrag vorausfüllen.<\/li><li><strong>Gebuchte Ausgaben sind gesperrt:<\/strong> Ist eine Ausgabe gebucht (Belegnummer und Buchungen), können ihre Kernfelder nach dem Buchführungsrecht nicht mehr geändert oder gelöscht werden - sie kann nur mit einer Gegenbuchung storniert werden.<\/li><\/ul>",
+        "<p>Beim Speichern entstehen automatisch die passenden doppelten Buchungen, und die angehängte Datei wird dauerhaft abgelegt.<\/p>",
+        "<p><strong>Auf mehrere Konten und Projekte aufteilen:<\/strong> Setzen Sie vor dem Buchen das Häkchen „Diese Ausgabe auf mehrere Konten aufteilen“. Jede Zeile hat ihr eigenes Konto und ihren Betrag (die Zeilen müssen den Gesamtbetrag ergeben) und - mit dem Projektmodul - ihr eigenes Projekt; eine Zeile ohne Projekt folgt dem Projekt der Ausgabe.<\/p>"
+    ],
+    "supplier_payment_export.php": [
+        "<h3>Zahlungsexport Lieferanten<\/h3>",
+        "<p>Sammeln Sie unbezahlte Lieferantenausgaben in einer CSV-Datei für eine Sammelüberweisung im Onlinebanking.<\/p>",
+        "<ul><li><strong>Auswählen:<\/strong> Haken Sie die zu zahlenden Ausgaben an.<\/li><li><strong>Kein Bankformat:<\/strong> eine einfache CSV mit Bankleitzahl, Kontonummer, Betrag und Text - prüfen Sie sie im Onlinebanking.<\/li><\/ul>"
+    ],
+    "payslip_list.php": [
+        "<h3>Lohnabrechnungen<\/h3>",
+        "<p>Die Lohnabrechnungen eines Monats und was noch zu zahlen ist.<\/p>",
+        "<ul><li><strong>Zu zahlen:<\/strong> A-Steuer und AM-Beitrag (an das Steuerkonto), ATP, Rente, Urlaubsgeld und der noch geschuldete Nettolohn - der aktuelle Saldo der Lohnverbindlichkeiten über alle Monate. Zahlen Sie wie gewohnt und ordnen Sie die Zahlungen in der Bankabstimmung den Verbindlichkeitskonten zu.<\/li><li><strong>Stornieren:<\/strong> eine gebuchte Lohnabrechnung wird durch Stornierung korrigiert - eine Gegenbuchung mit heutigem Datum - und neu erfasst.<\/li><li><strong>Lohnkonten:<\/strong> die Buchungskonten; die Vorgaben stammen aus dem Standardkontenplan. Eine Aufwandsrolle braucht ein Aufwandskonto, eine Verbindlichkeitsrolle ein Passivkonto.<\/li><\/ul>"
+    ],
+    "payslip_edit.php": [
+        "<h3>Lohnabrechnung erfassen<\/h3>",
+        "<p>Buchen Sie den Lohn aus einer Abrechnung Ihres Lohnprogramms (Danløn, DataLøn ...) oder Ihres Steuerberaters. TinyCash berechnet keine Steuer und meldet nicht an eIndkomst.<\/p>",
+        "<ul><li><strong>Zahlen:<\/strong> Bruttolohn, AM-Beitrag, A-Steuer, ATP und Rente (Arbeitnehmer- und Arbeitgeberanteil) sowie Urlaubsgeld wie auf der Abrechnung. Der Nettolohn ist Brutto minus AM-Beitrag, A-Steuer, ATP und Rente (Arbeitnehmeranteil).<\/li><li><strong>Kontrolle:<\/strong> Geben Sie den Nettolohn von der Abrechnung ein - gebucht wird nur, wenn die Zahlen aufgehen.<\/li><li><strong>Jetzt ausgezahlt:<\/strong> der Nettolohn wird vom Bankkonto genommen; sonst als Lohnverbindlichkeit gebucht und später über die Bankabstimmung bezahlt.<\/li><li><strong>Buchung:<\/strong> ein Beleg - die Kosten auf den Aufwandskonten, die geschuldeten Beträge (A-Steuer, AM-Beitrag, ATP, Rente, Urlaubsgeld) auf den Verbindlichkeitskonten. Projektcode: der Lohn zählt in der Projektübersicht.<\/li><li><strong>Prüfungen:<\/strong> das Buchungsdatum muss zwischen dem Monat vor der Lohnperiode und zwei Monaten danach liegen (ein Tippfehler im Jahr fällt auf), und eine zweite Abrechnung für denselben Mitarbeiter und Monat braucht das Häkchen „Zusätzliche Abrechnung“.<\/li><\/ul>"
+    ],
+    "employee_list.php": [
+        "<h3>Mitarbeiter<\/h3>",
+        "<p>Die Mitarbeiter, für die Sie Lohnabrechnungen erfassen. Lohn ist ein Modul: Schalten Sie es unter Firmeneinstellungen -> Moduleinstellungen ein.<\/p>",
+        "<ul><li><strong>CPR-Nummer:<\/strong> verschlüsselt gespeichert und nur maskiert angezeigt (Geburtsdatum + XXXX).<\/li><li><strong>Inaktiv:<\/strong> ein ausgeschiedener Mitarbeiter wird inaktiv gesetzt statt gelöscht - die Abrechnungen bleiben.<\/li><li><strong>Abrechnungsknopf:<\/strong> erfasst eine neue Lohnabrechnung, vorausgefüllt mit den letzten Zahlen des Mitarbeiters.<\/li><\/ul>"
+    ],
+    "voucher_archive_export.php": [
+        "<h3>Belegarchiv<\/h3>",
+        "<p>Alle Belegdateien eines Jahres in einer ZIP-Datei - für den Prüfer oder die 5-jährige Aufbewahrung.<\/p>",
+        "<ul><li><strong>Inhalt:<\/strong> die angehängten Dateien der Ausgaben, nach Belegnummer benannt.<\/li><\/ul>"
+    ],
+    "trial_balance.php": [
+        "<h3>Summen- und Saldenliste<\/h3>",
+        "<p>Eine Zeile pro Konto: Anfangssaldo, Soll und Haben im Zeitraum und Endsaldo.<\/p>",
+        "<ul><li><strong>Alle Konten:<\/strong> alle Kontoarten auf einer Seite - der erste Bericht, nach dem ein Prüfer fragt.<\/li><li><strong>Detailansicht:<\/strong> ein Klick auf ein Konto öffnet sein Kontoblatt.<\/li><li><strong>Jahresabschluss:<\/strong> die Abschlussbuchung des Geschäftsjahres, in dem der Zeitraum endet, bleibt aus Bewegungen und Endsaldo heraus, sodass in jeder Zeile Anfang + Soll - Haben = Ende gilt.<\/li><\/ul>"
+    ],
+    "export_saft.php": [
+        "<h3>SAF-T-Export<\/h3>",
+        "<p>Eine SAF-T-Datei (Standard Audit File for Tax) mit Kontenplan, Kunden, Lieferanten und allen Buchungen eines Zeitraums.<\/p>",
+        "<ul><li><strong>Standardkonten:<\/strong> jedes Konto wird mit seinem Standardkonto exportiert - ordnen Sie diese im Kontenplan zu.<\/li><li><strong>Archiv:<\/strong> die Datei wird auch im Speicherordner abgelegt.<\/li><\/ul>"
+    ],
+    "journal_entry.php": [
+        "<h3>Manuelle Buchung<\/h3>",
+        "<p>Eine freie doppelte Buchung - Abgrenzungen, Korrekturen und die Eröffnungsbilanz bei Start im laufenden Jahr.<\/p>",
+        "<ul><li><strong>Ausgleich:<\/strong> die Zeilen müssen sich zu null summieren, bevor gebucht werden kann.<\/li><li><strong>Beleg:<\/strong> die Buchung erhält eine eigene Belegnummer; das Datum darf nicht in einer gesperrten Periode liegen.<\/li><li><strong>Projektcode:<\/strong> mit eingeschaltetem Projektmodul kann der Buchung ein Projekt zugeordnet werden. Ihre Beträge auf Ertrags- und Aufwandskonten zählen dann in der Projektübersicht - und ein Storno aus dem Hauptbuch erhält dasselbe Projekt und nimmt sie wieder heraus.<\/li><\/ul>"
+    ],
+    "settings_fees.php": [
+        "<h3>Bankgebührenregeln<\/h3>",
+        "<p>Regeln für Gebühren, die ein Zahlungsdienst oder eine Bank abzieht, bevor das Geld auf Ihrem Konto ankommt (z. B. Stripe, MobilePay oder PayPal). Sie werden in der Bankabstimmung genutzt, damit die Gebühr als Ausgabe gebucht wird statt eine Differenz zu hinterlassen. Das sind keine Mahngebühren - die richten Sie in den Firmeneinstellungen ein.<\/p>",
+        "<ul><li><strong>Quellenname:<\/strong> die Kennung des Anbieters (z. B. <em>stripe<\/em>) - sie muss der Importquelle der Bankzeilen entsprechen.<\/li><li><strong>Berechnung:<\/strong> ein fester Betrag pro Zeile, ein Prozentsatz des Bruttobetrags oder beides. Prozent als Dezimalzahl eingeben (0.014 = 1,4 %).<\/li><li><strong>Bestehende Regeln:<\/strong> unter dem Formular aufgelistet; das Papierkorbsymbol löscht eine Regel.<\/li><\/ul>"
+    ],
+    "backup.php": [
+        "<h3>Datensicherung - zwei Zwecke<\/h3>",
+        "<p>Sicherungen dienen zwei verschiedenen Zwecken. Halten Sie sie auseinander, damit Sie immer wissen, was was schützt:<\/p>",
+        "<ul>",
+        "<li><strong>Programmsicherung<\/strong> - macht der Systemadministrator vor und nach einem Programmupdate (neue PHP-Dateien oder geänderte Datenbankstruktur).<\/li>",
+        "<li><strong>Buchhaltungssicherung<\/strong> - macht der Buchhalter, wenn er viel gearbeitet hat. Bedenken Sie: alles seit der neuesten Sicherung kann verloren gehen.<\/li>",
+        "<\/ul>",
+        "<h3>Wo Ihre Sicherungen landen<\/h3>",
+        "<p>Eine Sicherung wird auf dem Webserver in <code>\/backups\/<\/code> gespeichert. Das ist kein sicherer Ort. Laden Sie sie auf Ihren PC und kopieren Sie sie weiter - auf eine externe USB-Festplatte oder in eine Cloud - und bewahren Sie sie mindestens 5 Jahre auf.<\/p>",
+        "<h3>Nur die aktive Datenbank wird gesichert<\/h3>",
+        "<p>Eine Sicherung umfasst nur die Datenbank-Engine, bei der Sie angemeldet sind. Nutzen Sie MySQL und SQLite, melden Sie sich ab, bei der anderen Engine an und wiederholen Sie die Sicherung.<\/p>",
+        "<h3>Testen Sie Ihre Sicherungen<\/h3>",
+        "<p>Eine Sicherung ist nur etwas wert, wenn sie sich wiederherstellen lässt. Spielen Sie sie in eine neue Installation auf einem anderen Server ein - eine gute Übung vor Brand, Diebstahl, Absturz oder Schlimmerem.<\/p>",
+        "<h3>Dokumentation: Externe Aufbewahrung<\/h3>",
+        "<p>Nach den Buchführungsvorschriften müssen Finanzdaten und digitale Belege außerhalb des Hauptservers gesichert werden. Führen Sie diese manuelle Kontrolle mindestens einmal im Monat durch:<\/p>",
+        "<ol style='padding-left: 20px; margin-bottom: 15px;'>",
+        "<li>Laden Sie die vollständige Archiv-ZIP-Datei über die Oberfläche oben auf Ihren Computer.<\/li>",
+        "<li>Laden Sie die ZIP-Datei in Ihren externen Firmenspeicher hoch (z. B. OneDrive, Jottacloud oder pCloud).<\/li>",
+        "<\/ol>",
+        "<p style='font-weight: bold; color: #1e3a8a; margin-bottom: 5px;'>So prüfen Sie die Datei in Ihrer Cloud (OneDrive \/ Jottacloud):<\/p>",
+        "<ul style='padding-left: 20px;'>",
+        "<li><strong>Größe vergleichen:<\/strong> Öffnen Sie Ihren Cloudspeicher und suchen Sie die hochgeladene Datei. Die Größe in Byte in OneDrive\/Jottacloud muss der oben vom System angezeigten Größe entsprechen.<\/li>",
+        "<li><strong>Übertragung prüfen:<\/strong> Zeigt Ihr Cloudanbieter oder Betriebssystem Dateieigenschaften an, prüfen Sie, ob die Prüfsumme dem oben angezeigten <strong>lokalen MD5<\/strong>-Wert entspricht. Das garantiert, dass beim Hochladen nichts verloren ging.<\/li>",
+        "<li><strong>Status prüfen:<\/strong> Stellen Sie sicher, dass die Datei vollständig synchronisiert ist und ein dauerhaftes Cloud-Bestätigungszeichen zeigt.<\/li>",
+        "<\/ul>",
+        "<h3>Automatische verschlüsselte Sicherung<\/h3>",
+        "<p>Wenn es Änderungen gab und seit der letzten Sicherung mindestens 7 Tage vergangen sind, erstellt TinyCash selbst eine Sicherung. Sie wird mit dem Masterpasswort aus <code>inc\/data\/env.ini<\/code> verschlüsselt (nie in der Datenbank gespeichert und nie gemailt), in <code>\/backups\/<\/code> aufbewahrt (die neuesten 8) und - wenn Sie eine Sicherungs-E-Mail-Adresse angegeben haben - als externe Kopie dorthin gesendet.<\/p>",
+        "<p><strong>Verschlüsselte Sicherung öffnen:<\/strong> mit dem Offline-Entschlüsselungswerkzeug auf dieser Seite (oder dem openssl-Befehl in der Sicherungs-E-Mail) und dem Masterpasswort. Ohne Masterpasswort lässt sich die Sicherung nicht öffnen - bewahren Sie es sicher außerhalb des Servers auf.<\/p>"
+    ],
+    "backup_restore.php": [
+        "<h3>Aus einer Sicherung wiederherstellen<\/h3>",
+        "<p>Das Formular auf dieser Seite stellt nur <strong>Datensicherungen<\/strong> wieder her: Es überschreibt die Datenbank und stellt Einstellungen und hochgeladene Anhänge aus einer TinyCash-ZIP wieder her, die mit „Vollständiges Datenarchiv“ oder „Systemkonfiguration“ erstellt wurde.<\/p>",
+        "<p><strong>Die Wiederherstellung überschreibt alle aktuellen Daten und kann nicht rückgängig gemacht werden.<\/strong> Erstellen Sie vorher eine frische Sicherung des aktuellen Stands.<\/p>",
+        "<p><strong>Automatische Sicherheitskopie:<\/strong> Vor der Wiederherstellung speichert das System automatisch eine Kopie der aktuellen Datenbank im Ordner backups\/ (pre_restore_safety_*.sql), sodass Sie zurückkönnen, falls die Wiederherstellung ein Fehler war.<\/p>",
+        "<h3>Die Sicherung muss zur Datenbank-Engine passen<\/h3>",
+        "<p>Eine unter SQLite erstellte Sicherung lässt sich nicht in MySQL wiederherstellen und umgekehrt - die SQL-Dialekte sind nicht kompatibel. Unterscheiden sich die Engines, wird abgebrochen, bevor etwas geändert wird. Wechseln Sie zur passenden Engine und versuchen Sie es erneut.<\/p>",
+        "<h3>Programmsicherung wiederherstellen (manuell)<\/h3>",
+        "<p>Eine Programmsicherung (der Programmcode) - und der Ordner <code>program\/<\/code> in einer kombinierten wöchentlichen Auto-Sicherung - wird manuell wiederhergestellt, weil das Überschreiben laufender PHP-Dateien über den Browser unsicher ist:<\/p>",
+        "<ol><li>Laden Sie die Datei herunter und entpacken Sie sie auf Ihrem Computer.<\/li><li>Kopieren Sie die Programmdateien über den Projektordner auf dem Server (per SFTP oder Dateimanager Ihres Hosters) und ersetzen Sie den alten Code.<\/li><li><strong>Überschreiben Sie <code>inc\/data\/env.ini<\/code> nicht<\/strong> - sie ist bewusst nicht in der Sicherung. Behalten Sie die env.ini des Servers, damit Datenbank- und Mail-Einstellungen erhalten bleiben.<\/li><li>Hat sich die Datenbankstruktur geändert, importieren Sie <code>program\/schema.sql<\/code> - aber nur in eine leere oder neue Datenbank, denn sie enthält nur die Struktur ohne Ihre Buchhaltungsdaten.<\/li><li>Kopieren Sie Programmdateien nie in Ihre Datenordner (<code>uploads\/<\/code>, <code>data\/<\/code>, <code>backups\/<\/code>); sie gehören nicht zur Programmsicherung.<\/li><\/ol>",
+        "<p>Tipp: Testen Sie eine Programm-Rücksetzung zuerst auf einem separaten Server, wie jede andere Sicherung.<\/p>"
+    ],
+    "backup_test_restore.php": [
+        "<h3>Test-Wiederherstellung<\/h3>",
+        "<p>Prüfen Sie, ob sich eine Sicherung wirklich wiederherstellen lässt - ohne Ihre Datenbank anzufassen.<\/p>",
+        "<ul><li><strong>So:<\/strong> die Sicherung wird in eine temporäre Datenbank importiert und geprüft; Ihre echten Daten werden nie verändert.<\/li><li><strong>Nur SQLite:<\/strong> eine MySQL-Sicherung kann hier nicht getestet werden.<\/li><\/ul>"
+    ],
+    "translation_manager.php": [
+        "<h3>Spracheditor<\/h3>",
+        "<p>Übersetzen Sie die Texte des Programms in die vorbereiteten Sprachen.<\/p>",
+        "<ul><li><strong>Fehlend:<\/strong> filtern Sie nach Texten ohne Übersetzung.<\/li><li><strong>Vorschläge:<\/strong> OpenAI oder DeepL können eine Übersetzung vorschlagen, wenn ein Schlüssel in env.ini hinterlegt ist.<\/li><\/ul>"
+    ],
+    "error_log.php": [
+        "<h3>Dokumentation: Systemprotokolle &amp; HTTP-Statuscodes<\/h3>",
+        "<p>Verhält sich das System unerwartet, sind Bedienelemente gesperrt oder fehlen Schaltflächen, steht die Ursache in den Serverprotokollen. Zur Fehlersuche vergleichen Sie diese drei Quellen:<\/p>",
+        "<ol style='padding-left: 20px; margin-bottom: 15px;'>",
+        "<li><strong>Systemfehlerprotokoll (PHP-Fehlerprotokoll):<\/strong> erfasst kritische Serverfehler (z. B. <em>Fatal Error: Call to undefined function lang()<\/em>). Bricht eine Seite ab, stürzt ab oder bleibt weiß, stehen hier Dateiname und PHP-Zeilennummer. <span style='color: #2b6cb0; font-weight: bold;'>Ansehen: Sie sehen dieses Protokoll direkt auf dieser Seite (error_log.php).<\/span><\/li>",
+        "<li><strong>Apache-Zugriffsprotokoll:<\/strong> erfasst alle eingehenden HTTP-Anfragen in Echtzeit. Damit prüfen Sie, ob AJAX-Aufrufe des Browsers den Server erreichen und welcher Statuscode zurückkam. <span style='color: #2b6cb0; font-weight: bold;'>Ansehen: über das Control Panel Ihres Hosters (z. B. cPanel\/Plesk unter „Logs“) oder per FTP\/SSH unter \/var\/log\/apache2\/access.log.<\/span><\/li>",
+        "<li><strong>Browserkonsole (F12):<\/strong> erfasst Fehler, die im Browser des Benutzers auftreten (z. B. JavaScript <em>ReferenceError: isNotepadMaximized is not defined<\/em>). Lässt sich ein Fenster nicht ziehen oder reagiert ein Knopf nicht, sehen Sie hier nach. <span style='color: #2b6cb0; font-weight: bold;'>Ansehen: Rechtsklick auf die Seite, „Untersuchen“ wählen und die Registerkarte „Konsole“ öffnen.<\/span><\/li>",
+        "<\/ol>",
+        "<p style='font-weight: bold; color: #1e3a8a; margin-bottom: 5px;'>So deuten Sie die Statuscodes im Zugriffsprotokoll \/ Netzwerk-Tab:<\/p>",
+        "<ul style='padding-left: 20px;'>",
+        "<li><strong>Status 200 (OK):<\/strong> die Anfrage war erfolgreich und die Daten wurden korrekt ausgetauscht (z. B. wenn das Notizblock-Skript „saved“ zurückgibt).<\/li>",
+        "<li><strong>Status 403 (Forbidden):<\/strong> Zugriff verweigert. Meist durch strenge Sicherheitsregeln in .htaccess oder weil Ihre PHP-Sitzung (auth.inc.php) wegen Zeitüberschreitung abgelehnt hat.<\/li>",
+        "<li><strong>Status 404 (Not Found):<\/strong> der Dateipfad ist falsch. Das passiert, wenn ein Skript eine Include-Datei aus einem nicht vorhandenen Ordner oder mit falschem Namen lädt.<\/li>",
+        "<li><strong>Status 500\/503 (Internal Error):<\/strong> der Server ist während der Ausführung abgestürzt. Das bedeutet immer einen schweren PHP-Fehler; die genaue Meldung steht im PHP-Fehlerprotokoll des Servers.<\/li>",
+        "<\/ul>",
+        "<p style='margin-top: 10px; font-style: italic; color: #4b5563;'>Hinweis: Laden Sie nach Änderungen an Quelldateien die Seite immer hart neu (<strong>Strg + F5<\/strong> oder <strong>Cmd + Shift + R<\/strong>), damit altes JavaScript aus dem Browser-Cache verschwindet.<\/p>"
+    ],
+    "storage_browser.php": [
+        "<h3>Hilfe zum Dateibrowser<\/h3>",
+        "<p>Hier durchsuchen, öffnen, laden Sie herunter und löschen Sie Dateien in den Speicherordnern des Systems (Rechnungen, E-Rechnungen, Uploads, Sicherungen und mehr).<\/p>",
+        "<ul><li><strong>Ordnerauswahl:<\/strong> Wechseln Sie in der Seitenleiste zwischen den Speicherbereichen.<\/li><li><strong>Vorschau:<\/strong> Ein Klick auf eine Datei zeigt PDFs, Bilder und Textdateien direkt im Browser.<\/li><li><strong>Löschen aus Buchführungsgründen eingeschränkt:<\/strong> Eine Datei, die Anhang einer gebuchten Ausgabe ist, kann hier wegen der gesetzlichen Aufbewahrungspflicht nicht gelöscht werden - auch nicht über diese Seite statt über die Ausgabe.<\/li><\/ul>",
+        "<p>Nutzen Sie diese Seite für allgemeine Dateiverwaltung und Aufräumen - nicht für Buchungsanhänge, die bewusst geschützt sind.<\/p>"
+    ],
+    "webhook_keys.php": [
+        "<h3>Webhook-Schlüssel<\/h3>",
+        "<p>API-Schlüssel für Systeme, die Rechnungen im TinyCash-Format an TinyCash senden (webhook_invoice.php).<\/p>",
+        "<ul><li><strong>Erstellen:<\/strong> ein Schlüssel wird nur einmal angezeigt - kopieren Sie ihn sofort; gespeichert wird nur ein Fingerabdruck.<\/li><li><strong>Widerrufen:<\/strong> ein widerrufener Schlüssel funktioniert sofort nicht mehr.<\/li><li><strong>Webshops:<\/strong> ein Schlüssel, der zu einem Webshop gehört, wird auf der Seite Webshops verwaltet.<\/li><\/ul>"
+    ],
+    "ai_help.php": [
+        "<h3>Arbeiten mit einem KI-Assistenten<\/h3>",
+        "<p>So bekommen Sie gute Hilfe von einem KI-Assistenten zu TinyCash.<\/p>",
+        "<ul><li><strong>KI-Export:<\/strong> Laden Sie die Datenbankstruktur (und bei Bedarf den Programmcode) als eine Textdatei herunter und geben Sie sie dem Assistenten. Passwörter und Schlüssel sind nie enthalten, und die Datei enthält keine Buchhaltungsdaten (nur Administratoren).<\/li><li><strong>Der genaue Fehler:<\/strong> beschreiben Sie die Seite, den Datensatz und den genauen Fehlertext.<\/li><li><strong>Debug:<\/strong> hängen Sie ?Debug=true an eine Adresse, um PHP-Fehler zu sehen.<\/li><\/ul>"
+    ],
+    "project_view.php": [
+        "<h3>Hilfe zur Projektübersicht<\/h3>",
+        "<p>Diese Seite listet alle Ihre Projekte und zeigt beim Öffnen eines Projekts die finanziellen Einzelheiten.<\/p>",
+        "<ul><li><strong>Projektliste:<\/strong> Code, Kunde, Status, Start-\/Enddatum, Ausgaben, Einnahmen und Saldo (Einnahmen minus Ausgaben) für jedes Projekt.<\/li><li><strong>Was zählt:<\/strong> gebuchte Rechnungen und Rechnungszeilen mit dem Projekt, gebuchte Ausgaben und andere Einnahmen - bei einer auf mehrere Zeilen aufgeteilten Ausgabe nur die Zeilen mit diesem Projekt - sowie manuelle Buchungen und Abschreibungen mit dem Projektcode (Beträge ohne USt., in einem eigenen Abschnitt).<\/li><li><strong>Projektmodul:<\/strong> eingeschaltet in den Firmeneinstellungen oder auf der Seite Neues\/Projekt bearbeiten; es zeigt das Projektcode-Feld auf Rechnungen, Angeboten, Ausgaben und manuellen Buchungen.<\/li><\/ul>",
+        "<p>Das Projektkontoblatt zeigt etwas anderes: was der Kunde für das Projekt schuldet (Rechnungen, Zahlungen und Auslagen) - interne Buchungen wie Abschreibungen gehören nicht dazu.<\/p>"
+    ],
+    "accruals.php": [
+        "<h3>Abgrenzungen<\/h3>",
+        "<p>Ein Betrag, der mehrere Monate abdeckt - z. B. eine im Voraus bezahlte Jahresversicherung -, wird auf ein Bestandskonto umgebucht und Monat für Monat zurückgebucht, sodass jeder Monat seinen eigenen Anteil trägt. Buchen Sie zuerst den Kauf oder Verkauf selbst wie gewohnt.<\/p>",
+        "<ul><li><strong>Neue Abgrenzung:<\/strong> Konto, Betrag, erster Monat und Anzahl Monate. Die Umbuchung auf das Bestandskonto wird sofort mit eigener Belegnummer gebucht.<\/li><li><strong>Fällige Monate buchen:<\/strong> bucht den Anteil jedes Monats, dessen letzter Tag vorbei ist - eine Buchung pro Monat, datiert auf den Monatsletzten. Ein Monat in einer gesperrten Periode wird stattdessen heute gebucht. Jeder Monat erhält denselben Anteil, auf zwei Dezimalstellen abgerundet; der letzte Monat übernimmt den Rest, sodass die Monate immer den vollen Betrag ergeben.<\/li><li><strong>Beenden:<\/strong> der Rest wird heute auf das Konto gebucht. Mit dem Projektmodul kann eine Abgrenzung ein Projekt haben.<\/li><\/ul>"
+    ],
+    "program_backup.php": [
+        "<h3>Programmsicherung<\/h3>",
+        "<p>Erstellen Sie sie <strong>vor<\/strong> und <strong>nach<\/strong> einem Programm-Update, wenn sich PHP-Dateien oder die Datenbankstruktur ändern. Sie archiviert den Programmcode (PHP- und Konfigurationsdateien) und die <em>Struktur<\/em> der Datenbank, damit Sie Code und Schema zurücksetzen können, wenn ein Update fehlschlägt.<\/p>",
+        "<h3>Was bewusst ausgelassen wird<\/h3>",
+        "<p>Zu Ihrer Sicherheit enthält das Archiv nie:<\/p>",
+        "<ul>",
+        "<li><code>inc\/data\/env.ini<\/code> - Geheimnisse für Datenbank, Mail und API.<\/li>",
+        "<li>Ihre Buchhaltungsdaten - <code>uploads\/<\/code>, die Datenbankdatei und <code>storage\/<\/code>.<\/li>",
+        "<li>Frühere Sicherungen.<\/li>",
+        "<\/ul>",
+        "<p>Verwenden Sie für die Buchhaltungsdaten ein <strong>vollständiges Datenarchiv<\/strong>; die beiden Sicherungen ergänzen sich.<\/p>",
+        "<h3>Automatische kombinierte Sicherung<\/h3>",
+        "<p>Wenn die automatische wöchentliche externe Sicherung läuft, wird diese Programmsicherung automatisch in einem Ordner <code>program\/<\/code> mitgenommen, sodass die geplante Sicherung ein einziges Archiv mit Ihren Daten und Ihrem Programm ist.<\/p>"
+    ],
+    "user_edit.php": [
+        "<h3>Hilfe: Benutzer bearbeiten<\/h3>",
+        "<p>Mit diesem Formular ändern Sie Benutzernamen, Rolle und Passwort eines bestehenden Benutzers.<\/p>",
+        "<ul><li><strong>Rolle:<\/strong> Änderungen gelten ab der nächsten Anmeldung des Benutzers. Vorsicht beim Ändern der eigenen Rolle: Sie könnten sich von den Administratorfunktionen aussperren.<\/li><li><strong>Passwort ändern:<\/strong> Lassen Sie beide Passwortfelder leer, um das aktuelle Passwort zu behalten. Füllen Sie sie (gleich) aus, um ein neues festzulegen.<\/li><\/ul>",
+        "<p>Nur Administratoren können die Konten anderer Benutzer bearbeiten.<\/p>",
+        "<p><strong>Verfügbare Rollen:<\/strong> Administrator (voller Zugriff), Benutzer (tägliche Arbeit) und Buchhalter (Einsicht und Berichte); die Rolle Buchhalter kann nur hier vergeben werden, nicht beim Anlegen des Kontos.<\/p>"
+    ],
+    "my_2fa.php": [
+        "<p><strong>Zwei-Faktor-Anmeldung (2FA):<\/strong> fügt der Anmeldung einen zweiten Schritt hinzu: Nach dem Passwort geben Sie auch einen 6-stelligen Code aus einer Authenticator-App auf Ihrem Telefon ein (Google Authenticator, Authy, 1Password, Bitwarden usw.). Sie gilt pro Konto: Jeder Benutzer schaltet sie für sich selbst ein, für andere kann man sie nicht einschalten.<\/p>",
+        "<p>Beim Einschalten wird ein geheimer Schlüssel angezeigt, den Sie manuell in Ihre App eingeben (kein QR-Code: Jede Authenticator-App unterstützt die manuelle Eingabe, und kein fremder Dienst muss ein Bild mit Ihrem Geheimnis erzeugen). Danach bestätigen Sie mit einem echten Code aus der App, bevor 2FA wirklich aktiviert wird, sodass Sie sich durch einen Tippfehler im Schlüssel nie aussperren.<\/p>",
+        "<p><strong>Wiederherstellungscodes<\/strong> werden einmal angezeigt, wenn Sie 2FA einschalten (oder sie neu erzeugen); jeder kann einmal statt eines App-Codes verwendet werden, wenn Sie keinen Zugriff mehr auf Ihr Telefon haben. Bewahren Sie sie sicher auf.<\/p>",
+        "<p>Das Ausschalten von 2FA oder das Erzeugen neuer Wiederherstellungscodes erfordert die erneute Eingabe Ihres Passworts; so kann niemand mit einer übernommenen oder unbeaufsichtigten Sitzung den Schutz Ihres Kontos entfernen.<\/p>",
+        "<p><strong>Wo Sie diese Seite finden:<\/strong> die Schaltfläche \"⚙️ Einrichtung\" mit Ihrem Benutzernamen, neben \"Abmelden\", im oberen Menü und unten in der Seitenleiste. Sie liegt nicht unter System, damit jeder Benutzer sie findet.<\/p>",
+        "<p><strong>Anmelden mit MitID (optional):<\/strong> Wenn die Installation einen MitID-Broker eingerichtet hat (Abschnitt [mitid] in env.ini), können Sie hier einmal Ihre MitID verknüpfen (geben Sie Ihr aktuelles Passwort ein); danach hat die Anmeldeseite eine Schaltfläche \"Mit MitID anmelden\". Ihr Passwort und die Zwei-Faktor-Anmeldung funktionieren weiterhin. TinyCash speichert nur die feste MitID-Kennung vom Broker, nicht Ihre CPR-Nummer.<\/p>"
+    ],
+    "invoice_mark_paid.php": [
+        "<h3>Zahlung erfassen<\/h3>",
+        "<p>Für Zahlungen, die nicht über einen Bankimport kamen: bar, MobilePay und Ähnliches.<\/p>",
+        "<ul><li><strong>Betrag:<\/strong> Der volle offene Betrag wird vorgeschlagen; senken Sie ihn für eine Teilzahlung.<\/li><li><strong>Buchung:<\/strong> Die Zahlung wird auf dem Bankkonto gebucht, wie beim Bankabgleich.<\/li><\/ul>"
+    ],
+    "invoice_writeoff.php": [
+        "<h3>Als uneinbringlich abschreiben<\/h3>",
+        "<p>Verzichten Sie auf den offenen Betrag einer Rechnung, die der Kunde nicht bezahlen wird.<\/p>",
+        "<ul><li><strong>Buchung:<\/strong> Der Betrag wird als Verlust auf das Konto für Forderungsausfälle gebucht; der Verkauf selbst bleibt bestehen.<\/li><li><strong>MwSt.:<\/strong> Die Umsatzsteuerkorrektur für Forderungsausfälle erfolgt nicht automatisch; fragen Sie Ihren Steuerberater.<\/li><li><strong>Stattdessen:<\/strong> Verwenden Sie eine Gutschrift, wenn der Verkauf selbst falsch war.<\/li><\/ul>"
+    ],
+    "invoice_credit.php": [
+        "<h3>Gutschrift<\/h3>",
+        "<p>Korrigieren Sie eine gebuchte Rechnung; eine gebuchte Rechnung wird nie geändert (Buchführungsgesetz).<\/p>",
+        "<ul><li><strong>Ganz oder teilweise:<\/strong> Schreiben Sie alle Positionen gut oder nur einige Mengen.<\/li><li><strong>Buchung:<\/strong> Die Gutschrift kehrt Umsatz, MwSt. und Forderung auf denselben Konten um; die Waren gehen zurück ins Lager.<\/li><li><strong>Datum:<\/strong> zwischen Rechnungsdatum und heute.<\/li><\/ul>"
+    ],
+    "time_entry_edit.php": [
+        "<h3>Zeiterfassung<\/h3>",
+        "<p>Datum, Stunden, Stundensatz und Beschreibung eines Zeiteintrags.<\/p>",
+        "<ul><li><strong>Abrechenbar:<\/strong> Nur abrechenbare Stunden werden in Rechnung gestellt.<\/li><\/ul>"
+    ],
+    "supplier_statement.php": [
+        "<h3>Lieferantenauszug<\/h3>",
+        "<p>Die gebuchten Ausgaben eines Lieferanten mit Zahlungsstatus.<\/p>",
+        "<ul><li><strong>Jetzt bezahlen:<\/strong> Erfassen Sie eine unbezahlte Ausgabe als von der Bank bezahlt.<\/li><\/ul>"
+    ],
+    "fixed_asset_dispose.php": [
+        "<h3>Anlagenabgang<\/h3>",
+        "<p>Verkaufen oder verschrotten Sie ein Anlagegut.<\/p>",
+        "<ul><li><strong>Buchung:<\/strong> Der verbleibende Buchwert wird ausgebucht, der Verkaufspreis geht auf die Bank, und der Gewinn oder Verlust wird gebucht.<\/li><li><strong>MwSt.:<\/strong> \"Inkl. MwSt.\" rechnet 25 % Umsatzsteuer aus dem Preis heraus.<\/li><\/ul>"
+    ],
+    "account_delete.php": [
+        "<h3>Konto löschen<\/h3>",
+        "<p>Ein Konto kann nur gelöscht werden, wenn nichts es verwendet.<\/p>",
+        "<ul><li><strong>Prüfungen:<\/strong> keine Buchungen, Produkte, Einstellungen, MwSt.-Codes, Bankregeln, Budgets, Anlagegüter oder Entwürfe; andernfalls schalten Sie es stattdessen ab.<\/li><\/ul>"
+    ],
+    "full_project_backup.php": [
+        "<h3>Vollständige Projektsicherung<\/h3>",
+        "<p>Ein ZIP mit dem Datenbankabzug und allen Programm- und Datendateien.<\/p>",
+        "<ul><li><strong>Sicher aufbewahren:<\/strong> Das ZIP enthält alle Ihre Daten; laden Sie es herunter und bewahren Sie es außerhalb des Servers auf.<\/li><\/ul>"
+    ],
+    "delivery_note_view.php": [
+        "<h3>Lieferschein<\/h3>",
+        "<p>Das Papier, das mit der Ware geht: Absender, Lieferadresse, Artikelnummer, Text und Menge, ohne Preise, mit einer Spalte \"gepackt\" und einer Empfangsbestätigung.<\/p>",
+        "<ul><li><strong>Quelle:<\/strong> erstellt aus einer Rechnung oder einer Auftragsbestätigung (einem angenommenen Angebot).<\/li><li><strong>Nummer:<\/strong> Der Lieferschein hat keinen eigenen Nummernkreis; er trägt die Nummer der Rechnung oder des Auftrags.<\/li><li><strong>Entwurfsmodus:<\/strong> Lieferscheine haben eigene Layouts; das erste ist eine Kopie des Standard-Rechnungslayouts.<\/li><\/ul>"
+    ],
+    "ai_export.php": [
+        "<h3>KI-Export<\/h3>",
+        "<p>Lädt eine Textdatei herunter, die Sie einem KI-Assistenten geben können, damit er Ihre Datenbankstruktur und Programmversion kennt. Auf dem Server wird nichts gespeichert.<\/p>",
+        "<ul><li><strong>Nur Datenbankstruktur:<\/strong> Tabellen und Spalten; eine kleine Datei, meist ausreichend.<\/li><li><strong>Mit Quellcode:<\/strong> auch der Programmcode (mehrere MB), für Fehler im Programm selbst.<\/li><li><strong>Sicher:<\/strong> keine Buchhaltungsdaten, und Passwörter und Schlüssel aus der Konfiguration werden durch *** ersetzt.<\/li><\/ul>"
+    ],
+    "employee_edit.php": [
+        "<h3>Mitarbeiter bearbeiten<\/h3>",
+        "<p>Name, Kontaktdaten, Bankkonto sowie Ein- und Austrittsdatum eines Mitarbeiters.<\/p>",
+        "<ul><li><strong>CPR-Nummer:<\/strong> Geben Sie sie als TTMMJJ-XXXX ein. Sie wird vor dem Speichern verschlüsselt; lassen Sie das Feld leer, um die aktuelle Nummer zu behalten, oder kreuzen Sie \"CPR-Nummer entfernen\" an.<\/li><li><strong>Der Schlüssel:<\/strong> Der Verschlüsselungsschlüssel ist CPR_KEY in inc\/data\/env.ini oder die Datei inc\/data\/cpr.key; bewahren Sie eine Kopie bei Ihren Sicherungen auf, sonst können die CPR-Nummern nach einer Wiederherstellung auf einem anderen Server nicht gelesen werden.<\/li><\/ul>"
     ]
 }

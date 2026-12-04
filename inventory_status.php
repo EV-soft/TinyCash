@@ -1,16 +1,5 @@
-<?php # /inventory_status.php v:1.3.2 d:2026-09-15 i:evs
-# 5 fund ved en produkt-/lagergennemgang - se [[inventory-bugs-review]]
-# v1.3.0: (1) KRITISK - produktnavn blev skrevet råt/uescaped ind i tabellen
-# (lagret XSS, bekræftet live med <script>alert(1)</script>) - product_list.php
-# escaper allerede samme felt korrekt, kun denne søsterside manglede det.
-# (2) Der var slet ingen måde at slette et produkt på nogen steder i UI'et -
-# den eneste sletningslogik (invoice_actions.php?action=delete_product) er
-# helt ukoblet/ureferet. Tilføjet en rigtig Slet-knap her (bekræftelse +
-# tjek for brug på fakturalinjer, samme mønster som customer_edit.php).
-# (4) "Opret variant"-knappens hint var hårdkodet dansk (manglede
-# @-præfikset), oversatte derfor aldrig - rettet til en rigtig lang()-nøgle.
-# (5) CSV-eksporten hed altid bogstaveligt "test.csv" - en glemt
-# placeholder-værdi, rettet til et rigtigt filnavn.
+<?php # /inventory_status.php v:1.3.4 d:2026-11-28 i:evs
+# Lagerstatus: beholdning pr. vare, varianter, sletning (kun ubrugte varer) og CSV-eksport.
 require_once 'inc/db_connect.inc.php';
 require_once 'inc/auth.inc.php';
 require_once 'inc/php2htm.lib.php';
@@ -36,8 +25,7 @@ htm_Card_("@Inventory Status", "100%", "", "inv_card", true, $tools);
 // migreret endnu"-mønster.
 $has_cost_col = db_has_column($conn, 'products', 'prod_cost_price');
 $cost_select = $has_cost_col ? ", SUM(il.quantity * COALESCE(p.prod_cost_price, 0)) AS cost_total, MAX(CASE WHEN p.prod_cost_price IS NULL THEN 1 ELSE 0 END) AS cost_unknown" : "";
-// RETTET: omsætningen så bort fra linjerabatten og fakturaens valutakurs (en EUR-linje talte som kroner) -
-// så omsætning og bruttoavance (mod kostprisen i kroner) blev for høje / forkerte
+// Omsætningen med linjerabat og fakturaens valutakurs (kostprisen er i kroner).
 $is_rev = "il.quantity * il.price_each " . invoice_discount_sql($conn, 'il.') . " * COALESCE(NULLIF(i.exch_rate, 0), 1)";
 $top_res = DB::query($conn, "
     SELECT il.prod_id, p.prod_name,
@@ -119,24 +107,18 @@ $res = DB::query($conn, "SELECT prod_id, prod_sku, prod_name, prod_stock, prod_m
 
 if ($res && DB::num_rows($res) > 0) {
     while($r = DB::fetch_assoc($res)) {
-        $stk = (float)($r['prod_stock'] ?? 0);      // RETTET: (int) skar decimaler af (fx 7,5 kg -> 7)
+        $stk = (float)($r['prod_stock'] ?? 0);      // (decimaler bevares)
         $stk_txt = rtrim(rtrim(fmt_dk($stk, 3), '0'), ',');
         $min = (float)($r['prod_min_stock'] ?? 5);
         
         $sku = htmlspecialchars(!empty($r['prod_sku']) ? (string)$r['prod_sku'] : (string)$r['prod_id']);      // (htm_Table escaper ikke cellerne - et varenummer med "<" blev til markup)
-        // RETTET: produktnavnet blev før skrevet direkte ind i markup'en - htm_Table escaper IKKE cellernes
-        // indhold selv (den understøtter bevidst rå HTML i celler, fx knapper), så det er hvert kaldested der selv
-        // skal escape ren tekst. product_list.php gjorde det allerede korrekt for samme felt.
+        // htm_Table escaper ikke cellerne (de må rumme HTML) - ren tekst escapes her.
         $name = htmlspecialchars($r['prod_name']);
 
         // Pris formateres med valuta
         $prc = fmt_dk($r['prod_price']) . " $cur";
 
-        // Lagerstatus
-        // RETTET: $min (prod_min_stock) blev beregnet men ALDRIG reelt brugt til noget - hverken her eller nogen
-        // andre steder i appen. Lagertallet vises nu i rødt/fed med et advarselsikon, når beholdningen er nået ned
-        // på eller under grænsen - samme idé som index.php's nye "Lavt lager"-tæller nedenfor, som bruger nøjagtig
-        // samme sammenligning.
+        // Lagerstatus - rød/fed med advarselsikon ved eller under minimumslageret (samme sammenligning som index.php).
         $display_stock = ($min > 0 && $stk <= $min)      // (minimum 0 = ingen grænse - se index.php)
             ? '<strong style="color:var(--color-danger);"><i class="fa-solid fa-triangle-exclamation"></i> ' . $stk_txt . '</strong>'
             : $stk_txt;
@@ -144,8 +126,6 @@ if ($res && DB::num_rows($res) > 0) {
         // Action knapper inkl. ny variant-knap
         $btns = htm_ActionButtons([
             ['icon' => 'fa-pencil', 'link' => 'product_edit.php?id='.$r['prod_id'], 'hint' => '@Edit', 'type' => 'primary'],
-            // RETTET (fund 4): hint manglede @-præfikset og var derfor
-            // hårdkodet dansk uanset valgt sprog - se lang()'s konvention.
             ['icon' => 'fa-copy', 'link' => 'product_edit.php?copy_id='.$r['prod_id'], 'hint' => '@Create variant', 'type' => 'success'],
             // NYT: der var ingen måde at slette et produkt på nogen steder i UI'et - den eneste eksisterende
             // sletningslogik (invoice_actions.php?action=delete_product) er helt ukoblet. Genbruger samme tjek
@@ -155,7 +135,7 @@ if ($res && DB::num_rows($res) > 0) {
         ], false);
 
         $data[] = [$sku,
-            '<span class="truncate" onclick="toggleCell(this.parentElement)" title="'.lang('@Click to toggle view').'">'.$name.'</span>',
+            '<span class="truncate" onclick="toggleCell(this.parentElement)" data-hint="'.lang('@Click to toggle view').'">'.$name.'</span>',
             $prc,
             $display_stock,
             $btns];
@@ -172,7 +152,6 @@ $headers = [
 ];
 
 // Generer tabellen (Kun ét kald her)
-// RETTET (fund 5): eksportfilnavnet var en glemt placeholder ("test.csv").
 htm_Table($headers, $data, 'inv_table', 50, vhgh:'350px', expo:'lagerstatus.csv');
 
 htm_Card_end();

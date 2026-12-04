@@ -1,18 +1,6 @@
-<?php # /bank_integration_callback.php v:1.3.0 d:2026-08-30 i:evs
-# v2.2.0: samme mangel som v2.1.0 rettede for "afventer bekræftelse" gjaldt
-# også for "msg=error" (kode/state manglede, ELLER state ikke fundet i
-# bank_connections) - begge endte på samme tomme, generiske besked. Viser nu
-# de rå GET-parametre banken/Enable Banking rent faktisk sendte tilbage (fx
-# error/error_description, hvis brugeren afbrød hos banken, eller state var
-# forkert/udløbet), i stedet for kun "prøv igen".
-# v2.1.0: samme rettelse for eb_create_session()-fejl - se
-# [[bank-integration-psd2]] for baggrunden (bruger-bekræftet: en rigtig
-# gennemført bank-godkendelse endte alligevel på "Afventer bekræftelse").
-# v2.0.0: omskrevet mod Enable Banking (se bank_integration.php v2.0.0).
-# Banken sender brugeren tilbage hertil efter samtykke, med ?code=...&state=...
-# i URL'en (Enable Bankings egen konvention - IKKE en URL vi selv byggede pr.
-# forbindelse, se bank_integration_connect.php). $state bruges til at finde
-# hvilken bank_connections-række der fuldføres.
+<?php # /bank_integration_callback.php v:1.3.2 d:2026-11-28 i:evs
+# Banken (Enable Banking) sender brugeren hertil efter samtykke med ?code=...&state=... - state finder den
+# bank_connections-række der fuldføres. Ved fejl vises de rå parametre banken sendte (fx error_description).
 $rLev = 3;
 ob_start();
 require_once 'inc/auth.inc.php';
@@ -43,7 +31,7 @@ if ($code === '' || $state === '') {
     // Brugeren afbrød hos banken, ELLER banken/Enable Banking sendte fejl-
     // parametre i stedet for code/state (standard OAuth-mønster: error +
     // error_description). Viser dem, hvis de er der, i stedet for at gætte.
-    eb_callback_fail(null, 'Manglende code/state i redirect fra banken', [
+    eb_callback_fail(null, lang('@The bank did not return a code/state in the redirect'), [
         'error'             => $_GET['error'] ?? null,
         'error_description' => $_GET['error_description'] ?? null,
         'all_params'        => array_keys($_GET),

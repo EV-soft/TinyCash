@@ -1,4 +1,4 @@
-<?php # /db-setup/migrate_liability_account.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /db-setup/migrate_liability_account.php v:1.3.1 d:2026-11-20 i:evs
 # RETTET 2026-08-15: filen var en copy/paste-fejl af migrate_equity_account.php
 # - oprettede SAMME konto-ID (3000) med SAMME navn ("Egenkapital / Overført
 # resultat"), kun acc_type differerede. Da de to migrationer tjekker på
@@ -20,28 +20,28 @@ $check = DB::query($conn, "SELECT COUNT(*) FROM accounts WHERE acc_id = $acc_id"
 $covered = tc_role_account($conn, 'conf_acc_creditor', $acc_id);
 
 if ($covered > 0 && $covered !== $acc_id) {
-    echo "[SPRUNGET OVER] Kreditorer bogføres allerede på konto $covered (Firmaindstillinger) - ingen ændringer foretaget.\n";
+    echo ('[' . lang('@SKIPPED') . '] ' . sprintf(lang('@Creditors are already posted to account %s (Company Settings) - no changes made.'), $covered) . "\n");
 } elseif ($check) {
     $row = DB::fetch_row($check);
     if ((int)$row[0] > 0) {
-        echo "[SPRUNGET OVER] Konto $acc_id findes allerede - ingen ændringer foretaget.\n";
-        echo "Tjek at dens acc_type er sat til 'liability' manuelt i Chart of Accounts, hvis den er oprettet med en anden type.\n";
+        echo ('[' . lang('@SKIPPED') . '] ' . sprintf(lang('@Account %s already exists - no changes made.'), $acc_id) . "\n");
+        echo (lang("@Check manually in the Chart of Accounts that its acc_type is 'liability' if it was created with another type.") . "\n");
     } else {
         $ok = DB::insert($conn, 'accounts', [
             'acc_id'   => $acc_id,
-            'acc_name' => 'Leverandørgæld og anden gæld',
+            'acc_name' => lang('@Trade payables and other debt'),
             'acc_type' => 'liability',
             'vat_code' => null,
             'vat_rate' => 0
         ]);
         if ($ok) {
-            echo "[OK] Konto $acc_id 'Leverandørgæld og anden gæld' (type: liability) oprettet.\n";
+            echo ('[OK] ' . sprintf(lang("@Account %s 'Trade payables and other liabilities' (type: liability) created."), $acc_id) . "\n");
         } else {
-            echo "[FEJL] Kunne ikke oprette kontoen: " . DB::error($conn) . "\n";
+            echo ('[' . lang('@ERROR') . '] ' . lang('@Could not create the account:') . ' ') . DB::error($conn) . "\n";
         }
     }
 } else {
-    echo "[FEJL] Kunne ikke tjekke accounts-tabellen: " . DB::error($conn) . "\n";
+    echo ('[' . lang('@ERROR') . '] ' . lang('@Could not check the accounts table:') . ' ') . DB::error($conn) . "\n";
 }
 
-echo "\nDette er en simpel, samlet gældskonto (svarer til ÅRL's forenklede opstilling for regnskabsklasse B). Du kan oprette flere/mere specifikke gældskonti manuelt i Kontoplanen om nødvendigt. Du kan slette db-setup/-mappen, når du er færdig med opsætningen.\n";
+echo ("\n" . lang('@This is a simple, combined liability account (matching the simplified layout for reporting class B in the Danish Financial Statements Act). You can create more/more specific liability accounts manually in the Chart of Accounts if needed. You can delete the db-setup/ folder when you have finished the setup.') . "\n");

@@ -1,4 +1,4 @@
-<?php # /db-setup/migrate_customer_contacts.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /db-setup/migrate_customer_contacts.php v:1.3.2 d:2026-11-20 i:evs
 chdir(dirname(__DIR__));
 require_once __DIR__ . '/../inc/auth.inc.php';
 if (!isset($_SESSION['user_role']) || $_SESSION['user_role'] !== 'admin') {
@@ -13,7 +13,7 @@ header('Content-Type: text/plain; charset=utf-8');
 // og en anden kontaktperson til almindelig korrespondance kunne ikke
 // registreres. Denne migration tilføjer en separat customer_contacts-tabel,
 // se customer_contact_action.php (gem/slet) og customer_edit.php (visning).
-echo "Motor: $db_type\n\n";
+echo (sprintf(lang('@Engine: %s'), $db_type) . "\n\n");
 
 $sql_sqlite = "CREATE TABLE IF NOT EXISTS customer_contacts (
     contact_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -35,10 +35,9 @@ $sql_mysql = "CREATE TABLE IF NOT EXISTS customer_contacts (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
 
 if (DB::query($conn, DB::is_sqlite() ? $sql_sqlite : $sql_mysql)) {
-    echo "[OK] Tabellen customer_contacts findes/blev oprettet.\n";
+    echo ('[OK] ' . sprintf(lang('@The table %s exists/was created.'), 'customer_contacts') . "\n");
 } else {
-    echo "[FEJL] Kunne ikke oprette customer_contacts: " . DB::error($conn) . "\n";
+    echo ('[' . lang('@ERROR') . '] ' . sprintf(lang('@Could not create %s:'), 'customer_contacts') . ' ') . DB::error($conn) . "\n";
 }
 
-echo "\nFærdig. Ingen kontaktpersoner er oprettet endnu - tilføjes på den\n";
-echo "enkelte kundes side (customer_edit.php).\n";
+echo ("\n" . lang("@Done. No contact persons have been created yet - they are added on each customer's page (customer_edit.php).") . "\n");

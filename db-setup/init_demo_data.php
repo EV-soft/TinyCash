@@ -1,17 +1,7 @@
-<?php # /db-setup/init_demo_data.php v:1.3.0 d:2026-08-30 i:evs
-# Selvstændigt, u-autentificeret førstegangs-opsætningsscript - kræver
-# BEVIDST ikke admin-login (i modsætning til de andre scripts i denne
-# mappe), fordi det netop bruges FØR nogen admin-bruger findes på en frisk
-# installation. Dens eneste beskyttelse er tjekket nedenfor: den nægter at
-# køre, hvis der allerede findes brugere. Slet filen (eller hele mappen)
-# med det samme efter brug.
-#
-# Selve demo-data-opbygningen er udtrukket til init_demo_data.core.php's
-# seed_demo_data_for($conn, $db_type) (flere-regnskaber-funktionen, Fase 2),
-# så den samme logik kan genbruges af db-setup/provision_account.php mod et
-# NYT regnskabs isolerede forbindelse. "Allerede har brugere"-værnet
-# nedenfor lever bevidst her i det selvstændige script, ikke i selve
-# funktionen - se init_demo_data.core.php's egen header for hvorfor.
+<?php # /db-setup/init_demo_data.php v:1.3.1 d:2026-11-28 i:evs
+# Førstegangsopsætning: bevidst uden login (der findes endnu ingen admin) - nægter at køre, hvis der findes brugere.
+# Slet filen efter brug. Selve demodataene ligger i init_demo_data.core.php (seed_demo_data_for()), som også
+# provision_account.php bruger.
 /* ==========================================================================
    MINIMAL DEMO-DATABASE - Tema: H.C. Andersens eventyr
    ========================================================================== */

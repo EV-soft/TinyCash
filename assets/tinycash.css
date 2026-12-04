@@ -2,23 +2,17 @@
 /* Fælles stilark: tema-variabler (lys/custom/mørk), body, kort, felter, flydende knapper. Indlæses af htm_Header(). */
     :root,
     [data-theme="light"] {
-        --bg-main: #f4f7f6; --bg-card: #ffffff; --bg-nav: #4c4e4f;
+        --bg-main: #f4f7f6; --bg-card: #ffffff; --bg-nav: #4c4e4f; --bg-on-page: #dfe6ec;
         --bg-nav-hover: rgba(255,255,255,0.1); --bg-submenu: #34495e;
         --bg-panel: #f8f9fa; --bg-table-even: #f9f9f9; --bg-table-hover: #f1f7fd;
+        --bg-select: #e9eff6;      /* opslagslister - skiller sig ud fra kortets hvide baggrund */
         --border-color: #dee2e6; --border-subtle: #eeeeee; --border-fieldset: #787878;
         --text-main: #333333; --text-muted: #666666; --text-light: #ffffff;
         --color-primary: #3498db; --color-success: #2ecc71; --color-danger: #e74c3c;
         --color-warning: #f1c40f; --color-secondary: #95a5a6; --color-dark: #2c3e50;
+        --text-warning: #a16207;      /* advarsel som TEKST: --color-warning (gul) kunne næsten ikke læses på hvidt */
         --color-purple: #8e44ad; --color-info: #34495e;
-        /* RETTET (§bugs-batch-22-review-del-b): disse fire (og de nye
-           warning/info-par) lå FØR helt uden for enhver CSS-selector (mellem
-           denne bloks lukning og body{}-reglen) - ugyldig CSS, som browseren
-           stille dropper. htm_Alert() brugte derfor ALTID sin hardkodede
-           fallback-værdi (var(--x, #fallback)), aldrig den faktiske tema-
-           farve, uanset hvilket tema der var valgt. Flyttet ind i hver af de
-           tre temablokke, med selvstændige mørke/lyse værdier hvor relevant.
-           Nye --bg-alert-warning/--text-alert-warning og -info/-info tilføjet
-           samtidig, til htm_Alert()s nye warning/info-typer. */
+        /* Alert-farverne ligger inde i hver temablok (uden for en selector dropper browseren dem stille). */
         --bg-alert-success: #d4edda;   --text-alert-success: #155724;
         --bg-alert-error:   #f8d7da;   --text-alert-error:   #721c24;
         --bg-alert-warning: #fff3cd;   --text-alert-warning: #856404;
@@ -26,12 +20,14 @@
     }
 
     [data-theme="custom"] {
-        --bg-main: #3498db; --bg-card: #ffffff; --bg-nav: #2c3e50;
+        --bg-main: #3498db; --bg-card: #ffffff; --bg-nav: #2c3e50; --bg-on-page: #eaf3fb;
         --bg-nav-hover: rgba(255,255,255,0.15); --bg-submenu: #243342;
         --bg-panel: #f4f6f8; --bg-table-even: #f8faf9; --bg-table-hover: #eef9f3;
+        --bg-select: #e4eef9;
         --border-color: #cbd5e1; --border-subtle: #e2e8f0; --border-fieldset: #475569;
         --text-main: #1e293b; --text-muted: #64748b; --text-light: #ffffff;
         --color-primary: #2ecc71; --color-dark: #1a252f; --color-warning: #f39c12;
+        --text-warning: #a16207;
         --bg-alert-success: #d4edda;   --text-alert-success: #155724;
         --bg-alert-error:   #f8d7da;   --text-alert-error:   #721c24;
         --bg-alert-warning: #fff3cd;   --text-alert-warning: #856404;
@@ -39,14 +35,11 @@
     }
 
     [data-theme="dark"] {
-        --bg-main: #121212; --bg-card: #7d7373; --bg-nav: #1a1a1a;
+        --bg-main: #121212; --bg-card: #7d7373; --bg-nav: #1a1a1a; --bg-on-page: #2e2e2e;
         --bg-nav-hover: rgba(255,255,255,0.08); --bg-submenu: #2d2d2d;
-        /* RETTET: --bg-panel (bruges bl.a. til tabel-headers) var meget tæt
-           på sort (#262626). Lysnet en anelse til #333333 for et blødere
-           udtryk - hvid header-tekst har fortsat glimrende kontrast mod
-           denne værdi. --bg-table-even/--bg-table-hover ligger tæt på
-           --bg-cards egen lyshed for en diskret zebra-effekt. */
+        /* --bg-panel (tabel-headers) #333333 - hvid tekst har god kontrast; zebra tæt på --bg-card. */
         --bg-panel: #333333; --bg-table-even: #706767; --bg-table-hover: #8c8282;
+        --bg-select: #574f4f;      /* mørkere end kortet (#7d7373), hvid tekst */
         /* --border-color/--border-subtle skal være LYSERE end baggrunden i
            dark-tema (modsat light-tema-logikken) for at være synlige mod de
            næsten-sorte flader. --border-fieldset er lysnet yderligere, da
@@ -55,6 +48,7 @@
         --text-main: #ffffff; --text-muted: #dcdcdc; --text-light: #ffffff;
         --color-primary: #2980b9; --color-success: #27ae60; --color-danger: #c0392b;
         --color-warning: #f39c12; --color-secondary: #7f8c8d; --color-dark: #0f172a;
+        --text-warning: #ffd166;
         --color-purple: #7d3c98; --color-info: #c4c6c8;
         /* Mørkere/mættede baggrunde + lyse tekstfarver, tilpasset det
            mellemgrå --bg-card (#7d7373) i stedet for lyse light-tema-farver,
@@ -66,7 +60,7 @@
     }
 
     body { 
-        font-family: "Inter", sans-serif; 
+        font-family: "Inter", sans-serif, "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji";      /* (emoji i farver: ellers kan Windows vælge en sort-hvid symbolskrift) */ 
         background: var(--bg-main); 
       /*  margin: 4px 20px;  */
         color: var(--text-main); 
@@ -74,6 +68,10 @@
         position: relative;
     }
     
+    /* Tekst direkte på siden (uden for et kort): fast baggrund der skiller sig ud fra siden - det lyse temas
+       baggrundsbillede skifter under teksten, og den blå custom-side gav mørk tekst på blåt */
+    .tc-on-page { background: var(--bg-on-page, var(--bg-panel)); border: 1px solid var(--border-color); border-radius: 6px; padding: 6px 12px; }
+
     body.sidebar-mode {
         margin-left: 214px !important;
         margin-right: 20px !important;
@@ -90,7 +88,7 @@
     }
 
     [data-theme="light"] body::before {
-        background-image: url("_background.png");
+        background-image: url("../_background.png");      /* (billedet ligger i roden - stien pegede på assets/) */
     }
 
     [data-theme="custom"] body::before {
@@ -120,6 +118,9 @@
         color: var(--text-main) !important;
         border: 1px solid var(--border-color) !important;
     }
+    /* Opslagslister (select og felter med forslagsliste) får egen baggrund - med kortets egen farve kunne de ikke skelnes fra kortet */
+    select, input[list] { background-color: var(--bg-select, var(--bg-panel)) !important; }
+    select:disabled { opacity: 0.7; }
     input::placeholder,
     textarea::placeholder {
         font-style: italic;
@@ -139,17 +140,8 @@
         border-left: 4px solid var(--color-warning) !important;
         color: var(--text-main) !important;
     }
-    /* RETTET (bruger-rapporteret gennemgang: "flere lignende problemer" efter
-       hvid-på-gul-fundet på varselsbanneret) - var(--color-info) er med vilje
-       lysegrå (#c4c6c8) i dark-temaet (fin kontrast som BADGE-/tekstfarve mod
-       kortenes mellemgrå baggrund dér), men de få steder, hvor color-info i
-       stedet bruges som en massiv knap-/pille-BAGGRUND med hvid tekst ovenpå
-       (bank_integration.php, CVR-opslagsknappen i customer_edit.php/
-       supplier_edit.php, "Send faktura"-bekræftelsen i sales_hub.php), bliver
-       næsten ulæselige af samme grund som varselsbanneret var. Selve
-       --color-info kan ikke bare gøres mørkere generelt - det ville i stedet
-       ødelægge badge-brugen. .tc-info-fill markerer kun disse fyldte-
-       baggrund-steder, så KUN de får mørk tekst i dark-temaet. */
+    /* --color-info er lysegrå i dark-temaet (god som badge-/tekstfarve), men ulæselig som fyldt baggrund med hvid
+       tekst - .tc-info-fill markerer de steder (knapper/piller), så kun de får mørk tekst. */
     [data-theme="dark"] .tc-info-fill { color: #1a1a1a !important; }
 
     .quick-actions { position: fixed; bottom: 20px; right: 20px; display: flex; flex-direction: column-reverse; gap: 10px; z-index: 9999; }
@@ -171,22 +163,39 @@
     .flag-icon { display: inline-block; background-size: contain; background-position: 50%; background-repeat: no-repeat; position: relative; width: 1.33333333em; line-height: 1em; }
     .flag-icon::before { content: "\00a0"; }
 
-    /* RETTET (bruger-anmodet, flag-tabel-konsolidering): de fire manuelle
-       fi-da/fi-sv/fi-no/fi-en-overrides herunder er fjernet. De var kun
-       nødvendige fordi sprogkoder (da/sv/no/en) tidligere blev brugt DIREKTE
-       som flag-klassenavne nogle steder i koden, i stedet for de rigtige
-       ISO-landekoder (dk/se/no/gb) - flag-icons-bibliotekets egne CDN-klasser
-       (.fi-dk, .fi-se, .fi-no, .fi-gb m.fl.) dækker allerede alle rigtige
-       landekoder ude af boksen. Nu hvor inc/menu.inc.php og about.php begge
-       slår det korrekte flag-felt op i languages.json i stedet for at
-       gætte, emitteres kun rigtige ISO-koder - disse overrides ville aldrig
-       blive ramt længere (og var i øvrigt selv en del af den bug, hvor
-       svensk viste et forkert flag - se inc/menu.inc.php sin egen kommentar). */
+    /* Flag bruger rigtige ISO-landekoder fra languages.json ('flag'), så flag-icons' egne .fi-xx-klasser dækker alt. */
     /* body padding-bottom og font-family er defineret ovenfor — duplikat fjernet */
 
-    .fab-top { position: absolute; right: 20px; background: rgba(255, 255, 255, 0.6); border-left: 1px solid rgba(255, 255, 255, 0.2); padding: 0 15px; height: 100%; display: flex; align-items: center; cursor: pointer; transition: all 0.3s; }
-    .fab-top:hover { background: var(--color-primary); color: var(--text-light); }
+    .fab-top { position: absolute; right: 20px; background: rgba(255, 255, 255, 0.6); border-left: 1px solid rgba(255, 255, 255, 0.2); padding: 0 0 0 10px; height: 100%; display: flex; align-items: center; }
+    .fab-top .fab-goto-lbl { font-size: 0.9em; opacity: 0.8; margin-right: 4px; white-space: nowrap; }
+    .fab-top a { height: 100%; display: flex; align-items: center; padding: 0 10px; cursor: pointer; transition: all 0.3s; color: inherit; text-decoration: none; white-space: nowrap; }
+    .fab-top a:hover { background: var(--color-primary); color: var(--text-light); }
+    /* Smalt vindue: kun ikoner i Gå til (teksten står i hintet) - under 600px også uden "Gå til:" */
+    @media (max-width: 1200px) { .fab-top .fab-goto-txt { display: none; } .fab-top a { padding: 0 8px; } }
     @media (max-width: 600px) { .fab-top span { display: none; } }
 
     [data-hint]::after, [data-hint]::before { content: none !important; display: none !important; }
     [data-hint] { cursor: help !important; }
+
+/* Udskrift (Ctrl+P) af en almindelig side, fx en rapport eller et kontokort: kun indholdet. Klassen no-print stod på de
+   flydende knapper, men ingen fælles regel brugte den - menu, værktøjsbjælke og knapper kom med på papiret oven i tallene. */
+@media print {
+    .no-print, .floating-action-bar, #top-nav, #tc-sidebar, #sb-backup-warning, #currency-btn, #currency-modal,
+    #globalNotesArea, #tc-hint, #tc-menu-ctx, .tc-userbtn { display: none !important; }
+    body.sidebar-mode { margin-left: 0 !important; margin-right: 0 !important; }
+    body { padding-bottom: 0 !important; }
+    /* Mørkt tema: browseren udskriver ikke baggrunde, så den hvide tekst stod hvidt på hvidt papir */
+    [data-theme="dark"] { --text-main: #222; --text-muted: #555; --bg-card: #fff; --bg-main: #fff; --bg-on-page: #fff; --bg-panel: #f4f4f4; --bg-table-even: #f7f7f7; }
+}
+
+/* Periodevælgeren (htm_PeriodPicker, assets/tc-period.js): genvejene under kalenderen + kalenderen i temaets farver */
+.flatpickr-calendar .tc-period-presets { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; border-top: 1px solid var(--border-color, #ddd); max-width: 100%; box-sizing: border-box; }
+.flatpickr-calendar .tc-period-presets button { flex: 1 1 45%; padding: 5px 6px; font-size: 12px; border: 1px solid var(--border-color, #ccc); border-radius: 4px; background: var(--bg-panel, #f6f6f6); color: var(--text-main, #333); cursor: pointer; }
+.flatpickr-calendar .tc-period-presets button:hover { background: var(--color-primary); color: var(--text-light, #fff); }
+[data-theme="dark"] .flatpickr-calendar { background: var(--bg-card); color: var(--text-main); box-shadow: 0 3px 12px rgba(0,0,0,0.5); }
+[data-theme="dark"] .flatpickr-calendar .flatpickr-day, [data-theme="dark"] .flatpickr-calendar .flatpickr-weekday,
+[data-theme="dark"] .flatpickr-calendar .flatpickr-month, [data-theme="dark"] .flatpickr-calendar .flatpickr-current-month input.cur-year,
+[data-theme="dark"] .flatpickr-calendar .flatpickr-monthDropdown-months, [data-theme="dark"] .flatpickr-calendar .flatpickr-weekwrapper span.flatpickr-day { color: var(--text-main); fill: var(--text-main); }
+[data-theme="dark"] .flatpickr-calendar .flatpickr-day.prevMonthDay, [data-theme="dark"] .flatpickr-calendar .flatpickr-day.nextMonthDay { color: var(--text-muted); }
+[data-theme="dark"] .flatpickr-calendar .flatpickr-day.inRange { background: rgba(52,152,219,0.35); box-shadow: -5px 0 0 rgba(52,152,219,0.35), 5px 0 0 rgba(52,152,219,0.35); border-color: transparent; }
+[data-theme="dark"] .flatpickr-calendar .flatpickr-day:hover { background: rgba(255,255,255,0.15); }

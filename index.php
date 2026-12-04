@@ -1,4 +1,4 @@
-<?php # /index.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /index.php v:1.3.5 d:2026-12-04 i:evs
 # v1.3.0: ALVORLIGT FUND - pengestrøms-grafen ("Financial Performance") viste
 # ALTID en kunstig, hårdkodet procentvis opdeling af alt-tids-totalsalget/
 # -udgiften, aldrig rigtige periodetal, uanset om databasen indeholdt rigtige
@@ -30,12 +30,8 @@ $total_expenses = 0.0;
 $is_demo_data = false;
 
 if (isset($conn) && $conn) {
-    // RETTET: inkluderede før kladder ('draft') som rigtigt salg - kun 'void' blev udelukket. En ubogført kladde
-    // er ikke en reel handel endnu (intet fakturanummer, ingen postering) og skal ikke tælle med i "Total Sales".
-    // RETTET: salget var SUM(antal × pris) - uden linjerabat og uden valutakurs (en EUR-faktura talte som kroner),
-    // og udgifterne var SUM(expenses.amount) - INKL. moms, inkl. ubogførte kladder og inkl. indtægtsposter
-    // (exp_type 'income'). Begge tal kommer nu fra hovedbogen (indtægts- og udgiftskonti, uden årsafslutningens
-    // lukkepostering) - samme tal som resultatopgørelsen.
+    // Salg og udgifter fra hovedbogen (indtægts- og udgiftskonti, uden årsafslutningens lukkepostering) - samme tal som
+    // resultatopgørelsen, med rabat, valutakurs og uden moms og kladder.
     $sales_query = "SELECT SUM(-l.amount) FROM ledger l JOIN journal j ON j.jou_id = l.jou_id JOIN accounts a ON a.acc_id = l.acc_id
                     WHERE a.acc_type = 'income' AND (j.trans_type IS NULL OR j.trans_type != 'year_end_close')";
     $res = @DB::query($conn, $sales_query);
@@ -57,9 +53,7 @@ if (isset($conn) && $conn) {
     }
 }
 
-// Vis demo kun når hovedbogen er HELT tom. RETTET: betingelsen var "omsætning under 100 kr" - et nystartet firma
-// med udgifter men intet salg endnu (eller salg udlignet af kreditnotaer) fik opdigtede nøgletal (45.000 / 18.500)
-// og beskeden "Databasen er tom".
+// Vis demo kun når hovedbogen er HELT tom - et nystartet firma uden salg skal se sine egne tal.
 $idx_has_postings = isset($conn) && $conn && (int)(DB::fetch_row(DB::query($conn, "SELECT COUNT(*) FROM ledger"))[0] ?? 0) > 0;
 if (!$idx_has_postings) {
     $total_sales = 45000.00;
@@ -69,6 +63,14 @@ if (!$idx_has_postings) {
 
 // Dag + dansk/oversat månedsforkortelse til grafernes akse (date('M') gav altid engelsk: Oct, Dec ...)
 function idx_day_mon(int $ts): string { return date('d', $ts) . '. ' . tc_month_name((int)date('n', $ts), true); }
+// I dag for $n måneder siden - dagen holdes i måneden: strtotime('-3 months') den 31. maj gav "31. februar" = 3. marts,
+// så nøgletal og grafer dækkede en for kort periode på månedens sidste dage
+function idx_months_ago(int $n): int {
+    $d = new DateTime('today');  $day = (int)$d->format('j');
+    $d->modify('first day of this month')->modify('-' . $n . ' months');
+    $d->setDate((int)$d->format('Y'), (int)$d->format('n'), min($day, (int)$d->format('t')));
+    return $d->getTimestamp();
+}
 
 $net_profit = $total_sales - $total_expenses;
 $profit_color = $net_profit >= 0 ? 'var(--theme-success, #2ecc71)' : 'var(--theme-danger, #e74c3c)';
@@ -82,13 +84,8 @@ $todo_draft_invoices = 0;
 $todo_draft_expenses = 0;
 $todo_unreconciled_bank = 0;
 $todo_overdue_invoices = 0;
-// RETTET: widgeten var blevet forældet af to funktioner bygget senere samme session ('s bulk "Betal nu",'s
-// tilbud-opfølgning) - begge datakilder fandtes allerede, men var aldrig koblet på forsiden.
 $todo_bills_due_soon    = 0;
 $todo_quotes_followup   = 0;
-// RETTET: products.prod_min_stock findes allerede (udfyldes på product_edit.php), men blev reelt ALDRIG brugt
-// nogen steder i appen - end ikke på inventory_status.php selv,. Samme "data findes, men er aldrig koblet på noget
-// synligt"-mønster som de to tællere ovenfor.
 $todo_low_stock = 0;
 $todo_missing_email = 0;
 
@@ -107,8 +104,10 @@ if (isset($conn) && $conn) {
     $todo_unreconciled_bank = $r ? (int)$r[0] : 0;
 
     $today_iso = date('Y-m-d');
+    // Samme fakturaer som rykkerlisten bag linket (reminders.php / reminder_due(): kun 'sent') - en krediteret faktura
+    // med et skyldigt gebyr blev talt med her, men stod ikke på listen
     $ov_res = @DB::query($conn, "SELECT COUNT(*) FROM invoices i
-        WHERE " . invoice_open_where() . " AND i.inv_due_date IS NOT NULL AND i.inv_due_date <> '' AND i.inv_due_date < '$today_iso'
+        WHERE " . invoice_open_where() . " AND LOWER(i.inv_status) = 'sent' AND i.inv_due_date IS NOT NULL AND i.inv_due_date <> '' AND i.inv_due_date < '$today_iso'
           AND " . invoice_open_sql($conn) . " > 0.01");
     $ov_row = $ov_res ? DB::fetch_row($ov_res) : null;
     $todo_overdue_invoices = $ov_row ? (int)$ov_row[0] : 0;
@@ -122,7 +121,7 @@ if (isset($conn) && $conn) {
     $due_soon_cutoff = date('Y-m-d', strtotime('+7 days'));
     $r = @DB::query($conn, "SELECT COUNT(*) FROM expenses
         WHERE is_cancelled = 0 AND voucher_no IS NOT NULL AND paid_date IS NULL
-          AND (exp_type IS NULL OR exp_type != 'income')      -- RETTET: et indtægtsbilag er ikke en regning der skal betales
+          AND (exp_type IS NULL OR exp_type != 'income')      -- (et indtægtsbilag er ikke en regning)
           AND due_date IS NOT NULL AND due_date <= '$due_soon_cutoff'");
     $r = $r ? DB::fetch_row($r) : null;
     $todo_bills_due_soon = $r ? (int)$r[0] : 0;
@@ -135,16 +134,14 @@ if (isset($conn) && $conn) {
     // degradering til 0.
     $r = @DB::query($conn, "SELECT COUNT(*) FROM quotes q JOIN customers c ON q.cust_id = c.cust_id
         WHERE q.status = 'sent' AND q.valid_until IS NOT NULL AND q.valid_until <> '' AND q.valid_until <= '$due_soon_cutoff'
-          AND c.cust_email IS NOT NULL AND c.cust_email != ''");
+          AND c.cust_email IS NOT NULL AND c.cust_email != '' AND " . customers_active_filter($conn, 'c.'));
     $r = $r ? DB::fetch_row($r) : null;
     $todo_quotes_followup = $r ? (int)$r[0] : 0;
 
-    // "Lavt lager" - samme sammenligning (stock <= min_stock, fallback 5) som inventory_status.php's nye
-    // advarselsvisning bruger. products-tabellen findes altid (kernetabel, ikke et valgfrit modul), så intet
-    // stille-degraderings-tjek nødvendigt her.
-    // RETTET: en vare med minimumslager 0 ("ingen grænse" - typisk en ydelse uden lager) og 0 på lager talte ALTID
-    // som lavt lager (0 <= 0), så tælleren aldrig kunne nå 0. Kun varer med en reel grænse (> 0) tælles.
-    $r = @DB::query($conn, "SELECT COUNT(*) FROM products WHERE COALESCE(prod_min_stock, 5) > 0 AND prod_stock <= COALESCE(prod_min_stock, 5)");
+    // "Lavt lager" - samme sammenligning som inventory_status.php. Minimumslager 0 = ingen grænse (typisk en ydelse) -
+    // kun varer med en grænse over 0 tælles.
+    // (COALESCE på beholdningen som inventory_status.php: en vare uden beholdning (NULL) talte ikke med her, men stod rødt på listen)
+    $r = @DB::query($conn, "SELECT COUNT(*) FROM products WHERE COALESCE(prod_min_stock, 5) > 0 AND COALESCE(prod_stock, 0) <= COALESCE(prod_min_stock, 5)");
     $r = $r ? DB::fetch_row($r) : null;
     $todo_low_stock = $r ? (int)$r[0] : 0;
 
@@ -153,7 +150,7 @@ if (isset($conn) && $conn) {
     // sales_hub.php's samme rettelse for den fulde begrundelse. Ingen
     // LIMIT her (i modsætning til sales_hub.php's egen 100-rækkers-visning)
     // - tælleren skal vise det REELLE antal på tværs af hele kundekartoteket.
-    $r = @DB::query($conn, "SELECT COUNT(*) FROM customers WHERE (cust_email IS NULL OR cust_email = '') AND " . customers_active_filter($conn));      // RETTET: kunder i papirkurven talte med
+    $r = @DB::query($conn, "SELECT COUNT(*) FROM customers WHERE (cust_email IS NULL OR cust_email = '') AND " . customers_active_filter($conn));
     $r = $r ? DB::fetch_row($r) : null;
     $todo_missing_email = $r ? (int)$r[0] : 0;
 
@@ -187,7 +184,7 @@ if (isset($conn) && $conn) {
                 SELECT a.acc_id, SUM(l.amount) AS spent
                 FROM ledger l JOIN journal j ON l.jou_id = j.jou_id JOIN accounts a ON l.acc_id = a.acc_id
                 WHERE a.acc_type = 'expense' AND j.jou_date BETWEEN '$fy_start_idx' AND '$fy_end_idx'
-                  AND (j.trans_type IS NULL OR j.trans_type != 'year_end_close')      -- RETTET: lukkeposteringen nulstillede forbruget (som i report_income.php)
+                  AND (j.trans_type IS NULL OR j.trans_type != 'year_end_close')      -- (uden årsafslutningens lukkepostering, som i report_income.php)
                 GROUP BY a.acc_id");
             if ($actual_res_idx) {
                 while ($ar = DB::fetch_assoc($actual_res_idx)) {
@@ -221,14 +218,8 @@ $chart_dates = [];
 $chart_balance = [];
 
 if (isset($conn) && $conn && !$is_demo_data) {
-    // RETTET: "NOW" var hårdkodet til en fast dato (2026-06-24) i stedet for at bruge den faktiske aktuelle dato -
-    // grafens "sidste N måneder" endte derfor et stykke i fortiden i stedet for i dag, uanset hvornår siden reelt
-    // blev besøgt. Fundet ved gennemgangen af pengestrøms-grafen.
-    $target_date = date('Y-m-d', strtotime("-$months_selected months"));
-    // RETTET: kurven summerede de IMPORTEREDE banklinjer (bank_statement_temp) fra 0 - den startede altid i 0 i
-    // stedet for den faktiske saldo, viste fx et minus selvom banken stod i plus, talte ubehandlede og allerede
-    // afstemte linjer ens, og en bankpostering uden import (manuel betaling, udgift betalt fra banken) kom slet
-    // ikke med. Nu den bogførte saldo på bank- / kassekontiene (hovedbogen): primosaldo før perioden + dagens bevægelser.
+    $target_date = date('Y-m-d', idx_months_ago($months_selected));
+    // Den bogførte saldo på bank- / kassekontiene (hovedbogen): primosaldo før perioden + dagens bevægelser.
     $s_bank   = get_settings($conn);
     $bank_ids = [(int)($s_bank['conf_acc_bank'] ?? 5000)];
     $res_b = DB::query($conn, "SELECT acc_id FROM accounts WHERE acc_type = 'bank'");
@@ -256,12 +247,12 @@ if (isset($conn) && $conn && !$is_demo_data) {
 }
 
 if (empty($chart_dates) && $idx_has_postings) {
-    // RETTET: posteringer men ingen bankbevægelser (fx kun fakturaer) gav opdigtede tal og beskeden "Databasen er tom"
-    $chart_dates   = [idx_day_mon(strtotime("-$months_selected months")), idx_day_mon(time())];
+    // Posteringer men ingen bankbevægelser: en flad nul-kurve, ikke demotal.
+    $chart_dates   = [idx_day_mon(idx_months_ago($months_selected)), idx_day_mon(time())];
     $chart_balance = [0, 0];
 } elseif (empty($chart_dates)) {
     $is_demo_data = true; // Ingen banktransaktioner — vis demo-info
-    $start_ts = strtotime("-$months_selected months");
+    $start_ts = idx_months_ago($months_selected);
     $end_ts = time();
     $step = ($end_ts - $start_ts) / 9;
 
@@ -273,16 +264,12 @@ if (empty($chart_dates) && $idx_has_postings) {
     ];
 
     for ($i = 0; $i < 10; $i++) {
-        $chart_dates[] = idx_day_mon($start_ts + ($i * $step));
+        $chart_dates[] = idx_day_mon((int)round($start_ts + ($i * $step)));      // (trinnet er et kommatal - PHP 8.5 advarer ved int-parameteren)
         $chart_balance[] = $fake_trends[$months_selected][$i];
     }
 }
 
 // --- 4. HENT DATA TIL GRAF 2 (PENGESTRØM) - RIGTIGE PERIODE-TAL ---
-// RETTET: viste FØR altid en kunstig procentvis opdeling af den ALT-TIDS totalsalg/-udgift (fx "salesBase * 0.2, *
-// 0.3, * 0.25, * 0.25" for kvartaler) - simulerede tal, aldrig hvad der reelt skete i den valgte periode, uanset
-// om databasen indeholdt rigtige data eller ej. Samme "ekskludér kladder"- rettelse som KPI-kortet ovenfor er
-// anvendt her.
 $flow_labels = [];
 $flow_sales = [];
 $flow_expenses = [];
@@ -298,14 +285,14 @@ if (isset($conn) && $conn) {
     for ($k = 0; $k <= $num_buckets; $k++) {
         $boundaries[$k] = ($k == $num_buckets)
             ? date('Y-m-d', strtotime('+1 day'))
-            : date('Y-m-d', strtotime('-' . ($flow_months_selected - $k * $span_months) . ' months'));
+            : date('Y-m-d', idx_months_ago($flow_months_selected - $k * $span_months));
     }
 
     for ($i = 0; $i < $num_buckets; $i++) {
         $from = $boundaries[$i];
         $to   = $boundaries[$i + 1];
 
-        $label_start = tc_month_name((int)date('n', strtotime($from)), true);      // RETTET: date('M') var altid engelsk
+        $label_start = tc_month_name((int)date('n', strtotime($from)), true);
         $label_end   = tc_month_name((int)date('n', strtotime($to . ' -1 day')), true);
         $flow_labels[] = ($label_start === $label_end) ? $label_start : "$label_start-$label_end";
 
@@ -317,9 +304,8 @@ if (isset($conn) && $conn) {
                AND (j.trans_type IS NULL OR j.trans_type != 'year_end_close')"));
         $flow_sales[] = ($sales_row && $sales_row[0] !== null) ? (float)$sales_row[0] : 0.0;
 
-        // RETTET: udgifterne var bilagenes BRUTTObeløb (inkl. moms) - mod en omsætning EKSKL. moms - og talte også
-        // ubogførte kladder og indtægtsbilag (exp_type 'income') med som omkostninger. Nu det bogførte på
-        // udgiftskontiene i perioden (netto, inkl. afskrivninger), uden årsafslutningens nulstilling.
+        // Udgifterne er det bogførte på udgiftskontiene i perioden (netto, inkl. afskrivninger, uden årsafslutningens
+        // nulstilling) - samme grundlag som omsætningen.
         $exp_row = DB::fetch_row(@DB::query($conn,
             "SELECT SUM(l.amount) FROM ledger l JOIN journal j ON j.jou_id = l.jou_id JOIN accounts a ON a.acc_id = l.acc_id
              WHERE a.acc_type = 'expense' AND j.jou_date >= '$from' AND j.jou_date < '$to'
@@ -330,7 +316,9 @@ if (isset($conn) && $conn) {
 
 // Samme demo-fallback-princip som graf 1 - kun når der reelt ingen data er
 // (ikke bare fordi $is_demo_data blev sat af graf 1's egen, uafhængige tjek).
-$flow_is_demo = (array_sum($flow_sales) < 1.0 && array_sum($flow_expenses) < 1.0);
+// Kun når perioden slet ingen bevægelser har - "summen under 1 kr" erstattede også rigtige negative tal (flere kreditnotaer
+// end salg i perioden) med opdigtede
+$flow_is_demo = (array_sum(array_map('abs', $flow_sales)) < 0.005 && array_sum(array_map('abs', $flow_expenses)) < 0.005);
 if ($flow_is_demo) {
     $demo_flow_trends = [
         3  => [0.3, 0.4, 0.3],
@@ -380,7 +368,7 @@ if (isset($conn) && $conn) {
         }
     }
 
-    // RETTET: kun BOGFØRTE udgifter (voucher_no) er en skyld til leverandøren - en kladde med forfaldsdato talte med (som "Mine opgaver" allerede tjekker)
+    // Kun bogførte udgifter er en skyld til leverandøren (som "Mine opgaver").
     $fc_e_res = @DB::query($conn, "SELECT due_date, amount FROM expenses
         WHERE is_cancelled = 0 AND voucher_no IS NOT NULL AND (exp_type IS NULL OR exp_type != 'income') AND due_date IS NOT NULL AND paid_date IS NULL");
     if ($fc_e_res) {
@@ -409,9 +397,6 @@ $fc_has_data = (array_sum($fc_incoming) > 0.01 || array_sum($fc_outgoing) > 0.01
 </style>
 
 <?php
-// RETTET: det fælles banner herover er fjernet - samme besked vises nu direkte på begge udviklingsgrafer længere
-// nede (ses opfølgning), hvor øjet rent faktisk er når de opdigtede tal skal fortolkes. At vise den BÅDE her
-// øverst OG nede ved graferne var overflødigt dobbelt op.
 
 // Systemsundhed (kun administrator): halve/ubalancerede bilag, afstemningsdifferencer, manglende migrationer, friske fejl
 require_once 'inc/health.inc.php';
@@ -439,13 +424,7 @@ $todo_items = [
         <?php if ($todo_total === 0): ?>
             <div style="color: var(--theme-success, #2ecc71); font-weight: bold;">✅ <?php echo lang('@Everything is up to date!'); ?></div>
         <?php else: ?>
-            <?php /* RETTET (bruger-anmodet, "kan bogholderen ønske sig mere"): var
-                     hårdkodet til nøjagtig 4 kolonner - passede kun så længe
-                     $todo_items altid havde præcis 4 elementer. To nye tællere
-                     tilføjet samme runde (i alt 6) ville have efterladt et
-                     skævt 4+2-layout med tomme huller i anden række. auto-fit/
-                     minmax lader gridden selv finde det rigtige antal kolonner,
-                     uanset hvor mange opgaver widgeten fremover viser. */ ?>
+            <?php /* auto-fit/minmax: gridden finder selv antallet af kolonner, uanset hvor mange opgaver der vises. */ ?>
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 15px;">
                 <?php foreach ($todo_items as $ti):
                     $has = $ti['count'] > 0;
@@ -480,8 +459,8 @@ $todo_items = [
 $s = (isset($conn) && $conn) ? get_settings($conn) : [];
 $db_date_format = (!empty($s['date_format'])) ? $s['date_format'] : "d.m.Y";
 
-$date_start_balance = date($db_date_format, strtotime("-$months_selected months"));
-$date_start_flow = date($db_date_format, strtotime("-$flow_months_selected months"));
+$date_start_balance = date($db_date_format, idx_months_ago($months_selected));
+$date_start_flow = date($db_date_format, idx_months_ago($flow_months_selected));
 
 $hint_raw = "@The baseline is NOW. The chart displays the period from %s up until NOW.";
 $hint_text_balance = sprintf(lang($hint_raw), $date_start_balance);
@@ -512,10 +491,7 @@ $period_selector_flow = '
 
 htm_Card_(capt: '@Account Balance Trend', wdth: 1000, info: '', form: false, echo: true, tool: $period_selector_balance);
 if ($is_demo_data) {
-    // RETTET: det fælles "Databasen er tom"-banner øverst på siden var den ENESTE demo-data-markering - efter at
-    // have scrollet forbi Mine opgaver og de tre nøgletalskort er det let at glemme, at grafen herunder også viser
-    // opdigtede tal, ikke rigtig udvikling. Samme notits-stil som den fælles banner, blot lokalt på selve
-    // grafkortet, hvor øjet rent faktisk er når tallene aflæses.
+    // Demo-notitsen står på selve grafkortet, hvor tallene aflæses.
     echo "<div style='background: var(--theme-info-bg, #eaf2f8); border-left: 5px dotted var(--theme-primary, #3498db); color: var(--theme-info-text, #2980b9); padding: 10px 12px; margin-bottom: 12px; font-size: 12px; border-radius: 4px;'>"
         . "ℹ️ " . lang('@The database is empty. Simulated demo data is displayed.') . "</div>";
 }
@@ -526,8 +502,7 @@ htm_Card_end();
 echo '<div style="margin-top: 20px;"></div>';
 htm_Card_(capt: '@Financial Performance (Cash Flow)', wdth: 1000, info: '', form: false, echo: true, tool: $period_selector_flow);
 if ($is_demo_data) {
-    // RETTET: vises nu ALTID lokalt på grafen når HELE siden er i demo-tilstand, i stedet for at stole på at
-    // brugeren husker det fælles banner langt oppe i toppen af siden.
+    // Demo-notitsen vises altid på grafen, når hele siden er i demo-tilstand.
     echo "<div style='background: var(--theme-info-bg, #eaf2f8); border-left: 5px dotted var(--theme-primary, #3498db); color: var(--theme-info-text, #2980b9); padding: 10px 12px; margin-bottom: 12px; font-size: 12px; border-radius: 4px;'>"
         . "ℹ️ " . lang('@The database is empty. Simulated demo data is displayed.') . "</div>";
 } elseif ($flow_is_demo) {
@@ -576,10 +551,7 @@ document.addEventListener("DOMContentLoaded", function() {
         options: { responsive: true, maintainAspectRatio: false, scales: chartScales, plugins: chartPlugins }
     });
 
-    // RETTET: viste før en kunstig procentvis opdeling af alt-tids-totalen,
-    // udregnet her i JS - aldrig hvad der reelt skete i den valgte periode.
-    // $flow_labels/$flow_sales/$flow_expenses er nu rigtige, dato-afgrænsede
-    // summer pr. bucket, udregnet server-side (se PHP-blokken "GRAF 2").
+    // $flow_labels/$flow_sales/$flow_expenses er rigtige, dato-afgrænsede summer pr. periode (se "GRAF 2" ovenfor).
     new Chart(document.getElementById('cashFlowChart').getContext('2d'), {
         type: 'bar',
         data: {

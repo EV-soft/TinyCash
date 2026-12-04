@@ -1,4 +1,4 @@
-<?php # /install_check.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /install_check.php v:1.3.1 d:2026-11-30 i:evs
 # fjernet risiko for permanent åbent diagnose-endpoint: selvlåser når accounts har data
 ob_start();
 session_start();
@@ -27,11 +27,11 @@ function getStatus($bool, $warn = false) {
 }
 
 // 1. Tjek PHP Version
-$php_ok = version_compare(PHP_VERSION, '7.4.0', '>=');
+$php_ok = version_compare(PHP_VERSION, '8.1.0', '>=');
 echo "<div class='check-item'>
         " . getStatus($php_ok) . "
         <div class='desc'><strong>PHP Version:</strong> " . PHP_VERSION . "
-            <div class='hint'>Kræver min. 7.4 for optimal performance.</div>
+            <div class='hint'>Kræver min. PHP 8.1 (programmet bruger sprogtræk fra 8.1).</div>
         </div>
       </div>";
 

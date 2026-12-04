@@ -1,4 +1,4 @@
-<?php # /inc/saft_no.inc.php v:1.3.1 d:2026-09-15 i:evs
+<?php # /inc/saft_no.inc.php v:1.3.2 d:2026-11-25 i:evs
 // Norsk SAF-T Financial v1.30 (Skatteetaten - obligatorisk fra regnskabsår 2025; v1.40 fra 2027 er bagudkompatibel).
 // Forskellen fra den danske eksport: hver konto SKAL mappes til næringsspesifikasjonens GroupingCategory/GroupingCode,
 // beløb er strukturerede (<DebitAmount><Amount>), der er en TaxTable med standard-mva-koder, og linjer på konti med
@@ -256,11 +256,12 @@ function saft_no_document($conn, int $year): array {
     $vcount = array_count_values(array_filter(array_column($trans, 'voucher'), 'strlen'));
     $x .= '<GeneralLedgerEntries><NumberOfEntries>' . count($trans) . '</NumberOfEntries><TotalDebit>' . $amt($deb_sum) . '</TotalDebit><TotalCredit>' . $amt($cred_sum) . '</TotalCredit>'
         . '<Journal><JournalID>GL</JournalID><Description>General ledger</Description><Type>GL</Type>' . "\n";
+    $inv_text_re = '/^' . str_replace('%s', '(\d+)', preg_quote(lang('@Posted sales invoice #%s'), '/')) . '$/u';      // (teksten på regnskabets sprog)
     foreach ($trans as $jid => $t) {
         $tid = ($t['voucher'] !== '' && $vcount[$t['voucher']] === 1) ? $t['voucher'] : ($t['voucher'] !== '' ? $t['voucher'] . '-' . $jid : 'J' . $jid);
         $desc = $t['text'] !== '' ? $t['text'] : '-';
         $entry = $t['created'] !== '' ? date('Y-m-d', strtotime(db_ts_local($t['created']))) : $t['date'];
-        $cust = $jou_cust[$jid] ?? (preg_match('/^Bogført salgsfaktura #(\d+)$/u', $t['text'], $m) ? ($no_cust[$m[1]] ?? null) : null);
+        $cust = $jou_cust[$jid] ?? ((preg_match('/^Bogført salgsfaktura #(\d+)$/u', $t['text'], $m) || preg_match($inv_text_re, $t['text'], $m)) ? ($no_cust[$m[1]] ?? null) : null);
         $sup = $vou_sup[$t['voucher']] ?? null;
         $x .= '<Transaction><TransactionID>' . $esc($tid) . '</TransactionID><Period>' . (int)substr($t['date'], 5, 2) . '</Period><PeriodYear>' . (int)substr($t['date'], 0, 4) . '</PeriodYear>'
             . '<TransactionDate>' . $t['date'] . '</TransactionDate>' . ($t['type'] !== '' ? '<VoucherType>' . $esc(mb_substr($t['type'], 0, 18)) . '</VoucherType>' : '')
@@ -271,8 +272,8 @@ function saft_no_document($conn, int $year): array {
             $x .= '<Line><RecordID>' . $l['id'] . '</RecordID><AccountID>' . $l['acc'] . '</AccountID>'
                 . ($cust !== null && $l['acc'] === $deb ? '<CustomerID>' . $cust . '</CustomerID>' : '')
                 . '<Description>' . $esc($desc) . '</Description><' . $side . 'Amount><Amount>' . $amt(abs($l['amt'])) . '</Amount></' . $side . 'Amount>';
-            // (årsafslutning og kontoplanskift flytter saldi - det er ikke momspligtige transaktioner)
-            if (isset($vat[$l['acc']]) && !in_array($t['type'], ['year_end_close', 'chart_switch'], true)) {
+            // (årsafslutning, kontoplanskift og periodisering flytter saldi - det er ikke momspligtige transaktioner)
+            if (isset($vat[$l['acc']]) && !in_array($t['type'], ['year_end_close', 'chart_switch', 'accrual'], true)) {
                 [$code, $rate] = $vat[$l['acc']];
                 $x .= '<TaxInformation><TaxType>MVA</TaxType><TaxCode>' . $esc($code) . '</TaxCode><TaxPercentage>' . $amt($rate) . '</TaxPercentage><Country>NO</Country>'
                     . '<TaxBase>' . $amt(abs($l['amt'])) . '</TaxBase><' . $side . 'TaxAmount><Amount>' . $amt(round(abs($l['amt']) * $rate / 100, 2)) . '</Amount></' . $side . 'TaxAmount></TaxInformation>';

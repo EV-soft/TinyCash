@@ -1,80 +1,71 @@
 {
     "index.php": [
-        "<h3>Panoramica della dashboard - Aiuto<\/h3>",
-        "<p>Benvenuto nella tua dashboard principale. Questa pagina raccoglie dati finanziari in tempo reale e indicatori chiave direttamente dal database.<\/p>",
-        "<ul><li><strong>Fatturato dell&#x27;anno in corso:<\/strong> mostra il fatturato lordo cumulativo derivante da tutte le fatture chiuse nell&#x27;anno solare in corso.<\/li><\/ul>",
-        "<li><strong>Fatture in sospeso:<\/strong> il numero totale delle fatture che sono state inviate ma sono attualmente in attesa di pagamento.<\/li>",
-        "<li><strong>Avviso sulle scorte:<\/strong> mostra il numero di prodotti il cui livello di scorte attuale è sceso al di sotto o è pari al minimo di scorta di sicurezza definito. Se il numero è superiore a zero, il widget cambia colore per avvisarti.<\/li>",
-        "<li><strong>Clienti totali:<\/strong> il numero complessivo di profili cliente unici registrati nel sistema.<\/li>",
-        "<p>Utilizza l&#x27;elenco <em>&quot;Fatture recenti&quot;<\/em> per visualizzare i dettagli oppure clicca su un numero di riferimento per modificarlo direttamente. Il pannello <em>&quot;Azioni rapide&quot;<\/em> offre scorciatoie veloci per creare record senza ricorrere al menu di navigazione principale.<\/p>"
+        "<h3>Guida alla panoramica<\/h3>",
+        "<p>La tua cabina di regia: gli indicatori chiave, un elenco di attività e tre grafici, costruiti sulla contabilità registrata.<\/p>",
+        "<ul><li><strong>Vendite totali \/ Spese totali:<\/strong> il saldo di tutti i conti di ricavo e di costo nel libro mastro (la scrittura di chiusura è esclusa) - le stesse cifre del conto economico.<\/li><li><strong>Utile netto:<\/strong> vendite meno spese - verde se positivo, rosso se negativo.<\/li><li><strong>Le mie attività:<\/strong> ciò che ti aspetta ora: bozze, righe bancarie non riconciliate, fatture scadute, fatture fornitori in scadenza entro 7 giorni, preventivi da seguire, scorte basse, clienti senza e-mail, una scadenza IVA vicina, conti oltre il budget e modelli ricorrenti in ritardo. Fai clic su una riga per andarci.<\/li><\/ul>",
+        "<p>I dati dimostrativi compaiono solo quando il libro mastro è completamente vuoto (nuova installazione) e sono chiaramente indicati.<\/p>",
+        "<ul><li><strong>Andamento del saldo:<\/strong> il saldo registrato dei conti di banca e cassa nel periodo scelto (1\/3\/6\/12 mesi), fino a oggi.<\/li><li><strong>Andamento economico:<\/strong> ricavi e costi registrati per periodo nell'intervallo scelto.<\/li><li><strong>Previsione di cassa (prossime 4 settimane):<\/strong> entrate attese (fatture aperte per scadenza) e uscite (fatture fornitori registrate non pagate per scadenza) - scadute, questa settimana, settimane 2-4 e oltre.<\/li><\/ul>"
     ],
     "sales_hub.php": [
-        "<h3>Centro vendite e gestione delle fatture<\/h3>",
-        "<p>Questo modulo centrale consente di monitorare, filtrare e gestire tutte le fatture dei clienti e i documenti di vendita.<\/p>",
-        "<ul><li><strong>Registro delle fatture:<\/strong> mostra un elenco consultabile di tutte le fatture emesse, comprensivo di numeri di fattura, date di emissione, nomi dei clienti e importi totali IVA inclusa.<\/li><\/ul>",
-        "<li><strong>Monitoraggio dello stato:<\/strong> le fatture sono classificate in base alle fasi del loro ciclo di vita: <em>Bozza<\/em> (modificabile, non ancora inviata), <em>Inviata<\/em> (in sospeso e in attesa di pagamento) e <em>Pagata<\/em> (regolata).<\/li>",
-        "<li><strong>Scorciatoie utili:<\/strong> clicca su una riga o su un numero di fattura per aprire l&#x27;editor. Usa i comandi principali per creare una nuova fattura, esportare i dati o emettere una nota di credito per i resi.<\/li>",
-        "<p>Utilizza i parametri di ricerca sopra la tabella per individuare rapidamente i record in base a intervalli di date specifici, nomi dei clienti o stati di pagamento specifici.<\/p>"
+        "<h3>Cruscotto vendite &amp; gestione fatture<\/h3>",
+        "<p>Questo modulo centrale permette di monitorare, filtrare e gestire tutte le fatture ai clienti e i documenti di vendita.<\/p>",
+        "<ul><li><strong>Registro fatture:<\/strong> un elenco ricercabile di tutte le fatture, con numero, data, cliente e totale IVA inclusa.<\/li>",
+        "<li><strong>Stato:<\/strong> le fatture hanno uno stato: <em>Bozza<\/em> (modificabile, non ancora inviata), <em>Inviata<\/em> (aperta, in attesa di pagamento) e <em>Pagata<\/em> (saldata).<\/li>",
+        "<li><strong>Scorciatoie:<\/strong> fai clic su una riga o un numero di fattura per aprire l'editor. Con i pulsanti crei una nuova fattura, esporti i dati o emetti una nota di credito.<\/li><\/ul>",
+        "<p>Usa i campi di ricerca sopra la tabella per filtrare per periodo, cliente o stato di pagamento.<\/p>",
+        "<p><strong>Altri stati:<\/strong> una fattura può anche essere <em>Annullata<\/em> (mai incassata) o <em>Accreditata<\/em> (è stata emessa una nota di credito) - non compaiono come filtri ma come etichette sulla fattura.<\/p>",
+        "<p><strong>Pagamenti parziali:<\/strong> una fattura inviata che ha ricevuto un pagamento parziale (registrato con la riconciliazione bancaria) mostra il residuo in una piccola riga «Residuo:» sotto l'importo.<\/p>"
     ],
     "invoice_edit.php": [
-        "Qui puoi creare o modificare le fatture per i tuoi clienti.",
-        "Seleziona un cliente dall&#x27;elenco per creare una nuova fattura.",
-        "Inserisci la data corretta della fattura e la data di scadenza del pagamento.",
-        "Scegli un prodotto dal menu a tendina per inserirlo in una riga.",
-        "Il sistema recupera automaticamente il prezzo e l&#x27;aliquota IVA dal database.",
-        "La quantità e il prezzo possono essere modificati manualmente per ogni singola riga.",
-        "Il subtotale, l&#x27;IVA e il totale generale vengono calcolati automaticamente in fondo alla pagina.",
-        "Le note interne non saranno visibili sulla fattura stampata del cliente.",
-        "Ricordati di cliccare su &quot;Salva fattura&quot; per salvare le modifiche in modo sicuro."
+        "<h3>Guida alla creazione e modifica delle fatture<\/h3>",
+        "<p>Qui crei o modifichi le fatture per i tuoi clienti:<\/p>",
+        "<ul><li>Scegli un cliente dall'elenco per iniziare una nuova fattura.<\/li>",
+        "<li>Inserisci la data della fattura e la data di scadenza.<\/li>",
+        "<li>Scegli un articolo dall'elenco per inserirlo in una riga.<\/li>",
+        "<li>Prezzo e aliquota IVA vengono ripresi automaticamente dal database.<\/li>",
+        "<li>Quantità e prezzo si possono modificare a mano su ogni riga.<\/li>",
+        "<li>Subtotale, IVA e totale vengono calcolati automaticamente in fondo.<\/li>",
+        "<li>Le note interne non compaiono sulla fattura del cliente.<\/li>",
+        "<li>Fai clic su <strong>Salva fattura<\/strong> per salvare le modifiche.<\/li><\/ul>",
+        "<p><strong>Valuta estera:<\/strong> se il modulo valute è attivo, puoi fatturare in valuta estera indicando un cambio - la fattura appare in quella valuta, mentre la contabilità converte e registra nella valuta di base.<\/p>"
     ],
     "setup_chart.php": [
-        "<h3>Configurazione del piano dei conti e guida alla sicurezza dell&#x27;installazione<\/h3>",
-        "<p>Questo ambiente di lavoro di inizializzazione gestisce la selezione, la verifica e la generazione nel database dei modelli principali del piano dei conti (COA) necessari per il monitoraggio delle transazioni.<\/p>",
-        "<ul><li><strong>Modelli disponibili:<\/strong> è possibile scegliere tra tre diversi modelli: <em>Semplice<\/em> (ideale per liberi professionisti e attività di servizi senza gestione delle scorte), <em>Standard<\/em> (adatto a piccole imprese con gestione standard di IVA, veicoli e amministrazione) ed <em>Esteso<\/em> (layout completo per strutture aziendali con dipendenti, ammortamenti e attività finanziarie).<\/li><\/ul>",
-        "<li><strong>Valutazione dell&#x27;occupazione pre-esecuzione:<\/strong> prima di elaborare le rettifiche, la routine esegue una query di conteggio delle righe isolate (<em>COUNT(*)<\/em>) sulla tabella dei conti di destinazione. Se il sistema rileva la presenza di array di dati di profilo, l&#x27;opzione di installazione si blocca automaticamente per garantire la persistenza dei dati.<\/li>",
-        "<li><strong>Limiti del troncamento distruttivo delle tabelle:<\/strong> durante l&#x27;inizializzazione di un framework di registro pulito, l&#x27;interfaccia del database elimina le strutture esistenti tramite un comando operativo di cancellazione (<em>TRUNCATE<\/em>). Ciò azzera completamente le matrici di tracciamento delle chiavi prima dell&#x27;avvio della sequenza di inserimento.<\/li>",
-        "<li><strong>Matrice di inserimento in batch parametrizzata:<\/strong> le righe dell&#x27;array estratte dai blocchi di dati di origine (<em>coa_*.json<\/em>) vengono compilate tramite strutture di database standardizzate (<em>mysqli_prepare<\/em>). La routine associa in modo corretto identificatori interi, stringhe di nomi e frazioni fiscali per evitare eccezioni di conversione di tipo.<\/li>",
-        "<li><strong>Blocco delle intercettazioni a livello di sistema (in caso di chiave duplicata):<\/strong> una volta completata con successo la generazione della tabella, un tracker dedicato registra l&#x27;indicatore dello stato di distribuzione all&#x27;interno dell&#x27;array delle impostazioni. Il processo di inizializzazione aggiunge un flag di convalida permanente, garantendo che i futuri avvii reindirizzino gli operatori direttamente oltre la struttura di configurazione.<\/li>",
-        "<li><strong>Sincronizzazione asincrona dell&#x27;anteprima DOM:<\/strong> le strutture di database selezionate vengono trasferite immediatamente negli spazi di memoria lato client tramite script di analisi continua dei dati (<em>json_encode<\/em>). Le funzioni interattive manipolano dinamicamente i blocchi dei modelli per aggiornare le visualizzazioni delle tabelle e regolare i flag di tipo in modo pulito su tutta l&#x27;interfaccia senza richiedere l&#x27;aggiornamento della pagina.<\/li>",
-        "<p>Esaminare attentamente i modelli di configurazione del registro prima dell&#x27;esecuzione, poiché l&#x27;inizializzazione completa di un modello comporta la cancellazione delle tabelle di destinazione vuote e definisce l&#x27;architettura di tracciamento permanente.<\/p>"
+        "<h3>Impostazione del piano dei conti<\/h3>",
+        "<p>Scegli il piano dei conti per una nuova contabilità - oppure consulta in qualsiasi momento il piano dei conti standard danese.<\/p>",
+        "<ul><li><strong>Quattro scelte:<\/strong> il piano dei conti standard ufficiale 2026 (Erhvervsstyrelsen danese, consigliato) e tre modelli - Semplice, Tradizionale ed Esteso - che sono selezioni del piano standard con gli stessi numeri e nomi.<\/li><li><strong>Anteprima:<\/strong> cerca, filtra per tipo di conto con i pulsanti colorati, ordina facendo clic su una colonna e vedi quali conti standard corrispondono ai conti che usi (✓ dopo il numero).<\/li><li><strong>Conflitti:<\/strong> se uno dei tuoi conti usa un numero standard, viene segnalato con una soluzione proposta - la soluzione si sceglie nella pagina Passa al piano dei conti standard.<\/li><li><strong>Installazione:<\/strong> possibile solo con un piano dei conti vuoto. I conti di registrazione delle impostazioni aziendali e i codici IVA vengono impostati sui conti del piano scelto.<\/li><\/ul>"
     ],
     "customer_edit.php": [
-        "<h3>Guida alla gestione dei clienti<\/h3>",
-        "<p>Questa pagina ti permette di creare un nuovo profilo cliente o di aggiornare i dati di un cliente già presente nel tuo database.<\/p>",
-        "<ul><li><strong>Informazioni richieste:<\/strong> il <em>nome del cliente<\/em> è obbligatorio per salvare il profilo. Tutti gli altri dati sono facoltativi, ma consigliati per garantire una fatturazione accurata.<\/li><\/ul>",
-        "<li><strong>Dettagli aziendali:<\/strong> inserendo il <em>CVR<\/em> (numero di registrazione della società) e i dati di una <em>persona di<\/em> <em>riferimento<\/em> si garantisce la creazione di documenti finanziari con un layout professionale e corretto.<\/li>",
-        "<li><strong>Condizioni di pagamento:<\/strong> il campo <em>&quot;Giorni di pagamento&quot;<\/em> definisce la durata predefinita del credito per questo specifico cliente (impostata di default su 8 giorni). Quando si crea una nuova fattura per questo cliente, la data di scadenza verrà automaticamente adeguata in base a questo valore.<\/li>",
-        "<li><strong>Note interne:<\/strong> il campo <em>&quot;Note&quot;<\/em> è riservato esclusivamente alla gestione interna e all&#x27;amministrazione. Le informazioni inserite in questo campo non saranno mai visibili sulle fatture stampate destinate al cliente.<\/li>",
-        "<p>Fai clic su <strong>&quot;Salva modifiche&quot;<\/strong> per salvare le modifiche in modo sicuro. Usa il pulsante <strong>&quot;Indietro&quot;<\/strong> per tornare a Sales Hub senza modificare alcun dato.<\/p>"
+        "<h3>Guida: gestione clienti<\/h3>",
+        "<p>Questa pagina permette di creare un nuovo cliente o di aggiornare i dati di un cliente esistente.<\/p>",
+        "<ul><li><strong>Dati obbligatori:<\/strong> il <em>nome del cliente<\/em> è obbligatorio per salvare. Gli altri dati sono facoltativi, ma consigliati per una fatturazione corretta.<\/li>",
+        "<li><strong>Dati aziendali:<\/strong> indicare il <em>CVR<\/em> (numero di registrazione dell'azienda) e una <em>persona di contatto<\/em> garantisce documenti corretti e professionali.<\/li>",
+        "<li><strong>Condizioni di pagamento:<\/strong> il campo <em>Giorni di pagamento<\/em> definisce il termine di pagamento predefinito per questo cliente (8 giorni di default). Creando una nuova fattura per il cliente, la scadenza si adegua automaticamente a questo valore.<\/li>",
+        "<li><strong>Note interne:<\/strong> il campo <em>Note<\/em> è solo per uso interno. Ciò che scrivi qui non compare mai sulle fatture stampate del cliente.<\/li><\/ul>",
+        "<p>Fai clic su <strong>Salva modifiche<\/strong> per salvare. Il pulsante <strong>Indietro<\/strong> torna alle vendite senza modificare nulla.<\/p>",
+        "<p><strong>Eliminare un cliente:<\/strong> un cliente collegato a fatture o progetti non può essere eliminato; elimina o riassegna prima questi collegamenti.<\/p>"
     ],
     "bank_import_step1.php": [
-        "<h3>Guida all&#x27;importazione degli estratti conto bancari<\/h3>",
-        "<p>Questo modulo ti consente di importare le transazioni finanziarie dalla tua banca utilizzando un file CSV standard, evitando così l&#x27;inserimento manuale nel libro mastro.<\/p>",
-        "<ul><li><strong>Carica profilo salvato:<\/strong> se importi spesso dati dalla stessa banca, puoi selezionare un profilo salvato in precedenza dal menu a tendina per ripristinare immediatamente le tue mappature personalizzate delle colonne.<\/li><\/ul>",
-        "<li><strong>Anteprima dei dati e rilevamento automatico dei delimitatori:<\/strong> quando si carica il file CSV, viene visualizzato un esempio di 6 righe. Il sistema rileva automaticamente se il file utilizza il punto e virgola (;) o la virgola (,) come delimitatori e assegna alle colonne i nomi <em>Col. 1, Col. 2<\/em> e così via.<\/li>",
-        "<li><strong>Campi di mappatura delle colonne:<\/strong> indicare i numeri esatti delle colonne che contengono i dati. Il motore cerca di precompilare questi campi analizzando le intestazioni alla ricerca di parole come <em>&quot;Date\/Dato&quot;<\/em>, <em>&quot;Text\/Tekst<\/em>&quot; o <em>&quot;Amount\/Beløb&quot;<\/em>.<\/li>",
-        "<li><strong>Ignora righe:<\/strong> la maggior parte dei file bancari contiene una riga di intestazione o metadati nella parte superiore. Impostare questo valore su 1 (o superiore) per impedire al motore di importazione di interpretare le intestazioni di testo come voci finanziarie.<\/li>",
-        "<li><strong>Salva profilo di layout:<\/strong> per evitare di dover associare manualmente le colonne la prossima volta, inserisci il nome della banca nel campo &quot;<em>Salva come profilo<\/em>&quot; e clicca sull&#x27;icona del dischetto (💾) per salvare la configurazione.<\/li>",
-        "<p>Controlla attentamente le tue configurazioni confrontandole con la tabella di anteprima, quindi fai clic su <strong>&quot;Completa importazione&quot;<\/strong> per trasferire i dati strutturati nell&#x27;ambiente di elaborazione.<\/p>"
+        "<h3>Guida all'importazione degli estratti conto<\/h3>",
+        "<p>Questo modulo importa i movimenti della banca da un file CSV standard, senza registrazione manuale.<\/p>",
+        "<ul><li><strong>Carica profilo salvato:<\/strong> se importi spesso dalla stessa banca, scegli un profilo salvato per ripristinare subito l'abbinamento delle colonne.<\/li>",
+        "<li><strong>Anteprima &amp; separatore:<\/strong> dopo il caricamento compare un campione di 6 righe. Il sistema rileva il punto e virgola (;) o la virgola (,) come separatore e chiama le colonne <em>Col. 1, Col. 2<\/em>, ecc.<\/li>",
+        "<li><strong>Abbinamento colonne:<\/strong> indica i numeri delle colonne con i tuoi dati. I campi vengono precompilati da intestazioni come <em>Date\/Data<\/em>, <em>Text\/Testo<\/em> o <em>Amount\/Importo<\/em>.<\/li>",
+        "<li><strong>Righe da saltare:<\/strong> quasi tutti i file bancari hanno una riga d'intestazione. Imposta 1 (o più) perché le intestazioni non vengano lette come movimenti.<\/li>",
+        "<li><strong>Salva profilo:<\/strong> per non riabbinare la prossima volta, scrivi il nome della banca in <em>Salva come profilo<\/em> e fai clic sull'icona dischetto (💾).<\/li><\/ul>",
+        "<p>Verifica con cura le impostazioni sull'anteprima, poi fai clic su <strong>Completa importazione<\/strong>.<\/p>",
+        "<p><strong>Dopo l'importazione:<\/strong> arrivi alla riconciliazione bancaria, dove ogni riga viene abbinata a una fattura o classificata come spesa.<\/p>"
     ],
     "reconcile_list.php": [
         "<h3>Guida alla riconciliazione bancaria<\/h3>",
-        "<p>Questa area di lavoro ti consente di abbinare le voci dell&#x27;estratto conto bancario importato alle fatture di vendita in sospeso o di assegnare rapidamente le spese operative ai conti contabili corretti.<\/p>",
-        "<ul><li><strong>Importi in verde (pagamenti in entrata):<\/strong> queste righe indicano i pagamenti effettuati dai clienti. Il sistema esegue automaticamente una ricerca nel tuo sistema per individuare le fatture non pagate con un importo totale identico. Se viene individuata una corrispondenza esatta, il menu a tendina della fattura viene evidenziato in <span style='color:#2ecc71; font-weight:bold;'>verde<\/span> e preselezionato automaticamente.<\/li><\/ul>",
-        "<li><strong>Calcolo delle commissioni (⚡ Commissione):<\/strong> se un pagamento proviene da un gateway di pagamento (ad es. Stripe, MobilePay), clicca sul link <em>⚡ Commissione<\/em>. In questo modo, le commissioni di elaborazione vengono calcolate dinamicamente e addebitate direttamente sul conto commissioni da te indicato, utilizzando i modelli di calcolo preimpostati (fissi, relativi o misti).<\/li>",
-        "<li><strong>Importi in rosso (pagamenti in uscita):<\/strong> si tratta di spese con carta di credito, pagamenti a fornitori o bonifici. Selezionare il conto di costo o di attivo appropriato dall&#x27;elenco a discesa per classificare la registrazione.<\/li>",
-        "<li><strong>Azioni sul database al momento della conferma:<\/strong> quando si fa clic su <strong>OK<\/strong>, l&#x27;applicazione esegue una sequenza di registrazione a tripla entrata: nel <em>giornale<\/em> viene assegnato un ID di tracciamento univoco, al <em>libro mastro<\/em> vengono aggiunte le righe di compensazione corrispondenti e la riga temporanea viene contrassegnata come elaborata in modo definitivo.<\/li>",
-        "<li><strong>Eliminazione delle registrazioni:<\/strong> clicca sull&#x27;icona del cestino (🗑️) per eliminare singole righe temporanee che non rientrano nei tuoi conti contabili.<\/li>",
-        "<p>Esamina attentamente ogni riga della transazione. Una volta verificata, clicca sul pulsante verde per elaborare i dati in modo sicuro e registrarli nei tuoi libri contabili definitivi.<\/p>"
-    ],
-    "settings_fees.php": [
-        "<h3>Guida alla configurazione delle regole sulle commissioni<\/h3>",
-        "<p>Questo pannello di gestione consente di automatizzare il calcolo delle commissioni di elaborazione addebitate dai gateway di pagamento esterni o dagli account commerciante (come Stripe, MobilePay o PayPal).<\/p>",
-        "<ul><li><strong>Nome origine:<\/strong> specificare l&#x27;identificatore univoco del fornitore della transazione (ad es. <em>Stripe<\/em>). Questo valore corrisponde al tag dell&#x27;origine di importazione della transazione durante l&#x27;elaborazione delle righe nel sistema di riconciliazione.<\/li><\/ul>",
-        "<li><strong>Modelli di calcolo:<\/strong> scegli come vengono calcolate le commissioni: <ul><li><em>Importo fisso:<\/em> deduce un importo forfettario per ogni riga della transazione, indipendentemente dal volume.<\/li><li><em>Percentuale:<\/em> sottrae una percentuale variabile basata esclusivamente sull&#x27;importo lordo.<\/li><li><em>Misto:<\/em> combina sia componenti fisse che percentuali dinamiche per una mappatura delle transazioni ad alta precisione.<\/li><\/ul><\/li>",
-        "<li><strong>Campi &quot;Tasso&quot; e &quot;Tassi fissi&quot;:<\/strong> inserisci le variabili dinamiche utilizzate nei tuoi schemi di calcolo. Per i tassi percentuali, imposta l&#x27;importo utilizzando i decimali standard (ad es., inserisci <em>0,014<\/em> per mappare uno schema di elaborazione dell&#x27;1,4%). Per gli adeguamenti forfettari, definisci direttamente il valore numerico esatto del prezzo (ad es., 1,00).<\/li>",
-        "<li><strong>Gestione delle regole attive:<\/strong> il pannello inferiore mostra l&#x27;elenco completo delle configurazioni attive nell&#x27;istanza corrente del motore. Clicca sull&#x27;icona del cestino (🗑️) per eliminare definitivamente le regole superflue dalle impostazioni di sistema principali.<\/li>",
-        "<p>Fai clic su <strong>&quot;Salva regola&quot;<\/strong> per applicare immediatamente le modifiche. Una volta registrate, le regole saranno immediatamente accessibili all&#x27;interno dell&#x27;area di lavoro di riconciliazione in tempo reale tramite lo strumento di attivazione a forma di fulmine.<\/p>"
+        "<p>Qui abbini le righe bancarie importate alle fatture aperte o assegni rapidamente le spese al conto giusto.<\/p>",
+        "<ul><li><strong>Importi verdi (entrate):<\/strong> pagamenti dei clienti. Il sistema cerca fatture aperte con lo stesso identico importo. Se trova una corrispondenza, l'elenco fatture viene evidenziato in <span style='color:#2ecc71; font-weight:bold;'>verde<\/span> e preselezionato.<\/li>",
+        "<li><strong>Commissioni (⚡ Commissione):<\/strong> se un pagamento arriva da un servizio di pagamento (es. Stripe, MobilePay), fai clic su <em>⚡ Commissione<\/em>. La commissione è calcolata secondo le tue regole (fissa, percentuale o mista) e registrata sul conto commissioni.<\/li>",
+        "<li><strong>Importi rossi (uscite):<\/strong> spese con carta, pagamenti a fornitori o bonifici. Scegli il conto di costo o di attività appropriato.<\/li>",
+        "<li><strong>Alla conferma:<\/strong> un clic su <strong>OK<\/strong> crea una registrazione in partita doppia: una voce nel <em>giornale<\/em>, righe in quadratura nel <em>libro mastro<\/em>, e la riga bancaria viene segnata come elaborata.<\/li>",
+        "<li><strong>Scartare:<\/strong> con l'icona cestino (🗑️) elimini le righe bancarie che non appartengono alla contabilità.<\/li><\/ul>",
+        "<p>Controlla bene ogni riga, poi fai clic sul pulsante verde per inserirla nei libri contabili.<\/p>",
+        "<p><strong>Blocco del periodo:<\/strong> le righe con data anteriore alla data di blocco (impostazioni aziendali o chiusura dell'esercizio) non si possono riconciliare - i periodi chiusi sono protetti.<\/p>",
+        "<p><strong>Pagamenti parziali:<\/strong> se l'importo bancario è inferiore al totale della fattura, viene registrato come pagamento parziale - la fattura resta «inviata» e il residuo (nell'elenco) diminuisce. Quando i pagamenti raggiungono l'intero importo, la fattura diventa automaticamente «pagata».<\/p>"
     ],
     "inventory_status.php": [
         "<h3>Guida allo stato delle scorte<\/h3>",
@@ -87,13 +78,10 @@
         "<p>Controlla regolarmente le righe relative ai prodotti per verificare che i saldi delle scorte attive siano perfettamente allineati con i flussi di lavoro di tracciabilità delle scorte fisiche.<\/p>"
     ],
     "product_edit.php": [
-        "<h3>Guida alla gestione dei prodotti e delle scorte<\/h3>",
-        "<p>Questo modulo consente di creare una nuova voce di prodotto o di aggiornare i dettagli, i prezzi e le soglie di magazzino di una voce esistente nel catalogo.<\/p>",
-        "<ul><li><strong>Prezzo di vendita e importo netto:<\/strong> inserire il prezzo di vendita di riferimento al netto dell&#x27;IVA. Il sistema gestisce automaticamente sia la notazione con virgola (,) che quella con punto (.) per garantire la correttezza dei dati.<\/li><\/ul>",
-        "<li><strong>Mappatura dei conti ricavi:<\/strong> selezionare la classificazione del fatturato corrispondente dal proprio piano dei conti. Questo menu a tendina seleziona esclusivamente i conti <em>ricavi<\/em>. La modifica di questo conto aggiorna automaticamente i calcoli dell&#x27;IVA in base all&#x27;aliquota fiscale attiva associata al conto.<\/li>",
-        "<li><strong>Prezzo lordo dinamico (prezzo IVA inclusa):<\/strong> il pannello di riepilogo in basso calcola e visualizza in tempo reale il prezzo al dettaglio finale per il cliente. Esso confronta l&#x27;importo netto inserito con l&#x27;aliquota fiscale integrata nel conto ricavi selezionato.<\/li>",
-        "<li><strong>Monitoraggio delle scorte e soglie di avviso:<\/strong> <ul><li><em>In magazzino:<\/em> definisce la quantità fisica attualmente disponibile nel tuo inventario.<\/li><li><em>Livello minimo:<\/em> imposta il limite critico delle scorte. Quando il tuo magazzino attuale scende a questo valore o al di sotto di esso, sul tuo dashboard vengono attivati indicatori di avviso automatici per segnalare le attività di rifornimento.<\/li><\/ul><\/li>",
-        "<p>Fai clic su <strong>&quot;Salva modifiche&quot;<\/strong> o <strong>&quot;Crea prodotto&quot;<\/strong> per inviare i dati di configurazione al modulo di elaborazione centrale. Utilizza il pulsante <strong>&quot;Annulla&quot;<\/strong> per annullare le modifiche e tornare in modo sicuro all&#x27;interfaccia principale dell&#x27;inventario.<\/p>"
+        "<h3>Guida articoli &amp; magazzino<\/h3>",
+        "<p>Questo modulo crea un nuovo articolo o aggiorna dati, prezzi e soglie di scorta di un articolo esistente.<\/p>",
+        "<ul><li><strong>Prezzo di vendita netto:<\/strong> inserisci il prezzo di vendita IVA esclusa. La virgola (,) e il punto (.) sono riconosciuti automaticamente.<\/li><li><strong>Conto:<\/strong> scegli il conto del piano dei conti su cui si registrano le vendite dell'articolo. Un conto con codice IVA determina l'aliquota dell'articolo.<\/li><li><strong>Prezzo lordo (IVA inclusa):<\/strong> il riquadro in basso calcola in tempo reale il prezzo finale al cliente dal prezzo netto e dall'aliquota del conto scelto.<\/li><li><strong>Giacenza &amp; soglie di avviso:<\/strong> <ul><li><em>In magazzino:<\/em> la quantità fisica disponibile.<\/li><li><em>Livello min.:<\/em> la soglia critica - quando la giacenza la raggiunge o scende sotto, compaiono avvisi nel cruscotto.<\/li><\/ul><\/li><\/ul>",
+        "<p>Fai clic su <strong>Salva modifiche<\/strong> o <strong>Crea articolo<\/strong>. <strong>Annulla<\/strong> scarta le modifiche e torna alla panoramica del magazzino.<\/p>"
     ],
     "expense_list.php": [
         "<h3>Guida alla panoramica delle spese<\/h3>",
@@ -104,60 +92,35 @@
         "<li><strong>Riga delle azioni:<\/strong> utilizzare i pulsanti di azione per modificare o eliminare gli elementi. Facendo clic sull&#x27;icona del cestino, viene visualizzato un avviso di verifica di sicurezza prima di eseguire qualsiasi operazione di rimozione nel motore di dati.<\/li>",
         "<p>Controlla regolarmente questa tabella di riferimento per assicurarti che la documentazione sia completa, che i conti siano correttamente abbinati e che le spese corrispondano ai tuoi esborsi di cassa.<\/p>"
     ],
-    "expense_edit.php": [
-        "<h3>Guida alla registrazione delle spese<\/h3>",
-        "<p>Questa schermata consente di registrare o modificare una spesa operativa. È possibile utilizzare il &quot;Document Depot&quot; a schermo diviso sulla sinistra per visualizzare e allegare file mentre si digita.<\/p>",
-        "<ul><li><strong>Numero del documento (N. documento):<\/strong> inserire il numero di riferimento della fattura o della ricevuta (bilagsnummer). Questo collega l&#x27;archivio dei documenti cartacei o digitali alla registrazione contabile. Se non viene compilato, il campo rimarrà vuoto.<\/li><\/ul>",
-        "<li><strong>Flusso di lavoro di Document Depot:<\/strong> clicca su un file qualsiasi nella colonna di sinistra per aprire un&#x27;anteprima interattiva e scorrevole. Clicca sul pulsante <em>&quot;Tilknyt<\/em>&quot; (Allega) per associare quel documento specifico alla presente registrazione di spesa.<\/li>",
-        "<li><strong>Caricamento tradizionale:<\/strong> se il file non è presente nel tuo archivio, puoi comunque utilizzare il selettore di file tradizionale situato nella parte inferiore del modulo per caricare un documento direttamente dal tuo computer.<\/li>",
-        "<p>Una volta cliccato su &quot;Salva&quot;, il sistema copia automaticamente il file nell&#x27;archivio permanente dei file caricati, ripulisce la cartella del deposito di origine e crea le registrazioni contabili di compensazione.<\/p>"
-    ],
     "ledger_view.php": [
         "<h3>Guida al libro mastro<\/h3>",
-        "<p>Questa schermata fornisce una traccia di controllo della tua intera attività finanziaria, mostrando la struttura delle transazioni non elaborate raggruppate direttamente in base alle voci del registro operativo.<\/p>",
-        "<ul><li><strong>Raggruppamento dei registri (n.):<\/strong> I dati contabili vengono archiviati secondo il principio della partita doppia. Più righe che condividono lo stesso <em>numero<\/em> univoco <em>di registro<\/em> appartengono alla stessa identica sequenza di operazioni contabili.<\/li><\/ul>",
-        "<li><strong>Riferimento del documento (N. documento):<\/strong> inserire il numero della fattura o della ricevuta. Ciò consente di collegare l&#x27;archivio cartaceo dei documenti al sistema. Se il campo viene lasciato vuoto, l&#x27;operazione verrà registrata senza un riferimento a un documento esterno.<\/li>",
-        "<li><strong>Regole relative al debito e al credito:<\/strong> <ul><li><em>Debito (+):<\/em> visualizzato in <span style='color:green; font-weight:bold;'>verde<\/span>, rappresenta le variazioni in entrata delle attività o i costi operativi.<\/li><li><em>Credito (-):<\/em> visualizzato in <span style='color:red; font-weight:bold;'>rosso<\/span>, indica diminuzioni del patrimonio, variazioni del capitale proprio o ricavi.<\/li><\/ul><\/li>",
-        "<li><strong>Cancellazioni a cascata:<\/strong> l&#x27;icona del cestino (🗑️) è presente esclusivamente nella riga di intestazione di un pacchetto di registrazioni. Cliccandoci sopra si avvia uno script di rollback protetto all&#x27;interno di un contesto di transazione del database, che elimina in modo sicuro e simultaneo la registrazione strutturale e tutte le righe di saldo <em>del libro mastro<\/em> ad essa collegate.<\/li>",
-        "<p>Utilizza questa interfaccia tabellare per individuare eventuali anomalie contabili, verificare la quadratura delle registrazioni e garantire che l&#x27;intero ciclo contabile in partita doppia sia sottoposto a revisione in modo trasparente.<\/p>"
+        "<p>Questa schermata fornisce la traccia completa della contabilità, raggruppata per registrazione.<\/p>",
+        "<ul><li><strong>Raggruppamento (#):<\/strong> le righe con lo stesso n. di giornale appartengono alla stessa registrazione in partita doppia.<\/li><li><strong>Numero di registrazione:<\/strong> presente una volta registrata (assegnato automaticamente, numerazione continua). Una registrazione con numero non si può più modificare né cancellare direttamente.<\/li><li><strong>Dare e avere:<\/strong> gli importi in dare appaiono in <span style='color:green; font-weight:bold;'>verde<\/span>, quelli in avere in <span style='color:red; font-weight:bold;'>rosso<\/span>.<\/li><li><strong>Stornare una registrazione:<\/strong> l'icona cestino sulla riga di intestazione la storna con una vera scrittura inversa invece di cancellarla - originale e storno restano visibili (barrati), la traccia è preservata.<\/li><\/ul>",
+        "<p>Usa questa tabella per individuare anomalie, verificare le quadrature e mantenere la contabilità pienamente verificabile.<\/p>"
     ],
     "vat_report.php": [
-        "<h3>Guida al rapporto IVA<\/h3>",
-        "<p>Questo pannello analitico riepiloga e calcola gli importi dovuti a titolo fiscale e quelli recuperabili sulla base dei movimenti contabili dell&#x27;esercizio in corso.<\/p>",
-        "<ul><li><strong>Filtro per anno:<\/strong> l&#x27;istruzione elabora i valori in modo dinamico in base alla variabile &quot;anno&quot; fornita nella stringa di query dell&#x27;URL. Se non viene specificato esplicitamente alcun anno, il motore di calcolo estrae i dati relativi all&#x27;anno solare in corso.<\/li><\/ul>",
-        "<li><strong>Mappatura basata sul piano contabile:<\/strong> anziché basarsi su rigidi tag transazionali, la query abbina i valori leggendo i parametri <em>vat_code<\/em> e <em>vat_rate<\/em> integrati direttamente nella configurazione del piano contabile.<\/li>",
-        "<li><strong>Base dell&#x27;importo netto:<\/strong> il sistema accumula il fatturato netto totale o le spese di base lorde all&#x27;interno di gruppi fiscali identici, in modo da ottenere l&#x27;importo di riferimento da utilizzare prima della valutazione.<\/li>",
-        "<li><strong>Motore di calcolo dell&#x27;IVA:<\/strong> l&#x27;onere fiscale viene calcolato riga per riga utilizzando parametri aritmetici standard basati su percentuali ($Importo netto × \\frac{Aliquota IVA}{100}$). Questo valore è utile per la verifica dei dati ai fini delle relazioni ufficiali destinate alle autorità fiscali o per la redazione dei bilanci pubblici.<\/li>",
-        "<p>Verificate che ai vostri conti sottostanti siano stati assegnati i codici corretti qualora alcuni dati risultassero disallineati. Utilizzate questo riepilogo dei dati per completare con precisione le vostre attività di rendicontazione fiscale aziendale.<\/p>"
+        "<h3>Guida alla liquidazione IVA<\/h3>",
+        "<p>L'IVA a debito o a credito per un periodo, letta dalla contabilità effettiva - non ricalcolata dalle aliquote dei conti.<\/p>",
+        "<ul><li><strong>Periodo:<\/strong> scegli l'anno e il tipo di periodo del tuo paese (mese, bimestre, trimestre, semestre o anno).<\/li><li><strong>IVA vendite \/ IVA acquisti:<\/strong> gli importi effettivamente registrati sui conti IVA (impostazioni aziendali), quindi il prospetto coincide sempre con il libro mastro.<\/li><li><strong>Campi della dichiarazione:<\/strong> i riquadri della dichiarazione del tuo paese (dal pacchetto paese), calcolati dai codici IVA dei conti e arrotondati come vuole l'amministrazione fiscale. Riporta queste cifre nel portale IVA.<\/li><li><strong>Avviso: diverso dal libro mastro:<\/strong> compare quando l'IVA da versare della dichiarazione differisce di 1 o più dai conti IVA - di solito un conto con codice IVA errato o mancante.<\/li><li><strong>Tabella di dettaglio:<\/strong> importi netti per codice IVA, solo per controllo.<\/li><\/ul>",
+        "<p>Se una cifra sembra sbagliata, controlla i codici IVA dei conti nel piano dei conti e in Codici IVA.<\/p>"
     ],
     "report_income.php": [
-        "<h3>Guida al conto economico e all&#x27;IVA<\/h3>",
-        "<p>Questo pannello analitico raggruppa i tuoi indicatori di performance finanziaria in due riepiloghi operativi: lo schema strutturale ufficiale per le metriche di performance e un bilancio chiaro che tiene traccia della tua situazione fiscale netta.<\/p>",
-        "<ul><li><strong>Calcolo del fatturato:<\/strong> il motore interroga le voci di fattura collegate esclusivamente a documenti dei clienti contrassegnati come <em>pagati<\/em>. I saldi non pagati o in bozza sono completamente esclusi da questi calcoli del fatturato per garantire la trasparenza del database.<\/li><\/ul>",
-        "<li><strong>Indicizzazione dei costi operativi:<\/strong> le spese vengono raggruppate associando le imputazioni contabili locali ai numeri di riferimento del registro master standard (<em>std_ref_id<\/em>). Ciò garantisce che i centri di costo locali vengano integrati senza soluzione di continuità nei gruppi fiscali aziendali strutturati.<\/li>",
-        "<li><strong>Indicatori annuali di rendimento:<\/strong> la valutazione del margine netto finale viene visualizzata nella parte inferiore della griglia di layout ($Ricavi - Costi totali$). Se il rendimento produce risultati finanziari positivi, il testo viene visualizzato automaticamente in <span style='color:#2ecc71; font-weight:bold;'>verde<\/span>; le perdite nette vengono visualizzate in <span style='color:#ff7675; font-weight:bold;'>rosso<\/span>.<\/li>",
-        "<li><strong>Dettaglio preciso dei conteggi IVA:<\/strong> <ul><li><em>IVA dovuta sulle vendite:<\/em> obblighi fiscali totali raccolti dinamicamente dai totali delle righe di fatturazione finalizzate.<\/li><li><em>IVA sugli acquisti detraibile:<\/em> imposte a monte detraibili aggregate ricavate dai registri delle transazioni impegnate.<\/li><li><em>Stato del saldo netto:<\/em> sottrae i pool di tracciamento per determinare se si ha un obbligo fiscale attivo da regolare (<span style='color:#e67e22; font-weight:bold;'>IVA da pagare<\/span>) o un credito da recuperare (<span style='color:#27ae60; font-weight:bold;'>IVA da ricevere<\/span>).<\/li><\/ul><\/li>",
-        "<p>Utilizzate questi valori per la rendicontazione dirigenziale, le verifiche periodiche e l&#x27;elaborazione dei dati prima di presentare gli aggiornamenti fiscali obbligatori alle autorità amministrative.<\/p>"
+        "<h3>Guida al conto economico &amp; IVA<\/h3>",
+        "<p>Questo prospetto compone il conto economico e una liquidazione IVA precisa, calcolati direttamente dalla contabilità registrata (giornale e libro mastro) - non direttamente da fatture o spese.<\/p>",
+        "<ul><li><strong>Ricavi:<\/strong> il totale di tutte le registrazioni sui conti di ricavo (partita doppia), indipendentemente dallo stato delle fatture - la contabilità effettiva, non solo le fatture pagate.<\/li><li><strong>Costi:<\/strong> raggruppati per conto di costo su cui sono stati registrati, direttamente dal libro mastro.<\/li><li><strong>Risultato d'esercizio:<\/strong> ricavi meno costi, in verde se c'è un utile e in rosso se c'è una perdita.<\/li><li><strong>Liquidazione IVA precisa:<\/strong> IVA a debito sulle vendite e IVA detraibile sugli acquisti sono lette dai due conti IVA (impostazioni aziendali) e danno l'IVA netta da versare o da recuperare.<\/li><\/ul>",
+        "<p>Il prospetto somma tutta la contabilità, su tutte le date. Per un solo esercizio usa invece <strong>Chiudi esercizio<\/strong>.<\/p>"
     ],
     "chart_of_accounts.php": [
         "<h3>Guida al piano dei conti<\/h3>",
-        "<p>Questo registro principale gestisce l&#x27;architettura finanziaria della vostra organizzazione, definendo le modalità di classificazione, tracciamento e aggregazione delle voci contabili in partita doppia nei vari moduli di rendicontazione.<\/p>",
-        "<ul><li><strong>Mappatura dei tipi di conto:<\/strong> ogni registrazione operativa è associata a uno dei quattro gruppi finanziari di riferimento: <ul><li><em>Ricavi:<\/em> Fatturato e flussi di reddito.<\/li><li><em>Spese:<\/em> esborsi operativi e costi generali.<\/li><li><em>Attività:<\/em> risorse aziendali, saldi di cassa e crediti.<\/li><li><em>Passività:<\/em> obbligazioni aziendali, debiti e fondi di capitale proprio.<\/li><\/ul><\/li><\/ul>",
-        "<li><strong>Specifiche fiscali (codice IVA e aliquota):<\/strong> mostra i parametri fiscali attivi ereditati direttamente dal registro <em>vat_codes<\/em> collegato. Se un conto è esente dal calcolo, viene visualizzato come <em>&quot;Nessuno&quot;<\/em> con una riga vuota (-).<\/li>",
-        "<li><strong>Allineamento di riferimento standard (Std Ref):<\/strong> mappa le configurazioni finanziarie locali personalizzate direttamente sulle definizioni del layout master (<em>std_accounts<\/em>). Questa corrispondenza strutturata garantisce che i conti aziendali localizzati vengano riportati con precisione nei riepiloghi uniformi relativi al reddito e alle imposte societarie.<\/li>",
-        "<li><strong>Opzioni dinamiche degli strumenti:<\/strong> clicca sul pulsante <strong>&quot;Aggiungi nuovo conto<\/strong>&quot; (➕) per inserire un nuovo nodo finanziario. Utilizza i comandi della riga di azioni localizzati per modificare i parametri principali o eliminare in modo sicuro i conti superflui dalla struttura del database.<\/li>",
-        "<p>Modificate i vostri conti con attenzione. Le modifiche strutturali influiscono in modo dinamico sul modo in cui le registrazioni contabili si riflettono nei flussi di saldo del giornale centrale e nei dati contabili storici.<\/p>"
+        "<p>Questa anagrafica definisce la struttura finanziaria dell'azienda. Ogni registrazione nel giornale e nel libro mastro è legata a uno di questi conti.<\/p>",
+        "<ul><li><strong>Codice &amp; aliquota IVA:<\/strong> codice e aliquota dal codice IVA collegato. I conti senza codice IVA mostrano «-».<\/li><li><strong>Conti speciali:<\/strong> i conti impostati nelle impostazioni aziendali per le registrazioni automatiche (banca, clienti, vendite, IVA vendite, IVA acquisti) hanno un'etichetta colorata. Rinominali o eliminali con cautela - cambia prima il ruolo nelle impostazioni aziendali.<\/li><li><strong>Creare &amp; modificare:<\/strong> fai clic su <strong>Nuovo conto<\/strong> per creare un conto. Con le azioni di riga modifichi o elimini un conto esistente.<\/li><\/ul>",
+        "<p>Modifica i conti con cautela - i cambi di struttura incidono su giornale, libro mastro e report.<\/p>"
     ],
     "about.php": [
-        "<h3>Informazioni su TinyCash - Guida e sicurezza - Guida alla verifica della sicurezza<\/h3>",
-        "<p>Questo riepilogo informativo tiene traccia delle metriche relative ai metadati, dei valori di riferimento di runtime dell&#x27;architettura attiva e dei controlli di accesso ai confini infrastrutturali nell&#x27;intero ecosistema applicativo.<\/p>",
-        "<ul><li><strong>Parametri della versione principale:<\/strong> ricavati dinamicamente dalle definizioni di configurazione del sistema, il pannello registra la stringa <em>APP_VERSION<\/em> corrente insieme al timestamp della versione strutturale più recente (<em>APP_DATE<\/em>).<\/li><\/ul>",
-        "<li><strong>Telemetria ambientale in fase di esecuzione:<\/strong> la matrice di presentazione aggrega le definizioni dei metadati di configurazione diretta provenienti dalle matrici delle impostazioni di base, visualizzando in modo chiaro nella finestra di visualizzazione attiva le versioni del motore in esecuzione (<em>APP_VERSION<\/em>), le impostazioni di localizzazione linguistica e le statistiche dinamiche del motore (<em>phpversion<\/em>).<\/li>",
-        "<li><strong>Controlli automatici di intercettazione delle directory:<\/strong> lo script della pagina avvia un modulo di controllo della sicurezza (<em>check_security_lock<\/em>) per eseguire una ricerca dei destinatari delle richieste di rete locale rispetto agli script di dipendenza protetti (<em>db_connect.inc.php<\/em>). Questo ciclo diagnostico esamina il pacchetto di intestazioni HTTP restituito per verificare la presenza di eccezioni del server.<\/li>",
-        "<li><strong>Verifica del blocco dei confini (codici di stato 403\/404):<\/strong> se le regole di protezione (<em>.htaccess<\/em>) sono attive, la richiesta in questione viene bloccata dal contenitore del server, generando un&#x27;eccezione di accesso negato o di risorsa mancante. Il modulo decodifica questo stato di eccezione per confermare che i confini di blocco delle directory siano attivi.<\/li>",
-        "<li><strong>Avvisi di eccezione di esposizione:<\/strong> quando il ciclo di intercettazione rileva una risposta standard valida anziché un&#x27;eccezione di barriera, il motore disattiva l&#x27;indicatore di stato di sicurezza e visualizza un avviso di esposizione localizzato, segnalando agli amministratori che le risorse del codice di base sono attualmente prive di protezione.<\/li>",
-        "<li><strong>Specifiche relative agli ecosistemi:<\/strong> i registri di sistema tracciano i profili ambientali come contesti contabili a valuta unica, progettati per mantenere le velocità di tracciamento strutturale garantendo al contempo che l&#x27;isolamento dei dati strutturali localizzati rimanga sotto il pieno controllo dell&#x27;amministratore.<\/li>",
-        "<p>Se sui nodi di produzione viene generato un avviso relativo a un&#x27;eccezione di esposizione, controlla immediatamente le sovrascritture delle regole del server per impedire l&#x27;analisi da parte di terze parti dei file di configurazione critici.<\/p>"
+        "<h3>Guida Informazioni &amp; stato del sistema<\/h3>",
+        "<p>Questa pagina mostra le informazioni di base sull'installazione di TinyCash e un rapido controllo dello stato del sistema.<\/p>",
+        "<ul><li><strong>Versione &amp; stato del sistema:<\/strong> versione dell'applicazione, versione PHP, server web, motore di database e lingua attuale.<\/li><li><strong>Controllo di sicurezza:<\/strong> verifica che i file sensibili (come la configurazione del database) siano bloccati all'accesso web diretto tramite .htaccess. Un avviso rosso significa che il server potrebbe non applicare queste protezioni - controlla la configurazione del server.<\/li><li><strong>Ultimo errore (solo amministratori):<\/strong> se nelle ultime 24 ore è stato registrato un errore, qui compare un breve riepilogo, con il messaggio completo al passaggio del mouse - utile per vedere subito i problemi senza scavare nei log.<\/li><\/ul>",
+        "<p>Se il controllo di sicurezza mostra un avviso su un server di produzione, è urgente - verifica che i file .htaccess siano attivi.<\/p>"
     ],
     "login.php": [
         "<h3>Guida all&#x27;autenticazione e al controllo degli accessi<\/h3>",
@@ -171,12 +134,10 @@
         "<p>Prestare particolare attenzione alla gestione delle credenziali. Assicurarsi che i file di installazione di riserva vengano automaticamente eliminati o bloccati sui sistemi di produzione dopo l&#x27;implementazione, al fine di impedire accessi esterni non autorizzati.<\/p>"
     ],
     "user_list.php": [
-        "<h3>Guida alla gestione degli utenti e al controllo degli accessi<\/h3>",
-        "<p>Questo spazio di lavoro consente agli amministratori di verificare, modificare e gestire i profili di sistema e i privilegi di accesso nell&#x27;intero ecosistema applicativo.<\/p>",
-        "<ul><li><strong>Protezione del gateway riservata agli amministratori:<\/strong> il motore di esecuzione effettua una verifica di sicurezza localizzata (<em>_SESSION[&#x27;user_role&#x27;]<\/em>) prima di visualizzare gli elementi. Se il profilo attivo non dispone dei diritti amministrativi necessari, l&#x27;esecuzione viene immediatamente interrotta tramite un&#x27;eccezione di accesso al terminale.<\/li><\/ul>",
-        "<li><strong>Identificazione dinamica dei ruoli:<\/strong> i ruoli degli utenti vengono valutati direttamente dagli array del database. I profili identificati come <em>amministratori<\/em> ricevono un badge dal layout distintivo e ben visibile, mentre i profili secondari vengono contrassegnati come operatori standard.<\/li>",
-        "<li><strong>Meccanismi di protezione basati su criteri logici:<\/strong> il profilo utente attivo è protetto da condizioni logiche. Gli amministratori non possono eliminare o declassare i propri account attivi, evitando così l&#x27;esclusione accidentale e totale dai privilegi di gestione.<\/li>",
-        "<p>Esaminate sistematicamente le tabelle degli utenti per garantire la tenuta di registri accurati delle responsabilità in tutta la vostra rete operativa locale.<\/p>"
+        "<h3>Guida alla gestione utenti<\/h3>",
+        "<p>Questa pagina elenca tutti gli account utente e permette agli amministratori di decidere chi accede a TinyCash.<\/p>",
+        "<ul><li><strong>Ruoli:<\/strong> gli amministratori hanno un'etichetta distinta. I ruoli sono <em>Amministratore<\/em> (accesso completo), <em>Utente<\/em> (lavoro quotidiano) e <em>Contabile<\/em> (impostabile modificando un utente esistente).<\/li><li><strong>Modifica \/ elimina:<\/strong> con le azioni di riga modifichi i dati di un utente o ne rimuovi l'account. Non puoi eliminare né declassare il tuo account, per non chiuderti fuori.<\/li><li><strong>Nuovo utente:<\/strong> fai clic su <strong>Nuovo utente<\/strong> per creare un altro account.<\/li><\/ul>",
+        "<p>Solo gli amministratori vedono e usano questa pagina.<\/p>"
     ],
     "account_card.php": [
         "<h3>Carta dell'Account<\/h3>",
@@ -217,15 +178,17 @@
         "<p>Solo gli amministratori possono vedere questa pagina, poiché le voci possono includere dettagli dei record di altri utenti.<\/p>"
     ],
     "balance_sheet.php": [
-        "<h3>Guida del Bilancio<\/h3>",
-        "<p>Questo mostra un rapporto istantaneo delle tue Attività, Passività e Patrimonio in una data scelta, calcolato direttamente dalla tua contabilità.<\/p>",
-        "<ul><li><strong>Stato al:<\/strong> Scegli una data - il bilancio si ricalcola per quel punto preciso nel tempo.<\/li><li><strong>Controllo del Saldo:<\/strong> Un messaggio verde conferma che le Attività equivalgono a Passività + Patrimonio. Un avviso rosso significa che qualcosa è stato registrato al di fuori dei normali flussi e necessita di indagine.<\/li><li><strong>Solo Bozza:<\/strong> Come il Rapporto Annuale, questa è una bozza per revisione interna o il tuo commercialista - non adatta per la presentazione diretta.<\/li><\/ul>",
-        "<p>Usa questo per controllare la salute della tua contabilità in qualsiasi momento dell'anno, non solo a fine anno.<\/p>"
+        "<h3>Guida allo stato patrimoniale<\/h3>",
+        "<p>Mostra un'istantanea di attività, passività e patrimonio netto a una data scelta, calcolata direttamente dalla contabilità.<\/p>",
+        "<ul><li><strong>Situazione al:<\/strong> scegli una data - lo stato patrimoniale viene ricalcolato per quel momento esatto.<\/li><li><strong>Quadratura:<\/strong> un messaggio verde conferma che le attività sono uguali a passività + patrimonio netto. Un avviso rosso significa che qualcosa è stato registrato fuori dai flussi normali e va verificato.<\/li><li><strong>Solo bozza:<\/strong> come il bilancio d'esercizio, è una bozza per uso interno o per il tuo consulente - non adatta al deposito diretto.<\/li><\/ul>",
+        "<p>Usalo per verificare lo stato della contabilità in qualsiasi momento dell'anno, non solo a fine esercizio.<\/p>",
+        "<p><strong>Indici principali:<\/strong> l'indice di solidità (patrimonio netto \/ totale attivo) e un indice di liquidità semplificato ((banca + crediti) \/ debiti). L'indice di liquidità usa solo i conti banca, clienti e fornitori configurati - il piano dei conti non separa il breve dal lungo termine.<\/p>"
     ],
     "bank_balance_check.php": [
-        "<h3>Controllo del Saldo Bancario<\/h3>",
-        "<p>Confronta il saldo del conto bancario nei registri con il saldo estratto conto bancario in una data.<\/p>",
-        "<ul><li><strong>Inserisci:<\/strong> il saldo estratto conto bancario e la data.<\/li><li><strong>Differenza:<\/strong> righe bancarie non riconciliate o registrazioni al di fuori dei flussi bancari.<\/li><\/ul>"
+        "<h3>Controllo del saldo bancario<\/h3>",
+        "<p>Confronta il conto bancario in contabilità con il saldo dell'estratto conto a una data.<\/p>",
+        "<ul><li><strong>Inserisci:<\/strong> il saldo dell'estratto conto e la data.<\/li><li><strong>Differenza:<\/strong> righe bancarie non riconciliate o registrazioni fuori dai flussi bancari.<\/li><\/ul>",
+        "<p><strong>Salva la riconciliazione:<\/strong> registra che il conto è stato riconciliato a quella data, con il saldo contabile, il saldo dell'estratto, la differenza e la tua nota. Una riconciliazione salvata è definitiva - non si può modificare né cancellare - e le ultime compaiono nello storico qui sotto.<\/p>"
     ],
     "bank_integration.php": [
         "<p><strong>Integrazione Bancaria (PSD2):<\/strong> Collega TinyCash direttamente al tuo banco tramite Enable Banking (Open Banking) - un'alternativa all'esportazione e all'importazione manuale di un file CSV. Richiede un account Enable Banking e chiavi API configurate in inc\/data\/env.ini. (GoCardless, precedentemente utilizzato qui, ha smesso di accettare nuove iscrizioni nel luglio 2025.)<\/p>",
@@ -314,11 +277,6 @@
         "<p><strong>Fatture in Valuta Estera:<\/strong> Se la fattura è stata creata in una valuta estera, viene visualizzata e stampata in quella valuta qui - la tua contabilità registra comunque l'importo convertito in DKK dietro le quinte.<\/p>",
         "<p><strong>Storico Pagamenti:<\/strong> Se sono stati registrati pagamenti tramite riconciliazione bancaria, verranno elencati qui insieme al saldo rimanente - o una conferma di \"Completamente pagato\" una volta ricevuto l'importo totale.<\/p>"
     ],
-    "journal_entry.php": [
-        "<h3>Inserimento Manuale di Spese<\/h3>",
-        "<p>Un inserimento libero in partita doppia - accantonamenti, correzioni e il saldo di apertura quando si inizia a metà anno.<\/p>",
-        "<ul><li><strong>Saldo:<\/strong> le righe devono sommarsi a zero prima di poter essere registrate.<\/li><li><strong>Convenzione:<\/strong> riceve il proprio numero di convenzione; la data non deve essere in un periodo bloccato.<\/li><\/ul>"
-    ],
     "mail_inbox.php": [
         "<h3>Aiuto della Posta in Arrivo<\/h3>",
         "<p>Questa pagina legge la posta in arrivo direttamente dalle caselle di posta configurate, in modo da poter elaborare gli allegati senza lasciare TinyCash.<\/p>",
@@ -335,23 +293,11 @@
         "<p><strong>Questo è uno strumento di decluttering, non di controllo accessi.<\/strong> Nascondere un elemento qui rimuove solo il suo apparire nel menu - non impedisce a qualcuno di digitare direttamente l'indirizzo della pagina, a meno che la pagina stessa non abbia anche una propria restrizione di accesso per quel livello. Usalo per mantenere il menu semplice per i principianti, non per proteggere le pagine sensibili.<\/p>",
         "<p>Gli elementi senza righe salvate utilizzano i valori predefiniti originali integrati (mostrati precompilati). <strong>Ripristina tutto ai valori predefiniti<\/strong> cancella ogni impostazione salvata e ritorna a quei valori predefiniti integrati.<\/p>"
     ],
-    "my_2fa.php": [
-        "<p><strong>Login con due fattori (2FA):<\/strong> Aggiunge un secondo passo al login - dopo la tua password, devi anche inserire un codice di 6 cifre proveniente da un'app di autenticazione sul tuo telefono (Google Authenticator, Authy, 1Password, Bitwarden, ecc.). Questo è per account: ciascun utente lo attiva per sé stesso, non può essere attivato per qualcun altro.<\/p>",
-        "<p>Quando lo attivi, ti viene mostrata una chiave segreta da inserire manualmente nella tua app (niente codice QR - l'inserimento manuale è completamente supportato da ogni app di autenticazione ed evita di fare affidamento su un servizio di terze parti per generare un'immagine contenente il tuo segreto). Poi confermi con un codice reale dall'app prima che il 2FA venga effettivamente attivato, quindi non puoi mai bloccarti fuori digitando erroneamente la chiave.<\/p>",
-        "<p><strong>I codici di recupero<\/strong> vengono mostrati una sola volta quando attivi il 2FA (o li rigeneri) - ognuno può essere utilizzato invece di un codice dell'app, solo una volta, se perdi l'accesso al tuo telefono. Conservali in un luogo sicuro.<\/p>",
-        "<p>Disabilitare il 2FA, o generare nuovi codici di recupero, richiede di reinserire la tua password - questo impedisce a qualcuno con una sessione rubata ma non sorvegliata di disabilitare la protezione del tuo account.<\/p>"
-    ],
     "project_edit.php": [
         "<h3>Crea\/Modifica Aiuto Progetto<\/h3>",
         "<p>Questo modulo crea un nuovo progetto o modifica uno esistente.<\/p>",
         "<ul><li><strong>Codice Progetto:<\/strong> Un identificatore unico e obbligatorio per il progetto - utilizzato per contrassegnare spese e fatture ad esso.<\/li><li><strong>Cliente:<\/strong> Collega facoltativamente il progetto a un cliente specifico.<\/li><li><strong>Data Inizio\/Fine:<\/strong> Date facoltative mostrate nei report e nella panoramica del progetto.<\/li><li><strong>Concetto di Fatturazione:<\/strong> Un testo di fatturazione suggerito che puoi riutilizzare quando fatturi questo progetto.<\/li><li><strong>Interruttore Modulo Progetto:<\/strong> Una scheda separata in cima ti consente di attivare o disattivare l'intero modulo Progetto, che controlla se il campo Codice Progetto appare nei moduli di spesa e fattura.<\/li><\/ul>",
         "<p>Eliminare un progetto non può essere annullato - non elimina le spese o le fatture collegate, solo il record del progetto stesso.<\/p>"
-    ],
-    "project_view.php": [
-        "<h3>Assistenza sul Progetto<\/h3>",
-        "<p>Questa pagina elenca tutti i tuoi progetti e, quando ne apri uno, mostra i dettagli finanziari: spese collegate, altri redditi e fatture.<\/p>",
-        "<ul><li><strong>Elenco Progetti:<\/strong> Mostra codice, cliente, stato, date di inizio\/fine e un saldo corrente (entrate meno spese) per ciascun progetto.<\/li><li><strong>Dettaglio Progetto:<\/strong> Fai clic su un progetto per vedere le singole righe di spesa, reddito e fattura, oltre al saldo complessivo.<\/li><li><strong>Richiede il Modulo Progetto:<\/strong> Abilitare dalla pagina Nuovo\/Modifica Progetto per mostrare il campo Codice Progetto nei moduli di spesa e fattura.<\/li><\/ul>",
-        "<p>Utilizza questo per monitorare la redditività per progetto o per coinvolgimento del cliente, non solo in generale.<\/p>"
     ],
     "quote_edit.php": [
         "<h3>Modifica preventivo<\/h3>",
@@ -417,5 +363,344 @@
         "<h3>Controllo Sequenza<\/h3>",
         "<p>Verifica che i numeri dei voucher e i numeri delle fatture formino serie ininterrotte.<\/p>",
         "<ul><li><strong>Gap:<\/strong> un numero mancante è elencato - la prima cosa che un revisore cerca.<\/li><li><strong>Solo lettura:<\/strong> nulla viene modificato.<\/li><\/ul>"
+    ],
+    "customer_data_export.php": [
+        "<h3>Esportazione dati clienti (GDPR)<\/h3>",
+        "<p>Tutto ciò che è memorizzato su un cliente in un unico file - per una richiesta di accesso.<\/p>",
+        "<ul><li><strong>Contenuto:<\/strong> anagrafica, contatti, fatture, preventivi, fatture ricorrenti, ordini online ed e-mail.<\/li><li><strong>Nessuna cancellazione:<\/strong> i documenti registrati vanno conservati 5 anni - questa pagina esporta soltanto.<\/li><\/ul>"
+    ],
+    "expense_edit.php": [
+        "<h3>Guida alla registrazione delle spese<\/h3>",
+        "<p>Qui registri o modifichi una spesa. Con il deposito documenti a sinistra vedi e alleghi file mentre scrivi, oppure carichi un file direttamente.<\/p>",
+        "<ul><li><strong>Numero di registrazione:<\/strong> assegnato automaticamente quando salvi una spesa registrata - fa parte della numerazione continua richiesta dalla legge. Non serve inserirlo.<\/li><li><strong>Allegato oltre una soglia:<\/strong> se l'importo è pari o superiore alla soglia (nelle impostazioni aziendali, predefinita 500 kr), serve un giustificativo. Sotto la soglia puoi salvare senza, indicando un breve motivo.<\/li><li><strong>Deposito documenti:<\/strong> fai clic su un file a sinistra per l'anteprima, poi su <em>Allega<\/em> per collegarlo alla spesa. I file arrivano da scanner, e-mail o foto da cellulare, secondo la configurazione.<\/li><li><strong>Lettura IA dei documenti:<\/strong> se attiva, un'immagine di scontrino o un PDF caricato (anche PDF scansionati solo immagine) può precompilare fornitore, data e importo.<\/li><li><strong>Le spese registrate sono bloccate:<\/strong> una volta registrata (numero e scritture), i campi principali non si possono più modificare né cancellare, come vuole la legge contabile - si può solo stornare con una scrittura inversa.<\/li><\/ul>",
+        "<p>Il salvataggio crea automaticamente le scritture in partita doppia e archivia il file allegato in modo permanente.<\/p>",
+        "<p><strong>Ripartire su più conti e progetti:<\/strong> spunta «Ripartisci questa spesa su più conti» prima di registrare. Ogni riga ha il suo conto e importo (le righe devono dare il totale) e - con il modulo progetti - il suo progetto; una riga senza progetto segue il progetto della spesa.<\/p>"
+    ],
+    "supplier_list.php": [
+        "<h3>Fornitori<\/h3>",
+        "<p>L'anagrafica fornitori con l'importo dovuto a ciascuno.<\/p>",
+        "<ul><li><strong>Dovuto:<\/strong> spese registrate, non stornate e non segnate come pagate.<\/li><li><strong>Estratto:<\/strong> apri un estratto fornitore dall'elenco.<\/li><\/ul>"
+    ],
+    "supplier_payment_export.php": [
+        "<h3>Esportazione pagamenti fornitori<\/h3>",
+        "<p>Raccogli le spese fornitori non pagate in un file CSV per un bonifico cumulativo nell'home banking.<\/p>",
+        "<ul><li><strong>Scegli:<\/strong> spunta le spese da pagare.<\/li><li><strong>Non un formato bancario:<\/strong> un semplice CSV con codice banca, numero di conto, importo e causale - controllalo nell'home banking.<\/li><\/ul>"
+    ],
+    "picking_list.php": [
+        "<h3>Lista di prelievo e imballaggio<\/h3>",
+        "<p>Un documento interno di magazzino. Scegli gli ordini - fatture in bozza, preventivi accettati e fatture inviate negli ultimi 14 giorni.<\/p>",
+        "<ul><li><strong>Lista di prelievo:<\/strong> tutti gli articoli degli ordini scelti in un unico elenco, ordinato per categoria e codice articolo, per percorrere il magazzino una volta sola - con giacenza e mancanze.<\/li><li><strong>Mancanti:<\/strong> ciò che serve agli ordini non registrati oltre la giacenza. Le fatture registrate sono già scaricate dal magazzino.<\/li><li><strong>Distinte di imballaggio:<\/strong> una per ordine, ognuna sulla sua pagina in stampa.<\/li><\/ul>"
+    ],
+    "stock_receipt.php": [
+        "<h3>Ricevimento merci<\/h3>",
+        "<p>Merce che entra in magazzino: la giacenza aumenta e il costo viene aggiornato. Ogni riga è registrata come movimento di magazzino.<\/p>",
+        "<ul><li><strong>Costo:<\/strong> media ponderata, ultimo prezzo o invariato. Una riga senza prezzo d'acquisto lascia il costo com'è.<\/li><li><strong>Fattura d'acquisto:<\/strong> registra la fattura del fornitore come spesa, come sempre - il ricevimento sposta solo quantità e costi.<\/li><li><strong>Fornitore e riferimento:<\/strong> facoltativi - mostrati nella storia di magazzino dell'articolo.<\/li><\/ul>"
+    ],
+    "stock_count.php": [
+        "<h3>Inventario fisico<\/h3>",
+        "<p>Inserisci la quantità contata per gli articoli che hai contato. Un campo vuoto resta invariato - solo le differenze vengono rettificate e registrate come movimenti di magazzino.<\/p>",
+        "<ul><li><strong>Data dell'inventario:<\/strong> un conteggio può essere retrodatato; viene confrontato con la giacenza a quella data (vendite e ricevimenti successivi sono considerati).<\/li><li><strong>Registra il valore delle rimanenze:<\/strong> facoltativo (amministratore): il conto rimanenze viene portato a giacenza x costo alla data dell'inventario, in contropartita al conto variazione rimanenze - di solito a fine anno, perché il magazzino figuri nello stato patrimoniale.<\/li><li><strong>Valore successivo già registrato:<\/strong> non si può registrare un valore prima di un valore delle rimanenze già registrato a una data successiva - registralo invece a quella data successiva.<\/li><\/ul>"
+    ],
+    "payslip_list.php": [
+        "<h3>Buste paga<\/h3>",
+        "<p>Le buste paga di un mese e ciò che resta da pagare.<\/p>",
+        "<ul><li><strong>Da pagare:<\/strong> imposta A e contributo AM (al conto fiscale), ATP, pensione, ferie e lo stipendio netto ancora dovuto - il saldo attuale dei conti debiti per retribuzioni, per tutti i mesi. Paga come sempre e abbina i pagamenti ai conti di debito nella riconciliazione bancaria.<\/li><li><strong>Storna:<\/strong> una busta paga registrata si corregge stornandola - una scrittura inversa con la data di oggi - e registrandola di nuovo.<\/li><li><strong>Conti paghe:<\/strong> i conti usati per la registrazione; i valori predefiniti vengono dal piano dei conti standard. Un ruolo di costo vuole un conto di costo, un ruolo di debito un conto del passivo.<\/li><\/ul>"
+    ],
+    "payslip_edit.php": [
+        "<h3>Registra busta paga<\/h3>",
+        "<p>Registra lo stipendio da una busta paga fatta nel tuo programma paghe (Danløn, DataLøn ...) o dal tuo consulente. TinyCash non calcola le imposte e non comunica a eIndkomst.<\/p>",
+        "<ul><li><strong>Importi:<\/strong> lordo, contributo AM, imposta A, ATP e pensione (quota dipendente e datore) e ferie, come sulla busta paga. Il netto è il lordo meno contributo AM, imposta A, ATP e pensione (quota dipendente).<\/li><li><strong>Controllo:<\/strong> digita il netto della busta paga - viene registrata solo se gli importi tornano.<\/li><li><strong>Pagato ora:<\/strong> il netto viene preso dal conto bancario; altrimenti è registrato come debito per retribuzioni e pagato dopo tramite la riconciliazione bancaria.<\/li><li><strong>Registrazione:<\/strong> un solo documento - i costi sui conti di costo, gli importi dovuti (imposta A, contributo AM, ATP, pensione, ferie) sui conti di debito. Codice progetto: lo stipendio conta nella panoramica del progetto.<\/li><li><strong>Controlli:<\/strong> la data di registrazione deve andare dal mese prima del periodo di paga a due mesi dopo (un errore nell'anno viene intercettato), e una seconda busta paga per lo stesso dipendente e mese richiede la spunta «Busta paga aggiuntiva».<\/li><\/ul>"
+    ],
+    "employee_list.php": [
+        "<h3>Dipendenti<\/h3>",
+        "<p>I dipendenti per cui registri buste paga. Le paghe sono un modulo: attivalo in Impostazioni aziendali -> Impostazioni moduli.<\/p>",
+        "<ul><li><strong>Numero CPR:<\/strong> memorizzato cifrato e mostrato solo mascherato (data di nascita + XXXX).<\/li><li><strong>Inattivo:<\/strong> un dipendente che se n'è andato viene reso inattivo invece di essere cancellato - le buste paga restano.<\/li><li><strong>Pulsante busta paga:<\/strong> registra una nuova busta paga, precompilata con gli ultimi importi del dipendente.<\/li><\/ul>"
+    ],
+    "subledger_reconciliation.php": [
+        "<h3>Riconciliazione dei partitari<\/h3>",
+        "<p>Verifica che le fatture aperte corrispondano al conto clienti e le spese non pagate al conto fornitori.<\/p>",
+        "<ul><li><strong>Riconciliato:<\/strong> verde quando partitario e conto di controllo coincidono.<\/li><li><strong>Differenza:<\/strong> di solito una registrazione fatta direttamente sul conto di controllo - vedi la scheda conto.<\/li><\/ul>"
+    ],
+    "vat_reconciliation.php": [
+        "<h3>Riconciliazione IVA<\/h3>",
+        "<p>Confronta l'IVA calcolata da fatture e spese con l'IVA effettivamente registrata sui conti IVA.<\/p>",
+        "<ul><li><strong>Differenza:<\/strong> una differenza indica una registrazione fatta fuori dai flussi normali - trovala sulla scheda conto.<\/li><li><strong>Periodo:<\/strong> gli stessi periodi della liquidazione IVA.<\/li><\/ul>"
+    ],
+    "voucher_archive_export.php": [
+        "<h3>Archivio documenti<\/h3>",
+        "<p>Tutti i file dei documenti di un anno in un unico ZIP - per il revisore o per la conservazione quinquennale.<\/p>",
+        "<ul><li><strong>Contenuto:<\/strong> i file allegati alle spese, con il numero di registrazione come nome.<\/li><\/ul>"
+    ],
+    "trial_balance.php": [
+        "<h3>Bilancio di verifica<\/h3>",
+        "<p>Una riga per conto: saldo iniziale, dare e avere del periodo e saldo finale.<\/p>",
+        "<ul><li><strong>Tutti i conti:<\/strong> tutti i tipi di conto in una pagina - il primo prospetto che chiede un revisore.<\/li><li><strong>Dettaglio:<\/strong> fai clic su un conto per aprire la sua scheda.<\/li><li><strong>Chiusura:<\/strong> la scrittura di chiusura dell'esercizio in cui termina il periodo è esclusa dai movimenti e dal saldo finale, così su ogni riga iniziale + dare - avere = finale.<\/li><\/ul>"
+    ],
+    "eu_sales_list.php": [
+        "<h3>Elenco vendite UE<\/h3>",
+        "<p>Vendite senza IVA a imprese di altri paesi UE, per partita IVA dell'acquirente, suddivise tra beni e servizi, per un mese o un trimestre. Il nome dell'elenco segue il pacchetto paese (Danimarca: «EU-salg uden moms», Svezia: periodisk sammanställning, Finlandia: yhteenvetoilmoitus).<\/p>",
+        "<ul><li><strong>Partita IVA mancante:<\/strong> le fatture a clienti UE senza partita IVA sono elencate a parte - aggiungi la partita IVA sulla scheda cliente.<\/li><li><strong>Controllo con la dichiarazione IVA:<\/strong> l'elenco è confrontato con i campi corrispondenti della dichiarazione IVA, così una registrazione su un conto UE senza fattura viene trovata.<\/li><li><strong>CSV:<\/strong> il file CSV è un foglio di lavoro per te - non il formato di invio dell'amministrazione fiscale.<\/li><\/ul>"
+    ],
+    "oss_report.php": [
+        "<h3>Dichiarazione EU-OSS<\/h3>",
+        "<p>La dichiarazione trimestrale EU-OSS (regime UE): vendite a privati di altri paesi UE, per paese e aliquota, con imponibile e IVA nella tua valuta e in EUR (cambio BCE dell'ultimo giorno del trimestre, come richiedono le regole OSS).<\/p>",
+        "<ul><li><strong>Periodo predefinito:<\/strong> l'ultimo trimestre chiuso - quello da dichiarare ora.<\/li><li><strong>Soglia (10.000 EUR):<\/strong> mostra le vendite a distanza UE dell'anno rispetto alla soglia. I clienti senza paese contano come nazionali.<\/li><li><strong>Controllo:<\/strong> confronta l'IVA totale con il saldo del conto IVA OSS. Le rettifiche di trimestri precedenti sono mostrate a parte.<\/li><\/ul>"
+    ],
+    "ioss_report.php": [
+        "<h3>Dichiarazione IOSS<\/h3>",
+        "<p>La dichiarazione mensile IOSS (regime importazioni): vendite a distanza di beni spediti da un paese extra UE a consumatori UE, per paese di destinazione e aliquota, nella tua valuta e in EUR (cambio BCE dell'ultimo giorno del mese).<\/p>",
+        "<ul><li><strong>Scadenza:<\/strong> presentata e pagata nel portale IOSS entro la fine del mese successivo. Anche un mese senza vendite va dichiarato (dichiarazione a zero).<\/li><li><strong>Controllo:<\/strong> l'IVA è calcolata per fattura dall'imponibile e dall'aliquota. Confronta il totale con il saldo del conto IVA IOSS.<\/li><li><strong>Rettifiche:<\/strong> le note di credito su fatture di un mese precedente sono mostrate come rettifiche di quel mese.<\/li><\/ul>"
+    ],
+    "export_saft.php": [
+        "<h3>Esportazione SAF-T<\/h3>",
+        "<p>Un file SAF-T (Standard Audit File for Tax) con piano dei conti, clienti, fornitori e tutte le registrazioni di un periodo.<\/p>",
+        "<ul><li><strong>Conti standard:<\/strong> ogni conto viene esportato con il suo conto standard - abbinali nel piano dei conti.<\/li><li><strong>Archivio:<\/strong> il file viene salvato anche nella cartella di archiviazione.<\/li><\/ul>"
+    ],
+    "journal_entry.php": [
+        "<h3>Registrazione manuale<\/h3>",
+        "<p>Una scrittura libera in partita doppia - ratei e risconti, rettifiche e saldi di apertura quando si parte a metà anno.<\/p>",
+        "<ul><li><strong>Quadratura:<\/strong> le righe devono sommare a zero prima di poter registrare.<\/li><li><strong>Documento:<\/strong> riceve un proprio numero di registrazione; la data non può cadere in un periodo bloccato.<\/li><li><strong>Codice progetto:<\/strong> con il modulo progetti attivo, la registrazione può avere un progetto. I suoi importi sui conti di ricavo e costo contano allora nella panoramica del progetto - e uno storno dal libro mastro riceve lo stesso progetto e li toglie di nuovo.<\/li><\/ul>"
+    ],
+    "year_end_close.php": [
+        "<h3>Guida alla chiusura dell'esercizio<\/h3>",
+        "<p>Chiude un esercizio: azzera i conti di ricavo e di costo e trasferisce il risultato netto su un conto di patrimonio netto scelto, con un'unica scrittura in quadratura.<\/p>",
+        "<ul><li><strong>Prima l'anteprima:<\/strong> la pagina mostra il risultato dell'anno prima di registrare qualsiasi cosa - controllalo con attenzione.<\/li><li><strong>Conto di patrimonio netto:<\/strong> scegli il conto che riceve il risultato. Sono elencati solo i conti di tipo «Patrimonio netto».<\/li><li><strong>Blocca il periodo:<\/strong> la chiusura sposta in avanti la data di blocco, impedendo registrazioni precedenti - in linea con la legge contabile danese. Non può essere spostata indietro.<\/li><li><strong>Numeri di fattura e registrazione invariati:<\/strong> le numerazioni proseguono senza interruzioni a cavallo d'anno, come richiesto dalla legge.<\/li><\/ul>",
+        "<p>È irreversibile. Solo gli amministratori possono chiudere un esercizio - assicurati prima che tutte le operazioni del periodo siano registrate.<\/p>"
+    ],
+    "settings_fees.php": [
+        "<h3>Regole commissioni bancarie<\/h3>",
+        "<p>Regole per le commissioni che un servizio di pagamento o una banca trattiene prima che il denaro arrivi sul tuo conto (es. Stripe, MobilePay o PayPal). Si usano nella riconciliazione bancaria, così la commissione viene registrata come spesa invece di lasciare una differenza. Non sono spese di sollecito - quelle si impostano nelle impostazioni aziendali.<\/p>",
+        "<ul><li><strong>Nome della fonte:<\/strong> l'identificativo del fornitore (es. <em>stripe<\/em>) - deve corrispondere alla fonte di importazione delle righe bancarie.<\/li><li><strong>Calcolo:<\/strong> un importo fisso per riga, una percentuale dell'importo lordo o entrambi. Inserisci la percentuale come decimale (0.014 = 1,4 %).<\/li><li><strong>Regole esistenti:<\/strong> elencate sotto il modulo; l'icona cestino elimina una regola.<\/li><\/ul>"
+    ],
+    "vat_codes.php": [
+        "<h3>Guida codici &amp; aliquote IVA<\/h3>",
+        "<p>Questa pagina gestisce i codici IVA disponibili per i conti del piano dei conti.<\/p>",
+        "<ul><li><strong>ID:<\/strong> un codice breve (es. S25 per l'IVA vendite al 25%) che identifica l'aliquota nel sistema.<\/li><li><strong>Aliquota:<\/strong> la percentuale IVA del codice.<\/li><li><strong>Conto:<\/strong> collega facoltativamente il codice a un conto specifico, come riferimento.<\/li><\/ul>",
+        "<p>L'icona cestino elimina un codice non più necessario. I conti IVA usati davvero per la dichiarazione si impostano a parte, nelle impostazioni aziendali.<\/p>"
+    ],
+    "backup.php": [
+        "<h3>Backup - due scopi<\/h3>",
+        "<p>I backup servono a due scopi diversi. Tienili separati, così sai sempre cosa protegge cosa:<\/p>",
+        "<ul>",
+        "<li><strong>Backup del programma<\/strong> - fatto dall'amministratore di sistema prima e dopo un aggiornamento (nuovi file PHP o struttura del database modificata).<\/li>",
+        "<li><strong>Backup contabile<\/strong> - fatto quando il contabile ha lavorato molto. Ricorda: puoi perdere tutto ciò che hai fatto dall'ultimo backup.<\/li>",
+        "<\/ul>",
+        "<h3>Dove finiscono i backup<\/h3>",
+        "<p>Un backup viene salvato sul server web in <code>\/backups\/<\/code>. Non è un luogo sicuro. Scaricalo sul tuo PC e copialo altrove - su un disco USB esterno o in un cloud - e conservalo per almeno 5 anni.<\/p>",
+        "<h3>Viene salvato solo il database attivo<\/h3>",
+        "<p>Un backup copre solo il motore di database a cui sei collegato. Se usi sia MySQL sia SQLite, esci, accedi all'altro motore e ripeti il backup.<\/p>",
+        "<h3>Prova i tuoi backup<\/h3>",
+        "<p>Un backup vale qualcosa solo se si può ripristinare. Prova a caricarlo in una nuova installazione su un altro server - un buon esercizio prima di incendio, furto, guasto o peggio.<\/p>",
+        "<h3>Documentazione: conservazione esterna<\/h3>",
+        "<p>Secondo le norme contabili, i dati finanziari e i documenti digitali vanno messi al sicuro fuori dal server principale. Esegui questo controllo manuale almeno una volta al mese:<\/p>",
+        "<ol style='padding-left: 20px; margin-bottom: 15px;'>",
+        "<li>Scarica lo ZIP completo dell'archivio sul tuo computer dall'interfaccia sopra.<\/li>",
+        "<li>Carica lo ZIP nell'archivio esterno aziendale (es. OneDrive, Jottacloud o pCloud).<\/li>",
+        "<\/ol>",
+        "<p style='font-weight: bold; color: #1e3a8a; margin-bottom: 5px;'>Come verificare il file nel cloud (OneDrive \/ Jottacloud):<\/p>",
+        "<ul style='padding-left: 20px;'>",
+        "<li><strong>Confronta la dimensione:<\/strong> apri il cloud e trova il file caricato. La dimensione in byte in OneDrive\/Jottacloud deve essere uguale a quella indicata sopra dal sistema.<\/li>",
+        "<li><strong>Verifica il trasferimento:<\/strong> se il cloud o il sistema operativo mostra le proprietà del file, controlla che il checksum corrisponda al codice <strong>MD5 locale<\/strong> mostrato sopra. Questo garantisce che nulla sia andato perso nel caricamento.<\/li>",
+        "<li><strong>Controlla lo stato:<\/strong> verifica che il file sia sincronizzato completamente e mostri una conferma permanente del cloud.<\/li>",
+        "<\/ul>",
+        "<h3>Backup cifrato automatico<\/h3>",
+        "<p>Quando ci sono state modifiche e sono passati almeno 7 giorni dall'ultimo backup, TinyCash ne fa uno da solo. È cifrato con la password principale di <code>inc\/data\/env.ini<\/code> (mai salvata nel database né inviata per e-mail), conservato in <code>\/backups\/<\/code> (gli 8 più recenti) e, se hai indicato un indirizzo e-mail per i backup, inviato lì come copia esterna.<\/p>",
+        "<p><strong>Aprire un backup cifrato:<\/strong> usa lo strumento di decifratura offline di questa pagina (o il comando openssl nell'e-mail del backup) con la password principale. Senza di essa il backup non si può aprire - conservala al sicuro fuori dal server.<\/p>"
+    ],
+    "backup_restore.php": [
+        "<h3>Ripristino da un backup<\/h3>",
+        "<p>Il modulo di questa pagina gestisce solo i <strong>backup dei dati<\/strong>: sovrascrive il database e ripristina impostazioni e allegati caricati da uno ZIP TinyCash creato con «Archivio dati completo» o «Configurazione di sistema».<\/p>",
+        "<p><strong>Il ripristino sovrascrive tutti i dati attuali e non si può annullare.<\/strong> Fai prima un backup recente dello stato attuale.<\/p>",
+        "<p><strong>Copia di sicurezza automatica:<\/strong> prima del ripristino il sistema salva automaticamente una copia del database attuale nella cartella backups\/ (pre_restore_safety_*.sql), così puoi tornare indietro se il ripristino era un errore.<\/p>",
+        "<h3>Il backup deve corrispondere al motore del database<\/h3>",
+        "<p>Un backup creato con SQLite non si può ripristinare in MySQL, né il contrario - i dialetti SQL non sono compatibili. Se i motori differiscono, il ripristino si interrompe prima di cambiare qualcosa. Passa al motore corrispondente e riprova.<\/p>",
+        "<h3>Ripristinare un backup del programma (manuale)<\/h3>",
+        "<p>Un backup del programma (il codice dell'applicazione) - e la cartella <code>program\/<\/code> di un backup settimanale combinato - si ripristina a mano, perché sovrascrivere file PHP in funzione dal browser non è sicuro:<\/p>",
+        "<ol><li>Scarica e decomprimi il file sul tuo computer.<\/li><li>Copia i file del programma sulla cartella del progetto sul server (via SFTP o il file manager dell'hosting), sostituendo il vecchio codice.<\/li><li><strong>Non sovrascrivere <code>inc\/data\/env.ini<\/code><\/strong> - è escluso apposta dal backup. Tieni l'env.ini del server, così restano le impostazioni di database e posta.<\/li><li>Se la struttura del database è cambiata, importa <code>program\/schema.sql<\/code> - ma solo in un database vuoto o nuovo, perché contiene la struttura senza i tuoi dati contabili.<\/li><li>Non copiare mai file del programma nelle cartelle dei dati (<code>uploads\/<\/code>, <code>data\/<\/code>, <code>backups\/<\/code>); non fanno parte di un backup del programma.<\/li><\/ol>",
+        "<p>Consiglio: prova prima un ritorno alla versione precedente su un server separato, come per qualsiasi backup.<\/p>"
+    ],
+    "backup_test_restore.php": [
+        "<h3>Ripristino di prova<\/h3>",
+        "<p>Verifica che un backup si possa davvero ripristinare - senza toccare il tuo database.<\/p>",
+        "<ul><li><strong>Come:<\/strong> il backup viene importato in un database temporaneo e verificato; i dati reali non vengono mai modificati.<\/li><li><strong>Solo SQLite:<\/strong> un backup MySQL non si può provare qui.<\/li><\/ul>"
+    ],
+    "run_migrate.php": [
+        "<p><strong>Migrazione del database:<\/strong> elenca tutti gli script di migrazione noti e verifica in tempo reale se ciascuno è già stato applicato a questa installazione - «Applicata» o «In attesa».<\/p>",
+        "<p>Tutte le migrazioni sono idempotenti (si possono rieseguire senza rischi - una migrazione già fatta segnala solo «esiste già» e non fa nulla). «Esegui» \/ «Riesegui» apre lo script in una nuova scheda; ricarica poi questa pagina per vedere lo stato aggiornato.<\/p>",
+        "<p>Questa pagina di proposito non esegue tutto con un clic - ogni script ha la sua pagina di risultato, così vedi esattamente cosa è successo per ciascuno invece di un unico registro più difficile da leggere.<\/p>"
+    ],
+    "translation_manager.php": [
+        "<h3>Editor delle lingue<\/h3>",
+        "<p>Traduci i testi del programma nelle lingue predisposte.<\/p>",
+        "<ul><li><strong>Mancanti:<\/strong> filtra i testi senza traduzione.<\/li><li><strong>Suggerimenti:<\/strong> OpenAI o DeepL possono proporre una traduzione se in env.ini è impostata una chiave.<\/li><\/ul>"
+    ],
+    "login_history.php": [
+        "<h3>Cronologia accessi<\/h3>",
+        "<p>Tutti i tentativi di accesso - riusciti e falliti.<\/p>",
+        "<ul><li><strong>Tentativi falliti:<\/strong> molti errori di fila possono indicare che qualcuno sta indovinando una password.<\/li><\/ul>"
+    ],
+    "storage_browser.php": [
+        "<h3>Guida all'esplora file<\/h3>",
+        "<p>Questa pagina permette di sfogliare, visualizzare, scaricare ed eliminare i file nelle cartelle di archiviazione del sistema (fatture, fatture elettroniche, caricamenti, backup e altro).<\/p>",
+        "<ul><li><strong>Scelta della cartella:<\/strong> passa da un'area di archiviazione all'altra con la barra laterale.<\/li><li><strong>Anteprima:<\/strong> fai clic su un file per vedere PDF, immagini e testi direttamente nel browser.<\/li><li><strong>Eliminazione limitata per motivi contabili:<\/strong> un file allegato a una spesa registrata non si può eliminare qui, per l'obbligo legale di conservazione - nemmeno da questa pagina invece che dalla spesa.<\/li><\/ul>",
+        "<p>Usala per la gestione generale e la pulizia dei file - non per gli allegati contabili, protetti di proposito.<\/p>"
+    ],
+    "webhook_keys.php": [
+        "<h3>Chiavi webhook<\/h3>",
+        "<p>Chiavi API per i sistemi che inviano fatture a TinyCash nel formato TinyCash (webhook_invoice.php).<\/p>",
+        "<ul><li><strong>Crea:<\/strong> una chiave viene mostrata una sola volta - copiala subito; viene salvata solo un'impronta.<\/li><li><strong>Revoca:<\/strong> una chiave revocata smette subito di funzionare.<\/li><li><strong>Negozi online:<\/strong> una chiave legata a un negozio si gestisce nella pagina Negozi online.<\/li><\/ul>"
+    ],
+    "shop_connections.php": [
+        "<h3>Negozi online<\/h3>",
+        "<p>Collega un negozio online e scegli cosa diventano i suoi ordini in TinyCash.<\/p>",
+        "<ul><li><strong>Piattaforme:<\/strong> TinyCash JSON (chiave API), WooCommerce e Shopify (i loro webhook firmati), PrestaShop (TinyCash scarica gli ordini - pulsante o indirizzo cron).<\/li><li><strong>Modello di registrazione:<\/strong> A: una fattura per ordine (bozza, oppure registrata e pagata). B: le vendite di un giorno registrate in un'unica scrittura - le ricevute del negozio sono i documenti.<\/li><li><strong>Conto di transito:<\/strong> gli ordini pagati vengono registrati qui; il versamento del servizio di pagamento viene riconciliato con questo conto nella riconciliazione bancaria, con la commissione.<\/li><li><strong>Configurazione:<\/strong> il pulsante Configurazione mostra l'indirizzo e il segreto da inserire nel negozio.<\/li><\/ul>",
+        "<p>Si registrano solo gli ordini pagati. Un rimborso da Shopify diventa una nota di credito; per le altre piattaforme crea la nota di credito in TinyCash.<\/p>"
+    ],
+    "trash_bin.php": [
+        "<h3>Cestino<\/h3>",
+        "<p>Clienti e fornitori eliminati.<\/p>",
+        "<ul><li><strong>Ripristina:<\/strong> riporta indietro il record.<\/li><li><strong>Elimina definitivamente:<\/strong> possibile solo se nessuna fattura o spesa lo usa.<\/li><\/ul>"
+    ],
+    "ai_help.php": [
+        "<h3>Lavorare con un assistente IA<\/h3>",
+        "<p>Come ottenere un buon aiuto da un assistente IA su TinyCash.<\/p>",
+        "<ul><li><strong>Esportazione IA:<\/strong> scarica la struttura del database (e, se serve, il codice del programma) come un unico file di testo e dallo all'assistente. Password e chiavi non sono mai incluse, e il file non contiene dati contabili (solo amministratori).<\/li><li><strong>L'errore esatto:<\/strong> descrivi la pagina, il record e il testo esatto dell'errore.<\/li><li><strong>Debug:<\/strong> aggiungi ?Debug=true a un indirizzo per vedere gli errori PHP.<\/li><\/ul>"
+    ],
+    "project_view.php": [
+        "<h3>Guida alla panoramica progetti<\/h3>",
+        "<p>Questa pagina elenca tutti i tuoi progetti e, quando ne apri uno, ne mostra il dettaglio economico.<\/p>",
+        "<ul><li><strong>Elenco progetti:<\/strong> codice, cliente, stato, date di inizio e fine, spese, entrate e saldo (entrate meno spese) di ogni progetto.<\/li><li><strong>Cosa conta:<\/strong> fatture e righe di fattura registrate con il progetto, spese registrate e altre entrate - per una spesa ripartita su più righe, solo le righe con questo progetto - e registrazioni manuali e ammortamenti con il codice progetto (importi senza IVA, in una sezione a parte).<\/li><li><strong>Modulo progetti:<\/strong> si attiva nelle impostazioni aziendali o nella pagina Nuovo\/Modifica progetto; mostra il campo codice progetto su fatture, preventivi, spese e registrazioni manuali.<\/li><\/ul>",
+        "<p>La scheda conto del progetto mostra altro: quanto il cliente deve sul progetto (fatture, pagamenti e anticipi) - le registrazioni interne come gli ammortamenti non ne fanno parte.<\/p>"
+    ],
+    "time_list.php": [
+        "<h3>Rilevazione tempi<\/h3>",
+        "<p>Ore per progetto - fatturabili o no - e fatturazione delle ore non ancora fatturate.<\/p>",
+        "<ul><li><strong>Fattura ore:<\/strong> crea una fattura in bozza con una riga per ogni registrazione non fatturata del progetto.<\/li><li><strong>Bloccata:<\/strong> una registrazione fatturata non si può più modificare - correggi invece la fattura.<\/li><\/ul>",
+        "<p>Richiede il modulo progetti.<\/p>"
+    ],
+    "accruals.php": [
+        "<h3>Ratei e risconti<\/h3>",
+        "<p>Un importo che copre più mesi - per esempio un'assicurazione annuale pagata in anticipo - viene spostato su un conto patrimoniale e riportato mese per mese, così ogni mese porta la sua quota. Registra prima l'acquisto o la vendita come di consueto.<\/p>",
+        "<ul><li><strong>Nuovo risconto:<\/strong> il conto, l'importo, il primo mese e il numero di mesi. Lo spostamento sul conto patrimoniale viene registrato subito con un proprio numero.<\/li><li><strong>Registra i mesi scaduti:<\/strong> registra la quota di ogni mese il cui ultimo giorno è passato - una registrazione al mese, datata l'ultimo giorno del mese. Un mese in un periodo bloccato viene registrato invece oggi. Ogni mese riceve la stessa quota, arrotondata per difetto a due decimali; l'ultimo mese prende il resto, così i mesi sommano sempre l'importo intero.<\/li><li><strong>Interrompi:<\/strong> il resto viene registrato oggi sul conto. Con il modulo progetti, un risconto può avere un progetto.<\/li><\/ul>"
+    ],
+    "program_backup.php": [
+        "<h3>Backup del programma<\/h3>",
+        "<p>Eseguilo <strong>prima<\/strong> e <strong>dopo<\/strong> un aggiornamento del programma, quando cambiano i file PHP o la struttura del database. Archivia il codice del programma (file PHP e di configurazione) e la <em>struttura<\/em> del database, così puoi ripristinare codice e schema se un aggiornamento non va a buon fine.<\/p>",
+        "<h3>Cosa viene escluso di proposito<\/h3>",
+        "<p>Per la tua sicurezza l'archivio non contiene mai:<\/p>",
+        "<ul>",
+        "<li><code>inc\/data\/env.ini<\/code> - i segreti di database, posta e API.<\/li>",
+        "<li>I tuoi dati contabili - <code>uploads\/<\/code>, il file del database e <code>storage\/<\/code>.<\/li>",
+        "<li>I backup precedenti.<\/li>",
+        "<\/ul>",
+        "<p>Usa un <strong>archivio completo dei dati<\/strong> per i dati contabili; i due backup si completano a vicenda.<\/p>",
+        "<h3>Backup combinato automatico<\/h3>",
+        "<p>Quando viene eseguito il backup settimanale automatico esterno, questo backup del programma viene incluso automaticamente in una cartella <code>program\/<\/code>, quindi il backup pianificato è un unico archivio con i tuoi dati e il tuo programma.<\/p>"
+    ],
+    "user_create.php": [
+        "<h3>Guida: creare un utente<\/h3>",
+        "<p>Questo modulo crea un nuovo account utente in TinyCash.<\/p>",
+        "<ul><li><strong>Nome utente e password:<\/strong> scegli un nome utente univoco; la password viene salvata in modo sicuro (hash) e non è mai memorizzata né mostrata in chiaro.<\/li><li><strong>Ruolo:<\/strong> l'<em>Amministratore<\/em> ha accesso completo, compresa la gestione utenti e le impostazioni di sistema. L'<em>Utente<\/em> ha l'accesso normale al lavoro quotidiano. Concedi i diritti di amministratore solo a persone di fiducia.<\/li><\/ul>",
+        "<p>Solo gli amministratori possono creare account utente.<\/p>"
+    ],
+    "user_edit.php": [
+        "<h3>Guida: modificare un utente<\/h3>",
+        "<p>Questo modulo modifica nome utente, ruolo e password di un utente esistente.<\/p>",
+        "<ul><li><strong>Ruolo:<\/strong> le modifiche valgono dal prossimo accesso dell'utente. Fai attenzione a cambiare il tuo ruolo: potresti perdere l'accesso alle funzioni di amministrazione.<\/li><li><strong>Cambia password:<\/strong> lascia vuoti entrambi i campi per mantenere la password attuale. Compilali (uguali) per impostarne una nuova.<\/li><\/ul>",
+        "<p>Solo gli amministratori possono modificare gli account di altri utenti.<\/p>",
+        "<p><strong>Ruoli disponibili:<\/strong> Amministratore (accesso completo), Utente (lavoro quotidiano) e Contabile (consultazione e report); il ruolo Contabile si può assegnare solo qui, non alla creazione dell'account.<\/p>"
+    ],
+    "my_2fa.php": [
+        "<p><strong>Accesso in due passaggi (2FA):<\/strong> aggiunge un secondo passaggio all'accesso: dopo la password inserisci anche un codice di 6 cifre da un'app di autenticazione sul telefono (Google Authenticator, Authy, 1Password, Bitwarden ecc.). Vale per account: ogni utente lo attiva per sé, non è possibile attivarlo per qualcun altro.<\/p>",
+        "<p>All'attivazione viene mostrata una chiave segreta da inserire a mano nell'app (niente codice QR: tutte le app di autenticazione supportano l'inserimento manuale, e nessun servizio esterno deve generare un'immagine con il tuo segreto). Poi confermi con un codice reale dell'app prima che la 2FA venga davvero attivata, così un errore di battitura nella chiave non ti blocca mai fuori.<\/p>",
+        "<p><strong>I codici di recupero<\/strong> vengono mostrati una sola volta quando attivi la 2FA (o li rigeneri); ognuno può essere usato una volta al posto di un codice dell'app se perdi l'accesso al telefono. Conservali in un luogo sicuro.<\/p>",
+        "<p>Disattivare la 2FA o generare nuovi codici di recupero richiede di reinserire la password; così chi ha una sessione dirottata o lasciata aperta non può togliere la protezione al tuo account.<\/p>",
+        "<p><strong>Dove trovare questa pagina:<\/strong> il pulsante \"⚙️ Configurazione\" con il tuo nome utente, accanto a \"Esci\", nel menu in alto e in fondo alla barra laterale. Non è sotto Sistema, così ogni utente la trova.<\/p>",
+        "<p><strong>Accesso con MitID (facoltativo):<\/strong> se l'installazione ha un intermediario MitID configurato (sezione [mitid] in env.ini), puoi collegare qui il tuo MitID una volta (inserisci la password attuale); dopo, la pagina di accesso ha un pulsante \"Accedi con MitID\". La password e l'accesso in due passaggi continuano a funzionare. TinyCash salva solo l'identificativo MitID fisso fornito dall'intermediario, non il tuo numero CPR.<\/p>"
+    ],
+    "invoice_mark_paid.php": [
+        "<h3>Registra pagamento<\/h3>",
+        "<p>Per i pagamenti non arrivati tramite importazione bancaria: contanti, MobilePay e simili.<\/p>",
+        "<ul><li><strong>Importo:<\/strong> viene proposto l'intero importo dovuto; riducilo per un pagamento parziale.<\/li><li><strong>Registrazione:<\/strong> il pagamento viene registrato sul conto bancario, come nella riconciliazione bancaria.<\/li><\/ul>"
+    ],
+    "invoice_writeoff.php": [
+        "<h3>Stralcio come credito inesigibile<\/h3>",
+        "<p>Rinuncia all'importo dovuto di una fattura che il cliente non pagherà.<\/p>",
+        "<ul><li><strong>Registrazione:<\/strong> l'importo viene registrato come perdita sul conto crediti inesigibili; la vendita in sé resta.<\/li><li><strong>IVA:<\/strong> la rettifica IVA per crediti inesigibili non viene fatta automaticamente; chiedi al tuo commercialista.<\/li><li><strong>In alternativa:<\/strong> usa una nota di credito se la vendita stessa era errata.<\/li><\/ul>"
+    ],
+    "invoice_credit.php": [
+        "<h3>Nota di credito<\/h3>",
+        "<p>Correggi una fattura registrata; una fattura registrata non viene mai modificata (legge contabile).<\/p>",
+        "<ul><li><strong>Totale o parziale:<\/strong> accredita tutte le righe, o solo alcune quantità.<\/li><li><strong>Registrazione:<\/strong> la nota di credito storna vendite, IVA e credito sugli stessi conti; la merce torna in magazzino.<\/li><li><strong>Data:<\/strong> tra la data della fattura e oggi.<\/li><\/ul>"
+    ],
+    "time_entry_edit.php": [
+        "<h3>Registrazione ore<\/h3>",
+        "<p>Data, ore, tariffa oraria e descrizione di una registrazione ore.<\/p>",
+        "<ul><li><strong>Fatturabile:<\/strong> vengono fatturate solo le ore fatturabili.<\/li><\/ul>"
+    ],
+    "project_statement.php": [
+        "<h3>Estratto del progetto<\/h3>",
+        "<p>Fatture, pagamenti, costi e altri ricavi di un progetto in ordine di data, con saldo progressivo.<\/p>",
+        "<ul><li><strong>Uso:<\/strong> l'economia di un progetto: cosa è stato fatturato, pagato e speso.<\/li><\/ul>"
+    ],
+    "supplier_edit.php": [
+        "<h3>Fornitore<\/h3>",
+        "<p>Nome, CVR, contatto e coordinate bancarie di un fornitore.<\/p>",
+        "<ul><li><strong>Coordinate bancarie:<\/strong> usate dall'esportazione dei pagamenti ai fornitori.<\/li><\/ul>"
+    ],
+    "supplier_statement.php": [
+        "<h3>Estratto fornitore<\/h3>",
+        "<p>Le spese registrate di un fornitore con lo stato di pagamento.<\/p>",
+        "<ul><li><strong>Paga ora:<\/strong> registra una spesa non pagata come pagata dalla banca.<\/li><\/ul>"
+    ],
+    "fixed_asset_dispose.php": [
+        "<h3>Dismissione cespite<\/h3>",
+        "<p>Vendi o rottama un cespite.<\/p>",
+        "<ul><li><strong>Registrazione:<\/strong> il valore contabile residuo viene eliminato, il prezzo di vendita va in banca e la plusvalenza o minusvalenza viene registrata.<\/li><li><strong>IVA:<\/strong> \"IVA inclusa\" scorpora dal prezzo il 25 % di IVA sulle vendite.<\/li><\/ul>"
+    ],
+    "account_delete.php": [
+        "<h3>Elimina conto<\/h3>",
+        "<p>Un conto può essere eliminato solo quando nulla lo usa.<\/p>",
+        "<ul><li><strong>Controlli:<\/strong> nessuna registrazione, prodotto, impostazione, codice IVA, regola bancaria, budget, cespite o bozza; altrimenti disattivalo.<\/li><\/ul>"
+    ],
+    "full_project_backup.php": [
+        "<h3>Backup completo del progetto<\/h3>",
+        "<p>Uno ZIP con il dump del database e tutti i file del programma e dei dati.<\/p>",
+        "<ul><li><strong>Conservalo al sicuro:<\/strong> lo ZIP contiene tutti i tuoi dati; scaricalo e conservalo fuori dal server.<\/li><\/ul>"
+    ],
+    "chart_import.php": [
+        "<h3>Importa piano dei conti<\/h3>",
+        "<p>Importa conti da un file Excel (.xlsx) o CSV che hai scaricato tu, per esempio il piano dei conti BAS (Svezia) o NS 4102 (Norvegia).<\/p>",
+        "<ul><li><strong>Passo 1 - anteprima:<\/strong> carica il file e vedi i conti, il tipo di conto che TinyCash ricava per ciascuno e quali numeri esistono già.<\/li><li><strong>Passo 2 - creazione:<\/strong> vengono creati i nuovi conti. I conti esistenti non vengono mai modificati.<\/li><li><strong>Tipi di conto:<\/strong> se il file non ha una colonna del tipo e il pacchetto paese non conosce le classi di conti, i conti vengono importati come conti di costo; controlla poi i tipi nel piano dei conti.<\/li><\/ul>"
+    ],
+    "customer_statement_view.php": [
+        "<h3>Estratto conto (documento)<\/h3>",
+        "<p>L'estratto conto del cliente come documento A4 con la tua carta intestata, da stampare, spedire per posta o salvare come PDF.<\/p>",
+        "<ul><li><strong>Periodo:<\/strong> lo stesso periodo della pagina Estratto conto. Gli importi sono gli stessi di quella pagina e dell'e-mail dell'estratto.<\/li><li><strong>Invia:<\/strong> invia l'estratto al cliente per e-mail con questo documento allegato in PDF.<\/li><li><strong>Modalità design:<\/strong> sposta e ridimensiona i blocchi. Gli estratti hanno layout propri; il primo è una copia del layout di fattura standard.<\/li><\/ul>"
+    ],
+    "delivery_note_view.php": [
+        "<h3>Documento di trasporto<\/h3>",
+        "<p>Il documento che accompagna la merce: mittente, indirizzo di consegna, codice prodotto, testo e quantità, senza prezzi, con una colonna \"imballato\" e una ricevuta di consegna.<\/p>",
+        "<ul><li><strong>Origine:<\/strong> creato da una fattura o da una conferma d'ordine (un preventivo accettato).<\/li><li><strong>Numero:<\/strong> il documento di trasporto non ha una numerazione propria; porta il numero della fattura o dell'ordine.<\/li><li><strong>Modalità design:<\/strong> i documenti di trasporto hanno layout propri; il primo è una copia del layout di fattura standard.<\/li><\/ul>"
+    ],
+    "reminder_view.php": [
+        "<h3>Sollecito di pagamento (documento)<\/h3>",
+        "<p>Il sollecito per una fattura scaduta come documento A4, da stampare, spedire per posta o salvare come PDF. Testo, importo dovuto e spese sono gli stessi dell'e-mail di sollecito.<\/p>",
+        "<ul><li><strong>Quale sollecito:<\/strong> mostra il prossimo sollecito, o quello inviato oggi.<\/li><li><strong>Inviato per posta:<\/strong> registra il sollecito come inviato senza e-mail; viene conteggiato e vengono registrate le spese di sollecito, come per un sollecito via e-mail.<\/li><li><strong>Modalità design:<\/strong> i solleciti hanno layout propri; il primo è una copia del layout di fattura standard.<\/li><\/ul>"
+    ],
+    "saft_no_mapping.php": [
+        "<h3>Mappatura SAF-T (Norvegia)<\/h3>",
+        "<p>Nel file SAF-T norvegese ogni conto deve avere un codice della specifica dell'attività (næringsspesifikasjon).<\/p>",
+        "<ul><li><strong>Suggerimento:<\/strong> ogni conto riceve un codice suggerito: il numero di conto stesso, il codice più vicino o quello predefinito per il tipo di conto.<\/li><li><strong>La tua scelta:<\/strong> vengono salvate solo le scelte diverse dal suggerimento, così un suggerimento migliore in seguito (per esempio dopo una rinumerazione) vale ancora per gli altri.<\/li><\/ul>"
+    ],
+    "ai_export.php": [
+        "<h3>Esportazione per IA<\/h3>",
+        "<p>Scarica un file di testo da dare a un assistente IA, così conosce la struttura del tuo database e la versione del programma. Sul server non viene salvato nulla.<\/p>",
+        "<ul><li><strong>Solo struttura del database:<\/strong> tabelle e colonne; un file piccolo, di solito sufficiente.<\/li><li><strong>Con codice sorgente:<\/strong> anche il codice del programma (diversi MB), per errori nel programma stesso.<\/li><li><strong>Sicuro:<\/strong> nessun dato contabile, e password e chiavi della configurazione sono sostituite da ***.<\/li><\/ul>"
+    ],
+    "employee_edit.php": [
+        "<h3>Modifica dipendente<\/h3>",
+        "<p>Nome, contatti, conto bancario e date di inizio e fine rapporto di un dipendente.<\/p>",
+        "<ul><li><strong>Numero CPR:<\/strong> scrivilo come GGMMAA-XXXX. Viene cifrato prima di essere salvato; lascia il campo vuoto per mantenere il numero attuale, o spunta \"Rimuovi il numero CPR\".<\/li><li><strong>La chiave:<\/strong> la chiave di cifratura è CPR_KEY in inc\/data\/env.ini, oppure il file inc\/data\/cpr.key; conservane una copia con i tuoi backup, altrimenti i numeri CPR non si potranno leggere dopo un ripristino su un altro server.<\/li><\/ul>"
     ]
 }

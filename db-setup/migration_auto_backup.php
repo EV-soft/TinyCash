@@ -1,4 +1,4 @@
-<?php # /db-setup/migration_auto_backup.php v:1.3.0 d:2026-08-30 i:evs
+<?php # /db-setup/migration_auto_backup.php v:1.3.1 d:2026-11-20 i:evs
 # flyttet fra inc/; admin-gate + chdir
 # Kør denne fil én gang via browser. Virker med SQLite (INSERT OR IGNORE) og MySQL (INSERT IGNORE)
 chdir(dirname(__DIR__));
@@ -31,4 +31,4 @@ $mig_sql = $is_sqlite
     : "INSERT IGNORE INTO system_migrations (migration_key) VALUES ('auto_backup_settings_2026_08_04')";
 DB::query($conn, $mig_sql);
 
-echo "<p style='font-family:sans-serif; color:green;'>✓ Migration fuldført — $ok nøgler tilføjet, $skip sprunget over (eksisterede allerede).</p>";
+echo ("<p style='font-family:sans-serif; color:green;'>✓ " . sprintf(lang('@Migration complete — %s keys added, %s skipped (already existed).'), $ok, $skip) . '</p>');

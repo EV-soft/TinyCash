@@ -1,4 +1,4 @@
-<?php # /db-setup/migrate_vat_code_types.php v:1.0.0 d:2026-11-09 i:evs
+<?php # /db-setup/migrate_vat_code_types.php v:1.0.1 d:2026-11-20 i:evs
 // vat_codes.vat_type - hvilken slags moms koden er (salg, køb, EU-varer/-ydelser, eksport, fritaget, omvendt
 // betalingspligt; se TC_VAT_TYPES i inc/country.inc.php). Grundlaget for momsangivelsens felter pr. land.
 // Eksisterende koder udfyldes: landepakkens egne koder får pakkens type, ellers købsmoms hvis koden peger på
@@ -10,14 +10,14 @@ if (!isset($_SESSION['user_role']) || $_SESSION['user_role'] !== 'admin') {
 }
 require_once __DIR__ . '/../inc/db_connect.inc.php';
 header('Content-Type: text/plain; charset=utf-8');
-echo "Motor: $db_type\n\n";
+echo (sprintf(lang('@Engine: %s'), $db_type) . "\n\n");
 
 if (db_has_column($conn, 'vat_codes', 'vat_type')) {
-    echo "[SPRUNGET OVER] Kolonnen 'vat_type' findes allerede på vat_codes.\n";
+    echo ('[' . lang('@SKIPPED') . '] ' . sprintf(lang("@The column '%s' already exists on %s."), 'vat_type', 'vat_codes') . "\n");
 } elseif (DB::query($conn, "ALTER TABLE vat_codes ADD COLUMN vat_type " . (DB::is_sqlite() ? 'TEXT' : 'VARCHAR(30)'))) {
-    echo "[OK] Kolonnen 'vat_type' tilføjet til vat_codes.\n";
+    echo ('[OK] ' . sprintf(lang("@The column '%s' was added to %s."), 'vat_type', 'vat_codes') . "\n");
 } else {
-    echo "[FEJL] " . DB::error($conn) . "\n";
+    echo ('[' . lang('@ERROR') . '] ') . DB::error($conn) . "\n";
     exit;
 }
 
@@ -40,4 +40,5 @@ foreach ($rows as $r) {
     echo "  $id -> $type\n";
     $n++;
 }
-echo "\n[OK] $n momskode(r) fik en type.\nFærdig. Ret evt. typen på vat_codes.php.\n";
+echo ("\n[OK] " . sprintf(lang('@%s VAT code(s) were given a type.'), $n) . "\n");
+echo (lang('@Done. Correct the type on vat_codes.php if needed.') . "\n");
