@@ -7,7 +7,7 @@
 
 **The system supports over 180 languages, 13 of which are currently pre-configured with a minimal translation covering the main menu and essential system elements.**
 
-**The system is developed to comply with Danish bookkeeping requirements (bogføringsloven, BEK 97/2023 and 811/2026). It can be hosted on anything from a standard web server to a private NAS.**
+**The system is developed to comply with Danish bookkeeping requirements (bogføringsloven, BEK 97/2023 and 811/2026), and country packs prepare it for use in other countries. It can be hosted on anything from a standard web server to a private NAS.**
 
 **It provides a fast, efficient, and self-reliant solution for invoicing, inventory management, VAT handling, and more.**
 
@@ -25,6 +25,8 @@ Latest release: **[v.1.6](https://github.com/EV-soft/TinyCash/releases/latest)**
 
 - 💱 **Multi-Currency Support:** Choose your own bookkeeping currency, invoice customers in a different one, and let the system post automatic exchange-rate gains/losses.
 
+- 🌐 **Country Packs & EU VAT:** 13 country packs (Denmark, Sweden, Norway, Finland, Iceland, Germany, the Netherlands, Belgium, Estonia, Latvia, Lithuania, Poland and Greenland) with VAT codes, VAT return boxes, number formats, ID checks and payment references. The packs outside Denmark are drafts – have a local accountant check them before real use. OSS and IOSS returns, the EU sales list and VIES checks of VAT numbers.
+
 - 🔐 **Privacy & Ownership (Self-Hosted):** Your data is 100% yours. No dependency on third-party cloud solutions, no monthly subscriptions. Run everything securely on your own infrastructure – several ledgers in one installation if you like.
 
 - ⚡ **High Performance:** Built with clean PHP/MySQL logic, ensuring fast execution even on simple shared hosting environments.
@@ -37,19 +39,21 @@ Latest release: **[v.1.6](https://github.com/EV-soft/TinyCash/releases/latest)**
 
 - **Customers & Suppliers:** Customer and supplier registers with contacts, CVR lookup, statements, credit limits and a trash bin.
 
-- **Sales:** Quotes with follow-up, invoices with several layouts and line discounts, recurring invoices, credit notes (also partial), reminders with fees, payment registration and bad-debt write-off. E-invoices (OIOUBL) and a PDF archive.
+- **Sales:** Quotes with follow-up, invoices with several layouts and line discounts, recurring invoices, credit notes (also partial), reminders with fees, payment registration and bad-debt write-off. E-invoices (OIOUBL 2.1 and Peppol BIS 3, with Nemhandel lookup) and a PDF archive.
 
 - **Purchases:** Expenses with voucher requirement, split on several accounts, recurring expenses, duplicate check and supplier payment export.
 
-- **Inventory:** Real-time tracking with automatic stock deduction upon sales, cost price and margin.
+- **Inventory:** Real-time tracking with automatic stock deduction upon sales, cost price and margin, goods receipts, stock counts, a log of every stock movement, picking lists and delivery notes.
+
+- **Payroll:** Employee records and monthly payslips with A-tax, AM contribution, ATP, pension and holiday pay, posted to the payroll accounts, plus an overview of what to pay and report each month.
 
 - **Document Management:** AI-assisted scanning, interpretation, bookkeeping, and electronic archiving of documents.
 
-- **Bank:** CSV import with saved profiles and rules for reconciliation, plus direct PSD2 bank integration (Enable Banking).
+- **Bank:** CSV and camt.053 import with saved profiles and rules for reconciliation, plus direct PSD2 bank integration (Enable Banking).
 
-- **Bookkeeping & Reports:** Double-entry ledger with unique voucher numbers and append-only postings, VAT report and reconciliation, income statement with budgets, balance sheet, trial balance, account cards, fixed assets with depreciation, year-end closing and annual report (class B), SAF-T export and import.
+- **Bookkeeping & Reports:** Double-entry ledger with unique voucher numbers and append-only postings, VAT report and reconciliation, income statement with budgets, balance sheet, trial balance, account cards, fixed assets with depreciation, accruals, year-end closing and annual report (class B), SAF-T export and import (also Norwegian SAF-T), and chart-of-accounts import from Excel or CSV.
 
-- **Control:** Audit log, login history with two-factor login, voucher-sequence and balance checks, sub-ledger reconciliation and segregation-of-duties report.
+- **Control:** Audit log, login history with two-factor login or optional MitID login, voucher-sequence and balance checks, sub-ledger reconciliation and segregation-of-duties report.
 
 - **Projects & Time:** Projects with time tracking, invoicing of hours and project statements.
 
@@ -75,7 +79,7 @@ Latest release: **[v.1.6](https://github.com/EV-soft/TinyCash/releases/latest)**
 
 4. **Chart of Accounts:** Choose a chart of accounts under *System → Maintenance → Chart of Accounts Proposal* – the Danish standard chart, or one of the three templates (all selections of the standard chart).
 
-5. **Language:** The system currently includes 13 pre-defined languages. You can add or edit texts on the management page located under *System/Control Panel/Language Editing*, or directly in `/json-data/languages.json`.
+5. **Language:** The system currently includes 13 pre-defined languages. You can add or edit texts on the management page located under *System → Maintenance → Language Editor*, or directly in `/json-data/languages.json`.
 
 ### Updating an Existing Installation
 
@@ -93,7 +97,7 @@ Latest release: **[v.1.6](https://github.com/EV-soft/TinyCash/releases/latest)**
 
 Systemet understøtter over 180 sprog, hvoraf 13 sprog i øjeblikket er forberedt med en minimal oversættelse, der dækker hovedmenuen og systemets vigtigste elementer.
 
-Systemet er udviklet med henblik på at opfylde de danske lovkrav der stilles til bogføringsprogrammer (bogføringsloven, BEK 97/2023 og 811/2026). Programmet kan afvikles på alt fra standard webhotel, til egen NAS-server.
+Systemet er udviklet med henblik på at opfylde de danske lovkrav der stilles til bogføringsprogrammer (bogføringsloven, BEK 97/2023 og 811/2026), og landepakker forbereder det til brug i andre lande. Programmet kan afvikles på alt fra standard webhotel, til egen NAS-server.
 
 Det løser dine behov for hurtig, effektiv og selvhjulpen håndtering af fakturering, lagerstyring, momshåndtering m.v.
 
@@ -111,6 +115,8 @@ Seneste udgivelse: **[v.1.6](https://github.com/EV-soft/TinyCash/releases/latest
 
 - 💱 **Understøttelse af Flere Valutaer:** Vælg din egen bogføringsvaluta, fakturér kunder i en anden, og lad systemet bogføre automatiske kursgevinster/-tab.
 
+- 🌐 **Landepakker & EU-moms:** 13 landepakker (Danmark, Sverige, Norge, Finland, Island, Tyskland, Nederlandene, Belgien, Estland, Letland, Litauen, Polen og Grønland) med momskoder, felter til momsangivelsen, talformater, kontrol af CVR-/momsnumre og betalingsreferencer. Pakkerne uden for Danmark er udkast – lad en lokal revisor gennemgå dem før brug. OSS- og IOSS-angivelser, EU-salg uden moms og VIES-kontrol af momsnumre.
+
 - 🔐 **Privatliv & Ejerskab (Self-Hosted):** Dine data er 100% dine. Ingen afhængighed af tredjeparts sky-løsninger, ingen månedlige abonnementer. Kør alt sikkert på din egen infrastruktur – gerne flere regnskaber i én installation.
 
 - ⚡ **Høj Ydeevne:** Bygget med ren PHP/MySQL-logik, hvilket sikrer hurtig eksekvering, selv på simple delte hosting-miljøer.
@@ -123,19 +129,21 @@ Seneste udgivelse: **[v.1.6](https://github.com/EV-soft/TinyCash/releases/latest
 
 - **Kunder & Leverandører:** Kunde- og leverandørregister med kontaktpersoner, CVR-opslag, kontoudtog, kreditgrænser og papirkurv.
 
-- **Salg:** Tilbud med opfølgning, fakturaer med flere layouts og linjerabat, faste fakturaer, kreditnotaer (også delvise), rykkere med gebyr, registrering af betaling og afskrivning af tab. E-fakturaer (OIOUBL) og PDF-arkiv.
+- **Salg:** Tilbud med opfølgning, fakturaer med flere layouts og linjerabat, faste fakturaer, kreditnotaer (også delvise), rykkere med gebyr, registrering af betaling og afskrivning af tab. E-fakturaer (OIOUBL 2.1 og Peppol BIS 3, med Nemhandel-opslag) og PDF-arkiv.
 
 - **Køb:** Udgifter med bilagskrav, fordeling på flere konti, faste udgifter, dubletkontrol og eksport af leverandørbetalinger.
 
-- **Lagerstyring:** Realtidssporing med automatisk nedskrivning af beholdning ved salg, kostpris og avance.
+- **Lagerstyring:** Realtidssporing med automatisk nedskrivning af beholdning ved salg, kostpris og avance, varemodtagelse, lageroptælling, log over alle lagerbevægelser, plukliste og følgesedler.
+
+- **Løn:** Medarbejderregister og månedlige lønsedler med A-skat, AM-bidrag, ATP, pension og feriepenge, bogført på lønkontiene, samt en oversigt over hvad der skal betales og indberettes hver måned.
 
 - **Bilagsstyring:** AI-skanning og tolkning af bilag, samt journalisering og elektronisk arkivering af disse.
 
-- **Bank:** CSV-import med gemte profiler og regler til afstemning, samt direkte PSD2-bankintegration (Enable Banking).
+- **Bank:** CSV- og camt.053-import med gemte profiler og regler til afstemning, samt direkte PSD2-bankintegration (Enable Banking).
 
-- **Bogføring & Rapporter:** Dobbelt bogholderi med hulfri bilagsnumre og uforanderlige posteringer, momsangivelse og momsafstemning, resultatopgørelse med budget, balance, saldobalance, kontokort, anlægsaktiver med afskrivninger, årsafslutning og årsrapport (klasse B), SAF-T-eksport og -import.
+- **Bogføring & Rapporter:** Dobbelt bogholderi med hulfri bilagsnumre og uforanderlige posteringer, momsangivelse og momsafstemning, resultatopgørelse med budget, balance, saldobalance, kontokort, anlægsaktiver med afskrivninger, periodisering, årsafslutning og årsrapport (klasse B), SAF-T-eksport og -import (også norsk SAF-T) samt import af kontoplan fra Excel eller CSV.
 
-- **Kontrol:** Revisionsspor, login-historik med tofaktor-login, kontrol af bilagsrække og balance, afstemning af debitorer/kreditorer og rapport over adskillelse af funktioner.
+- **Kontrol:** Revisionsspor, login-historik med tofaktor-login eller valgfrit MitID-login, kontrol af bilagsrække og balance, afstemning af debitorer/kreditorer og rapport over adskillelse af funktioner.
 
 - **Projekter & Tid:** Projekter med tidsregistrering, fakturering af timer og projektkontokort.
 
@@ -161,7 +169,7 @@ Seneste udgivelse: **[v.1.6](https://github.com/EV-soft/TinyCash/releases/latest
 
 4. **Kontoplan:** Vælg kontoplan under *System → Vedligeholdelse → Kontoplanforslag* – Erhvervsstyrelsens standardkontoplan eller en af de tre skabeloner (alle udsnit af standardkontoplanen).
 
-5. **Sprog:** Systemet indeholder nu 13 prædefinerede sprog. Du kan tilføje eller rette tekster på redigeringssiden, som du finder under System/Kontrolpanel/Sprog redigering, eller direkte i `/json-data/languages.json`.
+5. **Sprog:** Systemet indeholder nu 13 prædefinerede sprog. Du kan tilføje eller rette tekster på redigeringssiden, som du finder under *System → Vedligeholdelse → Sprogredigering*, eller direkte i `/json-data/languages.json`.
 
 ### **Opdatering af en eksisterende installation**
 
