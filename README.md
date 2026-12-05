@@ -11,7 +11,7 @@
 
 **It provides a fast, efficient, and self-reliant solution for invoicing, inventory management, VAT handling, and more.**
 
-Latest release: **[v.1.3](https://github.com/EV-soft/TinyCash/releases/latest)** – see the release notes for what is new.
+Latest release: **[v.1.6](https://github.com/EV-soft/TinyCash/releases/latest)** – see the release notes for what is new.
 
 ### Core Features & Strengths
 
@@ -97,7 +97,7 @@ Systemet er udviklet med henblik på at opfylde de danske lovkrav der stilles ti
 
 Det løser dine behov for hurtig, effektiv og selvhjulpen håndtering af fakturering, lagerstyring, momshåndtering m.v.
 
-Seneste udgivelse: **[v.1.3](https://github.com/EV-soft/TinyCash/releases/latest)** – se udgivelsesnoterne for nyhederne.
+Seneste udgivelse: **[v.1.6](https://github.com/EV-soft/TinyCash/releases/latest)** – se udgivelsesnoterne for nyhederne.
 
 ### **Kerneegenskaber & Styrker**
 
